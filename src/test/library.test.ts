@@ -23,6 +23,8 @@ describe("biblioteca en la nube", () => {
   it("lo local más nuevo y pendiente gana; si no, gana el servidor", () => {
     const local = { id: "a", workspace_id: WS, name: "Local", updated_at: "2026-01-02T00:00:00Z", _dirty: 1 as const };
     expect(mergeRemoteRow("loops", local, { ...local, name: "Viejo", updated_at: "2026-01-01T00:00:00+00:00" })).toBeNull();
+    // Misma versión todavía sin confirmar (p. ej. archivo que falló al subir): sigue pendiente.
+    expect(mergeRemoteRow("loops", local, { ...local, updated_at: "2026-01-02T00:00:00+00:00" })).toBeNull();
     const merged = mergeRemoteRow("loops", local, { ...local, name: "Nuevo", updated_at: "2026-01-03T00:00:00+00:00" });
     expect(merged?.name).toBe("Nuevo");
     expect(merged?._dirty).toBe(0);

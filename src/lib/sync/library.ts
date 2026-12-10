@@ -56,7 +56,8 @@ export function toRemoteRow(name: LibraryTable, record: object): Record<string, 
  * descargados y descarta cambios locales más viejos que el servidor.
  */
 export function mergeRemoteRow(name: LibraryTable, local: LocalRow | undefined, remote: Record<string, unknown>): LocalRow | null {
-  if (local?._dirty && time(local.updated_at) > time(remote.updated_at as string)) return null; // lo local gana y se subirá
+  // Lo local pendiente gana si es igual o más nuevo (igual = misma versión aún sin confirmar, p. ej. un archivo sin subir).
+  if (local?._dirty && time(local.updated_at) >= time(remote.updated_at as string)) return null;
   const merged: LocalRow = {
     ...(local ?? {}),
     ...(remote as LocalRow),
@@ -131,6 +132,13 @@ async function uploadFiles(supabase: SupabaseClient, record: MediaRecord): Promi
 }
 
 export async function pushLibrary(supabase: SupabaseClient, workspaceId: string, isNetworkError: (e: unknown) => boolean): Promise<void> {
+  // Reparación: archivos que tenemos aquí pero que el servidor no marca como subidos se vuelven a subir.
+  await getDB()
+    .media.where("workspace_id")
+    .equals(workspaceId)
+    .filter((m) => Boolean(m.blob) && !m.uploaded && !m.deleted_at && !m._needsUpload)
+    .modify({ _needsUpload: 1, _dirty: 1, _syncError: null });
+
   for (const name of LIBRARY_TABLES) {
     const dirty = (await tableOf(name)
       .where("workspace_id")

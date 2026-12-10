@@ -8,6 +8,7 @@ import { Input, Label } from "@/components/ui/input";
 import { UpgradeNotice } from "@/components/app-shell/upgrade-notice";
 import { useAuth } from "@/lib/auth/auth-provider";
 import { useI18n } from "@/lib/i18n";
+import { BrandFonts, useBrandKit } from "@/lib/brand/store";
 import { LiveProvider } from "@/lib/live/live-provider";
 import { hasFeature, PLANS, type LimitKind } from "@/lib/plans";
 import { useWorkspace, WorkspaceProvider } from "@/lib/workspace/workspace-provider";
@@ -66,6 +67,7 @@ function CreateWorkspace() {
 
 function WorkspaceGate({ children }: { children: ReactNode }) {
   const { ready, current, plan } = useWorkspace();
+  const brand = useBrandKit(current?.id);
   if (!ready) return <FullScreenLoader />;
   if (!current) return <CreateWorkspace />;
   return (
@@ -74,7 +76,9 @@ function WorkspaceGate({ children }: { children: ReactNode }) {
       workspaceName={current.name}
       workspaceId={current.id}
       transitionsAdvanced={hasFeature(plan, "transitions_advanced")}
+      brand={brand}
     >
+      <BrandFonts brand={brand} />
       {children}
     </LiveProvider>
   );

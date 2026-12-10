@@ -1,5 +1,5 @@
 import Dexie, { type EntityTable } from "dexie";
-import type { AnnouncementDeck, FolderRecord, LoopRecord, MediaRecord, MetaRecord, Service, Song, WorkspaceRecord } from "./types";
+import type { AnnouncementDeck, BrandKitRecord, FolderRecord, LoopRecord, MediaRecord, MetaRecord, Service, Song, WorkspaceRecord } from "./types";
 
 export class MediahubDB extends Dexie {
   songs!: EntityTable<Song, "id">;
@@ -10,6 +10,7 @@ export class MediahubDB extends Dexie {
   loops!: EntityTable<LoopRecord, "id">;
   decks!: EntityTable<AnnouncementDeck, "id">;
   folders!: EntityTable<FolderRecord, "id">;
+  brand!: EntityTable<BrandKitRecord, "id">;
 
   constructor(name = "mediahub") {
     super(name);
@@ -52,6 +53,7 @@ export class MediahubDB extends Dexie {
       });
     // v4: carpetas de la biblioteca.
     this.version(4).stores({ folders: "id, workspace_id, _dirty" });
+    this.version(5).stores({ brand: "id, workspace_id, _dirty" });
   }
 }
 

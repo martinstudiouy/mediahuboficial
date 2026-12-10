@@ -388,7 +388,7 @@ export default function OperatorPage() {
         <div className="bg-grid min-h-0 flex-1 overflow-y-auto p-4" data-tour="slides">
           <SlideGrid
             slides={slides}
-            theme={live.state.theme}
+            brand={live.state.brand}
             background={live.state.background}
             liveIndex={liveIndex}
             nextIndex={nextIndex}

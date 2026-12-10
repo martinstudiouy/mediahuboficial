@@ -3,6 +3,7 @@
 import { Maximize } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { SlideRenderer } from "@/components/presenter/slide-renderer";
+import { BrandFonts } from "@/lib/brand/store";
 import { useI18n } from "@/lib/i18n";
 import { useLiveReceiver } from "@/lib/live/use-live-receiver";
 
@@ -61,9 +62,10 @@ export default function PresentPage() {
     >
       {/* Mantiene 16:9 centrado en cualquier pantalla. */}
       <div className="h-full max-h-[calc(100vw*9/16)] w-full max-w-[calc(100vh*16/9)]">
+        <BrandFonts brand={state.brand} />
         <SlideRenderer
           slide={state.slide}
-          theme={state.theme}
+          brand={state.brand}
           blackout={state.blackout}
           logo={state.logo}
           clearText={state.clearText}

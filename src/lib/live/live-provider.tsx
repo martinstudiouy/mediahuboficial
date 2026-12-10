@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createLiveBus, persistLiveState, readPersistedLiveState, type LiveBus } from "./channel";
+import { DEFAULT_KIT, type BrandKitData } from "@/lib/brand/kit";
 import { DEFAULT_TRANSITION, mergeTransition, type TransitionSpec } from "./transitions";
 import { INITIAL_LIVE, type Background, type LiveState, type RemoteCommand, type Slide } from "./types";
 
@@ -40,8 +41,11 @@ export function LiveProvider({
   workspaceName,
   workspaceId,
   transitionsAdvanced = false,
+  brand = DEFAULT_KIT,
 }: {
   children: ReactNode;
+  /** Kit de marca del espacio; su transición es la general por defecto. */
+  brand?: BrandKitData;
   transitionsAdvanced?: boolean;
   watermark: boolean;
   workspaceName: string;
@@ -68,7 +72,7 @@ export function LiveProvider({
   useEffect(() => {
     const persisted = readPersistedLiveState();
     // Una rotación no sobrevive a la recarga: su reloj vive en esta ventana.
-    const restored = { ...persisted, rotation: null, transition: readTransitionPref() };
+    const restored = { ...persisted, rotation: null, transition: readTransitionPref() ?? persisted.brand?.transition ?? DEFAULT_TRANSITION };
     // eslint-disable-next-line react-hooks/set-state-in-effect -- hidrata desde almacenamiento del navegador al montar
     setState(restored);
     stateRef.current = restored;
@@ -93,6 +97,19 @@ export function LiveProvider({
   useEffect(() => {
     publish((s) => (s.transitionsAdvanced === transitionsAdvanced ? s : { ...s, transitionsAdvanced }));
   }, [transitionsAdvanced, publish]);
+
+  // El kit cambió (en este equipo o en otro): la salida lo toma al instante.
+  // Si cambió la transición del kit, pasa a ser la general (y se olvida la elegida a mano).
+  const brandKey = JSON.stringify(brand);
+  useEffect(() => {
+    const kit = JSON.parse(brandKey) as BrandKitData;
+    publish((s) => {
+      if (JSON.stringify(s.brand) === brandKey) return s;
+      const transitionChanged = JSON.stringify(s.brand.transition) !== JSON.stringify(kit.transition);
+      if (transitionChanged && s.updatedAt > 0) clearTransitionPref();
+      return { ...s, brand: kit, transition: transitionChanged ? kit.transition : s.transition };
+    });
+  }, [brandKey, publish]);
 
   const stopRotationTimer = useCallback(() => {
     if (rotationRef.current) clearInterval(rotationRef.current.timer);
@@ -215,12 +232,20 @@ export function LiveProvider({
 
 const TRANSITION_PREF_KEY = "mediahub-transition";
 
-function readTransitionPref(): TransitionSpec {
+function readTransitionPref(): TransitionSpec | null {
   try {
     const raw = localStorage.getItem(TRANSITION_PREF_KEY);
-    return raw ? mergeTransition(JSON.parse(raw)) : DEFAULT_TRANSITION;
+    return raw ? mergeTransition(JSON.parse(raw)) : null;
   } catch {
-    return DEFAULT_TRANSITION;
+    return null;
+  }
+}
+
+function clearTransitionPref(): void {
+  try {
+    localStorage.removeItem(TRANSITION_PREF_KEY);
+  } catch {
+    // nada que borrar
   }
 }
 

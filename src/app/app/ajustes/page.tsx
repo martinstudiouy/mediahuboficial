@@ -1,12 +1,14 @@
 "use client";
 
-import { Check, Copy, Loader2, Trash2, UserPlus } from "lucide-react";
+import { Check, ChevronRight, Copy, Loader2, Trash2, UserPlus } from "lucide-react";
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { UpgradeNotice } from "@/components/app-shell/upgrade-notice";
 import { Button } from "@/components/ui/button";
 import { Input, Label, Select } from "@/components/ui/input";
 import { Badge, Panel } from "@/components/ui/misc";
 import { useAuth } from "@/lib/auth/auth-provider";
+import { useBrandKit } from "@/lib/brand/store";
 import { usePrefs, useSongs } from "@/lib/db/hooks";
 import type { Role } from "@/lib/db/types";
 import { useI18n, type Locale } from "@/lib/i18n";
@@ -226,6 +228,18 @@ function Team() {
   );
 }
 
+function BrandSwatches() {
+  const { current } = useWorkspace();
+  const kit = useBrandKit(current?.id);
+  return (
+    <div className="flex h-10 w-24 shrink-0 overflow-hidden rounded-md ring-1 ring-border" aria-hidden>
+      {[kit.palette.background, kit.palette.primary, kit.palette.secondary, ...kit.palette.accents.slice(0, 2)].map((c, i) => (
+        <span key={i} className="flex-1" style={{ background: c }} />
+      ))}
+    </div>
+  );
+}
+
 export default function SettingsPage() {
   const { t, locale, setLocale } = useI18n();
   const { current, plan, role, refresh } = useWorkspace();
@@ -271,6 +285,21 @@ export default function SettingsPage() {
             {t("plan.usageMembers")}: {planInfo.maxMembers ?? t("plan.unlimited")}
           </div>
         </div>
+      </Section>
+
+      <Section title={t("brand.title")}>
+        <Link
+          href="/app/ajustes/marca"
+          className="lift flex items-center gap-4 rounded-lg border border-border bg-surface-2 p-3 hover:border-accent/60"
+          data-testid="brand-card"
+        >
+          <BrandSwatches />
+          <div className="min-w-0 flex-1">
+            <p className="text-[14px] font-semibold">{t("brand.open")}</p>
+            <p className="text-[12px] text-muted">{t("brand.cardHint")}</p>
+          </div>
+          <ChevronRight className="size-4 text-muted" />
+        </Link>
       </Section>
 
       <Section title={t("settings.members")}>

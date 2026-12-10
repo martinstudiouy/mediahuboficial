@@ -32,7 +32,7 @@ import { Button } from "@/components/ui/button";
 import { ContextMenu, type MenuEntry } from "@/components/ui/context-menu";
 import { Input, Select } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
-import type { AnnouncementDeck, FolderRecord, LoopRecord, MediaRecord, ServiceItem } from "@/lib/db/types";
+import type { AnnouncementDeck, FolderRecord, LoopRecord, ServiceItem } from "@/lib/db/types";
 import { useI18n, type MessageKey } from "@/lib/i18n";
 import { isLibraryDrag, payloadToItem, readDrag, startDrag, type DragPayload } from "@/lib/library/drag";
 import { useLive } from "@/lib/live/live-provider";
@@ -50,6 +50,7 @@ import {
   useFolders,
   useLoops,
   useMediaList,
+  type VisualMedia,
   useMediaUrl,
   type LibraryItemRef,
 } from "@/lib/media/store";
@@ -60,7 +61,7 @@ type View = "all" | "recent" | "none" | string;
 type TypeFilter = "all" | "image" | "video" | "loop" | "deck";
 
 type Entry =
-  | { kind: "image" | "video"; table: "media"; id: string; name: string; folder_id: string | null; date: string; record: MediaRecord }
+  | { kind: "image" | "video"; table: "media"; id: string; name: string; folder_id: string | null; date: string; record: VisualMedia }
   | { kind: "loop"; table: "loops"; id: string; name: string; folder_id: string | null; date: string; record: LoopRecord }
   | { kind: "deck"; table: "decks"; id: string; name: string; folder_id: string | null; date: string; record: AnnouncementDeck };
 

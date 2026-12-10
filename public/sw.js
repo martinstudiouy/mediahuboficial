@@ -4,10 +4,12 @@
  * - Biblias (/bibles/*.json): caché primero con actualización en segundo plano.
  * - Supabase y /api: nunca se cachean aquí (los datos viven en IndexedDB).
  */
-const VERSION = "mediahub-v5";
+const VERSION = "mediahub-v6";
 const PAGES = `${VERSION}-pages`;
 const STATIC = `${VERSION}-static`;
 const DATA = `${VERSION}-data`;
+/** Tipografías de Google Fonts del kit de marca: no dependen de la versión, sobreviven a las actualizaciones. */
+const FONTS = "mediahub-fonts";
 const SHELL = ["/", "/app", "/app/letras", "/app/biblia", "/app/servicios", "/app/ajustes", "/app/medios", "/app/anuncios", "/present", "/stage", "/remote", "/login", "/offline", "/manifest.webmanifest"];
 
 self.addEventListener("install", (event) => {
@@ -23,7 +25,7 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((k) => !k.startsWith(VERSION)).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => !k.startsWith(VERSION) && k !== FONTS).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
 });
@@ -71,7 +73,16 @@ self.addEventListener("fetch", (event) => {
   const { request } = event;
   if (request.method !== "GET") return;
   const url = new URL(request.url);
-  if (url.origin !== self.location.origin) return; // Supabase, Google, etc.
+  // Kit de marca: la hoja de Google Fonts se revalida; los archivos de fuente no cambian nunca.
+  if (url.hostname === "fonts.gstatic.com") {
+    event.respondWith(cacheFirst(request, FONTS));
+    return;
+  }
+  if (url.hostname === "fonts.googleapis.com") {
+    event.respondWith(staleWhileRevalidate(request, FONTS));
+    return;
+  }
+  if (url.origin !== self.location.origin) return; // Supabase, etc.
   if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/auth/")) return;
 
   if (request.mode === "navigate") {

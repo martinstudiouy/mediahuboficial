@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight, Eraser, Image as ImageIcon, Square, X } from
 import { useEffect, useState } from "react";
 import { LogoMark } from "@/components/brand";
 import { SlideRenderer } from "@/components/presenter/slide-renderer";
+import { BrandFonts } from "@/lib/brand/store";
 import { useI18n } from "@/lib/i18n";
 import { useLiveReceiver } from "@/lib/live/use-live-receiver";
 import { isCloudConfigured } from "@/lib/supabase/client";
@@ -42,9 +43,10 @@ export default function RemotePage() {
 
       <div className="space-y-2 p-4">
         <div className="overflow-hidden rounded-xl ring-2 ring-select">
-          <SlideRenderer
+          <BrandFonts brand={state.brand} />
+        <SlideRenderer
             slide={state.slide}
-            theme={state.theme}
+            brand={state.brand}
             background={state.background}
             blackout={state.blackout}
             logo={state.logo}

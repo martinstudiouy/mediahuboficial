@@ -5,13 +5,15 @@ import type { CSSProperties } from "react";
 import { AnimatedLines, BackgroundTransition, TransitionLayer } from "@/components/presenter/transition-layer";
 import { DEFAULT_TRANSITION, effectiveTransition, mergeTransition, type TransitionSpec } from "@/lib/live/transitions";
 import { BackgroundLayer, MediaImage } from "@/components/media/background-layer";
-import { DEFAULT_THEME, type Background, type Slide, type SlideTheme } from "@/lib/live/types";
+import { DEFAULT_KIT, fontStack, resolveColor, type BrandKitData, type TextRole } from "@/lib/brand/kit";
+import type { Background, Slide } from "@/lib/live/types";
 import { LogoMark } from "@/components/brand";
 import { cn } from "@/lib/utils";
 
 interface Props {
   slide: Slide | null;
-  theme?: SlideTheme;
+  /** Kit de marca: tipografías, colores y estilos de texto. */
+  brand?: BrandKitData;
   blackout?: boolean;
   logo?: boolean;
   clearText?: boolean;
@@ -29,6 +31,27 @@ interface Props {
   transitionsAdvanced?: boolean;
 }
 
+/** Estilo CSS de un rol de texto del kit (letras, versículo, referencia, título, anuncio). */
+export function roleStyle(brand: BrandKitData, role: TextRole, sizeCqh: number): CSSProperties {
+  const st = brand.styles[role];
+  const color = resolveColor(st.color, brand.palette);
+  return {
+    fontFamily: fontStack(st.font === "heading" ? brand.fonts.heading : brand.fonts.body),
+    fontSize: `${sizeCqh * st.scale}cqh`,
+    fontWeight: st.weight,
+    lineHeight: st.lineHeight,
+    textTransform: st.uppercase ? "uppercase" : undefined,
+    letterSpacing: st.uppercase ? "0.04em" : undefined,
+    color,
+    textAlign: st.align,
+    textShadow: st.shadow ? "0 0.25cqh 1.2cqh rgba(0,0,0,.65)" : undefined,
+    WebkitTextStroke: st.outline ? "0.35cqh rgba(0,0,0,.85)" : undefined,
+    paintOrder: st.outline ? "stroke fill" : undefined,
+  };
+}
+
+const JUSTIFY = { top: "justify-start", center: "justify-center", bottom: "justify-end" } as const;
+
 /**
  * El mismo componente dibuja miniaturas, vista previa y la salida del proyector,
  * así lo que ve el operador es exactamente lo que se proyecta.
@@ -36,7 +59,7 @@ interface Props {
  */
 export function SlideRenderer({
   slide,
-  theme = DEFAULT_THEME,
+  brand = DEFAULT_KIT,
   blackout,
   logo,
   clearText,
@@ -57,23 +80,29 @@ export function SlideRenderer({
   const longest = Math.max(...(slide?.lines.map((l) => l.length) ?? [1]), 1);
   const totalChars = slide?.lines.reduce((n, l) => n + l.length, 0) ?? 1;
   const isScripture = slide?.kind === "scripture";
+  const role: TextRole = isScripture ? "scripture" : slide?.kind === "title" ? "title" : "lyrics";
+  const st = brand.styles[role];
   // Tamaño base: la Biblia escala por área (raíz de los caracteres); las letras por líneas y largo.
   const base = isScripture
     ? Math.max(4.6, Math.min(8.5, Math.sqrt(10500 / Math.max(totalChars, 1))))
     : slide?.kind === "title"
       ? 12
       : Math.max(5.2, Math.min(11, 62 / lineCount, 520 / longest));
-  const fontSize = `${base * theme.fontScale}cqh`;
-
-  const textStyle: CSSProperties = {
-    color: theme.textColor,
-    fontSize,
-    textAlign: theme.align,
-    textShadow: theme.textShadow ? "0 0.25cqh 1.2cqh rgba(0,0,0,.65)" : undefined,
-  };
+  const textStyle = roleStyle(brand, role, base);
+  const ref = brand.styles.reference;
 
   const isAnnouncement = slide?.kind === "announcement";
   const layout = slide?.layout ?? "text";
+  const ann = brand.styles.announcement;
+  const annTitle = roleStyle(brand, "announcement", layout === "split" ? 9 : 12);
+  const annBody: CSSProperties = {
+    fontFamily: fontStack(brand.fonts.body),
+    fontSize: `${4.2 * ann.scale}cqh`,
+    lineHeight: 1.3,
+    color: annTitle.color,
+    textShadow: annTitle.textShadow,
+  };
+  const logoId = brand.logos.light ?? brand.logos.dark ?? null;
 
   const content = showText && isAnnouncement ? (
     <div className={cn("flex h-full w-full", layout === "split" ? "flex-row" : "flex-col")}>
@@ -85,21 +114,17 @@ export function SlideRenderer({
       {layout !== "image" || !slide.mediaId ? (
         <div
           className={cn(
-            "relative flex flex-1 flex-col justify-center gap-[3cqh] px-[7cqw]",
-            layout === "split" ? "items-start text-left" : "items-center text-center",
+            "relative flex flex-1 flex-col gap-[3cqh]",
+            JUSTIFY[ann.position],
+            layout === "split" || ann.align === "left" ? "items-start text-left" : "items-center text-center",
           )}
-          style={{ color: theme.textColor, textShadow: theme.textShadow ? "0 0.25cqh 1.2cqh rgba(0,0,0,.55)" : undefined }}
+          style={{ padding: `${ann.margin}cqh ${ann.margin}cqw` }}
         >
           {slide.lines[0] ? (
-            <AnimatedLines
-              lines={[slide.lines[0]]}
-              animation={textAnim}
-              lineClassName="font-display text-balance leading-[0.95]"
-              lineStyle={{ fontSize: `${(layout === "split" ? 9 : 12) * theme.fontScale}cqh` }}
-            />
+            <AnimatedLines lines={[slide.lines[0]]} animation={textAnim} lineClassName="text-balance" lineStyle={{ ...annTitle, textAlign: undefined }} />
           ) : null}
           {slide.subtitle ? (
-            <p className="max-w-[60ch] whitespace-pre-line text-pretty opacity-85" style={{ fontSize: `${4.2 * theme.fontScale}cqh`, lineHeight: 1.3 }}>
+            <p className="max-w-[60ch] whitespace-pre-line text-pretty opacity-85" style={annBody}>
               {slide.subtitle}
             </p>
           ) : null}
@@ -107,28 +132,35 @@ export function SlideRenderer({
       ) : null}
     </div>
   ) : showText ? (
-    <div className="flex h-full w-full flex-col items-center justify-center px-[7cqw] py-[8cqh]">
-      <div style={textStyle} className={cn("w-full font-semibold leading-[1.22] tracking-tight", isScripture && "font-medium leading-[1.35]")}>
+    <div className={cn("flex h-full w-full flex-col items-center", JUSTIFY[st.position])} style={{ padding: `${Math.max(st.margin, 4)}cqh ${st.margin}cqw` }}>
+      <div style={textStyle} className="w-full tracking-tight">
         <AnimatedLines lines={slide.lines} animation={textAnim} lineClassName="text-balance" />
         {slide.subtitle ? (
-          <p className="mt-[2cqh] font-normal opacity-75" style={{ fontSize: `${base * 0.45}cqh` }}>
+          <p className="mt-[2cqh] font-normal opacity-75" style={{ fontSize: `${base * 0.45}cqh`, fontFamily: fontStack(brand.fonts.body) }}>
             {slide.subtitle}
           </p>
         ) : null}
       </div>
       {slide.footer ? (
-        <p className="absolute bottom-[4cqh] left-0 right-0 text-center font-medium uppercase tracking-[0.12em] opacity-70" style={{ color: theme.textColor, fontSize: "2.6cqh" }}>
+        <p
+          className={cn("absolute left-0 right-0 px-[4cqw] opacity-80", ref.position === "top" ? "top-0" : "bottom-0")}
+          style={{ ...roleStyle(brand, "reference", 2.6), paddingTop: `${ref.margin}cqh`, paddingBottom: `${ref.margin}cqh`, letterSpacing: ref.uppercase ? "0.12em" : undefined }}
+        >
           {slide.footer}
         </p>
       ) : null}
     </div>
   ) : logo && !blackout ? (
     <div className="flex h-full w-full flex-col items-center justify-center gap-[3cqh]">
-      <span className="text-white">
-        <LogoMark className="h-[20cqh] w-[20cqh]" signal="#0a84ff" />
-      </span>
-      {workspaceName ? (
-        <p className="font-display tracking-wide text-white" style={{ fontSize: "7cqh" }}>
+      {logoId ? (
+        <MediaImage id={logoId} className="max-h-[42cqh] max-w-[60cqw] object-contain" />
+      ) : (
+        <span className="text-white">
+          <LogoMark className="h-[20cqh] w-[20cqh]" signal={brand.palette.primary} />
+        </span>
+      )}
+      {workspaceName && !logoId ? (
+        <p style={{ fontSize: "7cqh", fontFamily: fontStack(brand.fonts.heading), color: brand.palette.text }} className="tracking-wide">
           {workspaceName}
         </p>
       ) : null}
@@ -141,7 +173,7 @@ export function SlideRenderer({
   return (
     <div
       className={cn("relative aspect-video w-full overflow-hidden select-none [container-type:size]", className)}
-      style={{ background: blackout ? "#000" : theme.background }}
+      style={{ background: blackout ? "#000" : brand.palette.background }}
       aria-live="polite"
     >
       {animate ? (
@@ -158,6 +190,9 @@ export function SlideRenderer({
       ) : (
         <div className="absolute inset-0">{content}</div>
       )}
+      {brand.logos.watermark && !blackout && !logo ? (
+        <MediaImage id={brand.logos.watermark} className="pointer-events-none absolute right-[2.5cqw] top-[3cqh] h-[7cqh] w-auto object-contain opacity-50" />
+      ) : null}
       {watermark && !blackout ? (
         <span className="absolute bottom-[2cqh] right-[2cqw] font-semibold text-white/35" style={{ fontSize: "2cqh" }}>
           Mediahub

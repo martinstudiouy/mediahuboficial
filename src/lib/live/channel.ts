@@ -6,6 +6,7 @@
  *   mensaje viaja por Supabase Realtime en el canal del espacio, si la nube está configurada.
  */
 import { getSupabase } from "@/lib/supabase/client";
+import { normalizeKit } from "@/lib/brand/kit";
 import { INITIAL_LIVE, type LiveMessage, type LiveState } from "./types";
 
 const CHANNEL = "mediahub-live";
@@ -69,7 +70,10 @@ export function persistLiveState(state: LiveState): void {
 export function readPersistedLiveState(): LiveState {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) return { ...INITIAL_LIVE, ...(JSON.parse(raw) as Partial<LiveState>) };
+    if (raw) {
+      const parsed = JSON.parse(raw) as Partial<LiveState>;
+      return { ...INITIAL_LIVE, ...parsed, brand: normalizeKit(parsed.brand) };
+    }
   } catch {
     // ignora estado corrupto
   }

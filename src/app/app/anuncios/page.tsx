@@ -136,7 +136,7 @@ function DeckEditor({ deck }: { deck: AnnouncementDeck }) {
                 playing && live.state.rotation?.index === i && "outline-select",
               )}
             >
-              <SlideRenderer slide={s} theme={live.state.theme} background={live.state.background} stillBackground />
+              <SlideRenderer slide={s} brand={live.state.brand} background={live.state.background} stillBackground />
             </div>
             <span className="mt-1 flex items-center justify-between text-[12px] text-muted">
               <span className="truncate">{deck.slides[i].title || t("common.untitled")}</span>
@@ -152,7 +152,7 @@ function DeckEditor({ deck }: { deck: AnnouncementDeck }) {
       {slide ? (
         <div className="grid min-h-0 flex-1 gap-6 overflow-y-auto p-5 xl:grid-cols-[minmax(0,1fr)_360px]">
           <div className="self-start overflow-hidden rounded-xl shadow-xl shadow-black/40">
-            <SlideRenderer slide={slides[index]} theme={live.state.theme} background={live.state.background} />
+            <SlideRenderer slide={slides[index]} brand={live.state.brand} background={live.state.background} />
           </div>
           <div className="space-y-4">
             <div>

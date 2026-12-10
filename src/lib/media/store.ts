@@ -16,11 +16,57 @@ import { uid } from "@/lib/utils";
 
 export const MAX_MEDIA_BYTES = 300 * 1024 * 1024;
 
-export function useMediaList(workspaceId: string | undefined): MediaRecord[] | undefined {
+/** Imagen o video de la biblioteca (las tipografías del kit de marca no se listan acá). */
+export type VisualMedia = MediaRecord & { type: "image" | "video" };
+export const isVisual = (r: MediaRecord): r is VisualMedia => r.type === "image" || r.type === "video";
+
+export function useMediaList(workspaceId: string | undefined): VisualMedia[] | undefined {
   return useLiveQuery(
-    async () => (workspaceId ? (await getDB().media.where("workspace_id").equals(workspaceId).filter((r) => !r.deleted_at).toArray()).sort((a, b) => b.created_at.localeCompare(a.created_at)) : []),
+    async () =>
+      workspaceId
+        ? (await getDB().media.where("workspace_id").equals(workspaceId).filter((r) => !r.deleted_at).toArray())
+            .filter(isVisual)
+            .sort((a, b) => b.created_at.localeCompare(a.created_at))
+        : [],
     [workspaceId],
   );
+}
+
+/** Tipografías subidas para el kit de marca. */
+export function useFontFiles(workspaceId: string | undefined): MediaRecord[] | undefined {
+  return useLiveQuery(
+    async () => (workspaceId ? getDB().media.where("workspace_id").equals(workspaceId).filter((r) => !r.deleted_at && r.type === "font").toArray() : []),
+    [workspaceId],
+  );
+}
+
+export const MAX_FONT_BYTES = 2 * 1024 * 1024;
+
+/** Sube una tipografía woff2/woff/ttf/otf para el kit de marca. */
+export async function addFontFile(workspaceId: string, file: File): Promise<MediaRecord> {
+  if (!/\.(woff2?|ttf|otf)$/i.test(file.name)) throw new Error("UNSUPPORTED");
+  if (file.size > MAX_FONT_BYTES) throw new Error("TOO_BIG");
+  const now = new Date().toISOString();
+  const record: MediaRecord = {
+    id: uid(),
+    workspace_id: workspaceId,
+    name: file.name.replace(/\.[^.]+$/, "").slice(0, 80),
+    type: "font",
+    mime: file.type || "font/woff2",
+    size: file.size,
+    blob: file,
+    thumb: null,
+    has_thumb: false,
+    created_at: now,
+    updated_at: now,
+    uploaded: false,
+    folder_id: null,
+    _dirty: 1,
+    _needsUpload: 1,
+  };
+  await getDB().media.put(record);
+  emitWrite();
+  return record;
 }
 
 export function useLoops(workspaceId: string | undefined): LoopRecord[] | undefined {
@@ -367,7 +413,7 @@ export async function deleteFolder(id: string): Promise<void> {
   emitWrite();
 }
 
-export type LibraryItemRef = { table: Exclude<LibraryTable, "folders">; id: string };
+export type LibraryItemRef = { table: Exclude<LibraryTable, "folders" | "brand">; id: string };
 
 export async function moveToFolder(ref: LibraryItemRef, folderId: string | null): Promise<void> {
   const table = itemTable(ref.table) as unknown as { update: (id: string, p: object) => Promise<number> };

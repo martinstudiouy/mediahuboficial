@@ -14,5 +14,6 @@ psql -h "$DIR" -p "$PORT" -d postgres -v ON_ERROR_STOP=1 -q \
 psql -h "$DIR" -p "$PORT" -d postgres -f "$ROOT/supabase/tests/10_sync_and_limits.sql"
 psql -h "$DIR" -p "$PORT" -d postgres -v ON_ERROR_STOP=1 -q -f "$ROOT/supabase/migrations/20261210180000_library_cloud.sql"
 psql -h "$DIR" -p "$PORT" -d postgres -f "$ROOT/supabase/tests/20_library.sql"
-psql -h "$DIR" -p "$PORT" -d postgres -v ON_ERROR_STOP=1 -q -f "$ROOT/supabase/migrations/20261210183500_fix_media_upload_policy.sql" -f "$ROOT/supabase/migrations/20261210190000_folders_and_features.sql"
+psql -h "$DIR" -p "$PORT" -d postgres -v ON_ERROR_STOP=1 -q -f "$ROOT/supabase/migrations/20261210183500_fix_media_upload_policy.sql" -f "$ROOT/supabase/migrations/20261210190000_folders_and_features.sql" -f "$ROOT/supabase/migrations/20261210230000_brand_kits.sql"
 psql -h "$DIR" -p "$PORT" -d postgres -f "$ROOT/supabase/tests/30_folders.sql"
+psql -h "$DIR" -p "$PORT" -d postgres -f "$ROOT/supabase/tests/40_brand.sql"

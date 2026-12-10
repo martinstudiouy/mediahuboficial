@@ -1,3 +1,4 @@
+import type { BrandKitData } from "@/lib/brand/kit";
 import type { TransitionOverride } from "@/lib/live/transitions";
 /**
  * Registros locales. Los campos sincronizables usan los mismos nombres que las
@@ -120,7 +121,14 @@ export interface LibraryMeta {
   _syncError?: string | null;
 }
 
-export type LibraryTable = "folders" | "loops" | "decks" | "media";
+export type LibraryTable = "folders" | "loops" | "decks" | "media" | "brand";
+
+/** Kit de marca del espacio (uno por espacio: id = id del espacio). */
+export interface BrandKitRecord extends LibraryMeta, BrandKitData {
+  id: string;
+  workspace_id: string;
+  created_at: string;
+}
 
 /** Carpeta de la biblioteca de medios (hasta 2 niveles). */
 export interface FolderRecord extends LibraryMeta {
@@ -137,7 +145,8 @@ export interface MediaRecord extends LibraryMeta {
   id: string;
   workspace_id: string;
   name: string;
-  type: "image" | "video";
+  /** font = tipografía woff2 subida para el kit de marca (no se muestra en la biblioteca). */
+  type: "image" | "video" | "font";
   mime: string;
   size: number;
   /** null mientras el archivo de otro equipo no se descargó. */

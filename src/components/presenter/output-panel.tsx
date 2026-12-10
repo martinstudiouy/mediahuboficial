@@ -117,7 +117,7 @@ export function OutputPanel({ onPrev, onNext, canPrev, canNext }: { onPrev: () =
         <div className={cn("overflow-hidden rounded-lg shadow-lg shadow-black/30 ring-2", onAir ? "ring-select" : "ring-border")}>
           <SlideRenderer
             slide={s.slide}
-            theme={s.theme}
+            brand={s.brand}
             background={s.background}
             blackout={s.blackout}
             logo={s.logo}
@@ -162,7 +162,7 @@ export function OutputPanel({ onPrev, onNext, canPrev, canNext }: { onPrev: () =
         </SectionTitle>
         <div className="p-3">
           <div className="overflow-hidden rounded-lg ring-1 ring-border">
-            <SlideRenderer slide={s.next} theme={s.theme} background={s.background} stillBackground />
+            <SlideRenderer slide={s.next} brand={s.brand} background={s.background} stillBackground />
           </div>
         </div>
       </div>

@@ -3,7 +3,8 @@
 import { Minus, Plus } from "lucide-react";
 import { SlideRenderer } from "@/components/presenter/slide-renderer";
 import { useI18n } from "@/lib/i18n";
-import type { Background, Slide, SlideTheme } from "@/lib/live/types";
+import type { BrandKitData } from "@/lib/brand/kit";
+import type { Background, Slide } from "@/lib/live/types";
 import { groupColor } from "@/lib/songs/colors";
 import { cn } from "@/lib/utils";
 
@@ -45,7 +46,7 @@ export function GroupChips({ slides, onPick, activeIndex }: { slides: Slide[]; o
 
 export function SlideGrid({
   slides,
-  theme,
+  brand,
   background,
   liveIndex,
   nextIndex,
@@ -56,7 +57,7 @@ export function SlideGrid({
   customTransitions,
 }: {
   slides: Slide[];
-  theme: SlideTheme;
+  brand: BrandKitData;
   background: Background | null;
   liveIndex: number;
   nextIndex: number;
@@ -98,7 +99,7 @@ export function SlideGrid({
               aria-label={`${slide.label ?? ""} ${slide.lines.join(" ")}`}
               aria-current={isLive ? "true" : undefined}
             >
-              <SlideRenderer slide={slide} theme={theme} background={background} stillBackground />
+              <SlideRenderer slide={slide} brand={brand} background={background} stillBackground />
               <div className="flex h-6 items-center justify-between gap-2 px-2 text-[11px] font-semibold text-white" style={{ background: color }}>
                 <span className="truncate">{slide.label}</span>
                 <span className="flex items-center gap-1 tabular-nums opacity-80">

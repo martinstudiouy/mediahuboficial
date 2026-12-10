@@ -1,21 +1,6 @@
 import type { LoopConfig } from "@/lib/loops/presets";
+import { DEFAULT_KIT, type BrandKitData } from "@/lib/brand/kit";
 import { DEFAULT_TRANSITION, type TransitionOverride, type TransitionSpec } from "./transitions";
-
-export interface SlideTheme {
-  background: string;
-  textColor: string;
-  fontScale: number;
-  textShadow: boolean;
-  align: "center" | "left";
-}
-
-export const DEFAULT_THEME: SlideTheme = {
-  background: "#000000",
-  textColor: "#ffffff",
-  fontScale: 1,
-  textShadow: true,
-  align: "center",
-};
 
 /** Grupo de la diapositiva: decide el color de la etiqueta en la grilla del operador. */
 export type SlideGroup =
@@ -87,7 +72,8 @@ export interface LiveState {
   blackout: boolean;
   logo: boolean;
   clearText: boolean;
-  theme: SlideTheme;
+  /** Kit de marca: tipografías, colores, logos y estilos de texto. */
+  brand: BrandKitData;
   watermark: boolean;
   workspaceName: string;
   /** Mensaje para la vista de escenario (no se proyecta). */
@@ -113,7 +99,7 @@ export const INITIAL_LIVE: LiveState = {
   blackout: false,
   logo: false,
   clearText: false,
-  theme: DEFAULT_THEME,
+  brand: DEFAULT_KIT,
   watermark: false,
   workspaceName: "",
   stageMessage: "",

@@ -13,7 +13,7 @@ import { parsePlanLimitError } from "@/lib/plans";
 import { getSupabase } from "@/lib/supabase/client";
 import { setSyncSnapshot } from "./status";
 
-export const LIBRARY_TABLES: LibraryTable[] = ["folders", "loops", "decks", "media"];
+export const LIBRARY_TABLES: LibraryTable[] = ["folders", "brand", "loops", "decks", "media"];
 export const BUCKET = "media";
 
 export const REMOTE_TABLE: Record<LibraryTable, string> = {
@@ -21,12 +21,14 @@ export const REMOTE_TABLE: Record<LibraryTable, string> = {
   loops: "loops",
   decks: "announcement_decks",
   media: "media_files",
+  brand: "brand_kits",
 };
 
 const FIELDS: Record<LibraryTable, string[]> = {
   folders: ["id", "workspace_id", "parent_id", "name", "color", "sort", "created_at", "updated_at", "deleted_at"],
   loops: ["id", "workspace_id", "name", "config", "folder_id", "created_at", "updated_at", "deleted_at"],
   decks: ["id", "workspace_id", "name", "interval_sec", "slides", "folder_id", "created_at", "updated_at", "deleted_at"],
+  brand: ["id", "workspace_id", "palette", "fonts", "logos", "styles", "transition", "created_at", "updated_at", "deleted_at"],
   media: ["id", "workspace_id", "name", "type", "mime", "size", "has_thumb", "uploaded", "folder_id", "created_at", "updated_at", "deleted_at"],
 };
 
@@ -37,7 +39,8 @@ type LocalRow = LibraryMeta & { id: string; workspace_id: string } & Record<stri
 
 function tableOf(name: LibraryTable): Table<LocalRow, string> {
   const db = getDB();
-  const table = name === "folders" ? db.folders : name === "loops" ? db.loops : name === "decks" ? db.decks : db.media;
+  const table =
+    name === "folders" ? db.folders : name === "brand" ? db.brand : name === "loops" ? db.loops : name === "decks" ? db.decks : db.media;
   return table as unknown as Table<LocalRow, string>;
 }
 

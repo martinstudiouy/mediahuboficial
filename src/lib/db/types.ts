@@ -1,3 +1,4 @@
+import type { TransitionOverride } from "@/lib/live/transitions";
 /**
  * Registros locales. Los campos sincronizables usan los mismos nombres que las
  * columnas de Postgres (snake_case) para que la fusión por campo no necesite mapeos.
@@ -59,7 +60,13 @@ export interface Song extends SyncMeta {
   notes: string;
 }
 
-export type ServiceItem =
+/** Transición propia del ítem y, por diapositiva, de cada una (clave = id de la diapositiva). */
+export interface ItemTransitions {
+  transition?: TransitionOverride;
+  slide_transitions?: Record<string, TransitionOverride>;
+}
+
+export type ServiceItem = ItemTransitions & (
   | { id: string; kind: "header"; title: string; color: string; duration_sec: number }
   | { id: string; kind: "song"; song_id: string; arrangement_id: string | null; duration_sec: number }
   | { id: string; kind: "scripture"; reference: string; version_id: string; duration_sec: number }
@@ -68,7 +75,8 @@ export type ServiceItem =
   /** Imagen, video o loop de la biblioteca, a pantalla completa. */
   | { id: string; kind: "media"; source: "file" | "loop"; ref_id: string; name: string; duration_sec: number }
   /** Rotación de anuncios: cada anuncio es una diapositiva. */
-  | { id: string; kind: "deck"; deck_id: string; name: string; duration_sec: number };
+  | { id: string; kind: "deck"; deck_id: string; name: string; duration_sec: number }
+);
 
 export interface Service extends SyncMeta {
   id: string;

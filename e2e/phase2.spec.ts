@@ -58,8 +58,8 @@ test("cabina: fondo en vivo, anuncios en rotación, escenario y control remoto",
   // Anuncios: crear una rotación y reproducirla.
   await page.goto("/app/anuncios");
   await page.getByRole("button", { name: "Nueva rotación" }).first().click();
-  // Esperar a que el editor muestre la rotación nueva (ya hay una de ejemplo).
-  await expect(page.getByLabel("Nombre")).toHaveValue("Nueva rotación");
+  // Esperar a que el editor muestre la rotación nueva (puede haber una de ejemplo con título).
+  await expect(page.getByLabel("Título")).toHaveValue("");
   await page.getByLabel("Título").fill("Retiro de jóvenes");
   await page.getByLabel("Texto", { exact: true }).fill("Sábado 18:00");
   await page.getByRole("button", { name: "Reproducir en bucle" }).click();

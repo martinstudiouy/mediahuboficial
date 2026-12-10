@@ -1,6 +1,9 @@
 "use client";
 
-import { Copy, Heading, Plus } from "lucide-react";
+import { Copy, Heading, MonitorPlay, Plus, Sparkles } from "lucide-react";
+import { FloatingPanel, TransitionEditor } from "@/components/presenter/transition-editor";
+import { ContextMenu } from "@/components/ui/context-menu";
+import { cleanOverride, mergeTransition, type TransitionOverride } from "@/lib/live/transitions";
 import { OperatorHelp } from "@/components/app-shell/help";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { LibraryPanel } from "@/components/presenter/library-panel";
@@ -30,7 +33,7 @@ export default function OperatorPage() {
   const wsId = current!.id;
   const songs = useSongs(wsId);
   const services = useServices(wsId);
-  const { service, setCurrent, addItem } = useCurrentService(wsId);
+  const { service, setCurrent, addItem, updateItem } = useCurrentService(wsId);
   const [prefs, setPrefs] = usePrefs(wsId);
   const live = useLive();
 
@@ -211,6 +214,21 @@ export default function OperatorPage() {
     return () => window.removeEventListener("keydown", onKey);
   }, [next, prev, live]);
 
+  // Transición por ítem o por diapositiva.
+  const [trPanel, setTrPanel] = useState<{ x: number; y: number; slideId: string | null } | null>(null);
+  const [slideMenu, setSlideMenu] = useState<{ index: number; x: number; y: number } | null>(null);
+  const closeTrPanel = useCallback(() => setTrPanel(null), []);
+  const closeSlideMenu = useCallback(() => setSlideMenu(null), []);
+  const saveTransition = (itemId: string, slideId: string | null, o: TransitionOverride) =>
+    updateItem(itemId, (item) => {
+      const clean = cleanOverride(o);
+      if (!slideId) return { ...item, transition: clean };
+      const per = { ...item.slide_transitions };
+      if (clean) per[slideId] = clean;
+      else delete per[slideId];
+      return { ...item, slide_transitions: Object.keys(per).length ? per : undefined };
+    });
+
   const createService = async () => {
     const start = new Date();
     start.setMinutes(0, 0, 0);
@@ -345,6 +363,24 @@ export default function OperatorPage() {
         <div className="flex min-h-10 shrink-0 flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-border bg-surface px-3 py-1.5">
           <h1 className="truncate text-[14px] font-semibold">{itemTitle || t("present.slidesOf")}</h1>
           {slides.length ? <span className="text-[11px] text-muted tabular-nums">{slides.length}</span> : null}
+          {selectedItem && canOperate ? (
+            <button
+              type="button"
+              onClick={(e) => {
+                const r = e.currentTarget.getBoundingClientRect();
+                setTrPanel({ x: r.left, y: r.bottom + 6, slideId: null });
+              }}
+              className={cn(
+                "press flex h-7 items-center gap-1.5 rounded-md px-2 text-[11px]",
+                selectedItem.transition ? "bg-accent/20 text-fg ring-1 ring-accent/60" : "text-muted hover:bg-surface-2 hover:text-fg",
+              )}
+              aria-label={t("tr.item")}
+              title={t("tr.item")}
+            >
+              <Sparkles className="size-3.5" />
+              {selectedItem.transition?.kind ? t(`tr.k.${selectedItem.transition.kind}`) : t("tr.title")}
+            </button>
+          ) : null}
           <div className="ml-auto min-w-0">
             <GroupChips slides={slides} onPick={fire} activeIndex={liveIndex} />
           </div>
@@ -359,11 +395,40 @@ export default function OperatorPage() {
             size={thumbSize}
             onSize={setThumbSize}
             onFire={fire}
+            customTransitions={selectedItem?.slide_transitions}
+            onSlideMenu={canOperate ? (index, x, y) => setSlideMenu({ index, x, y }) : undefined}
           />
         </div>
       </section>
 
       <OperatorHelp />
+
+      {slideMenu && slides[slideMenu.index] ? (
+        <ContextMenu
+          x={slideMenu.x}
+          y={slideMenu.y}
+          onClose={closeSlideMenu}
+          entries={[
+            { label: t("media.goLive"), icon: <MonitorPlay className="size-4" />, onSelect: () => fire(slideMenu.index) },
+            {
+              label: t("tr.slideMenu"),
+              icon: <Sparkles className="size-4" />,
+              onSelect: () => setTrPanel({ x: slideMenu.x, y: slideMenu.y, slideId: slides[slideMenu.index].id }),
+            },
+          ]}
+        />
+      ) : null}
+      {trPanel && selectedItem ? (
+        <FloatingPanel x={trPanel.x} y={trPanel.y} onClose={closeTrPanel} label={trPanel.slideId ? t("tr.slide") : t("tr.item")}>
+          <TransitionEditor
+            mode="override"
+            advanced={live.state.transitionsAdvanced}
+            value={(trPanel.slideId ? selectedItem.slide_transitions?.[trPanel.slideId] : selectedItem.transition) ?? {}}
+            inherited={trPanel.slideId ? mergeTransition(live.state.transition, selectedItem.transition) : live.state.transition}
+            onChange={(o) => void saveTransition(selectedItem.id, trPanel.slideId, o)}
+          />
+        </FloatingPanel>
+      ) : null}
 
       {/* Derecha: salida */}
       <aside className="flex min-h-0 flex-col border-border bg-surface lg:border-l" data-tour="output">

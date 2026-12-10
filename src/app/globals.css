@@ -279,3 +279,14 @@ button:not(:disabled):active > svg,
     display: none;
   }
 }
+
+/* Botones chicos: se hunden apenas al tocarlos */
+.press {
+  transition:
+    transform 160ms var(--ease-spring),
+    background-color 160ms var(--ease-out),
+    color 160ms var(--ease-out);
+}
+.press:active:not(:disabled) {
+  transform: scale(0.95);
+}

@@ -1,4 +1,5 @@
 import type { LoopConfig } from "@/lib/loops/presets";
+import { DEFAULT_TRANSITION, type TransitionOverride, type TransitionSpec } from "./transitions";
 
 export interface SlideTheme {
   background: string;
@@ -49,6 +50,8 @@ export interface Slide {
   background?: Background | null;
   /** Diseño de un anuncio: solo texto, imagen completa o imagen + texto. */
   layout?: "text" | "image" | "split";
+  /** Transición propia (del ítem del servicio o de esta diapositiva); pisa la global. */
+  transition?: TransitionOverride;
 }
 
 /** Fondo en vivo: un loop generativo o un archivo (imagen/video) de la biblioteca local. */
@@ -95,6 +98,10 @@ export interface LiveState {
   section: { title: string; color: string } | null;
   /** El escenario muestra la sección actual. */
   stageShowSection: boolean;
+  /** Transición global elegida en la salida. */
+  transition: TransitionSpec;
+  /** El plan permite transiciones avanzadas y animación de texto. */
+  transitionsAdvanced: boolean;
   updatedAt: number;
 }
 
@@ -114,6 +121,8 @@ export const INITIAL_LIVE: LiveState = {
   rotation: null,
   section: null,
   stageShowSection: false,
+  transition: DEFAULT_TRANSITION,
+  transitionsAdvanced: false,
   updatedAt: 0,
 };
 

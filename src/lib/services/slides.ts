@@ -1,4 +1,5 @@
 import { loadBible, getPassage, splitPassage } from "@/lib/bible/data";
+import { cleanOverride } from "@/lib/live/transitions";
 import { getDB } from "@/lib/db/database";
 import { parseReference } from "@/lib/bible/reference";
 import { versionInfo } from "@/lib/bible/versions";
@@ -41,6 +42,22 @@ export async function scriptureToSlides(reference: string, versionId: string, op
 }
 
 export async function itemToSlides(item: ServiceItem, songs: Map<string, Song>, opts: SlideOptions): Promise<Slide[]> {
+  return withTransitions(item, await baseSlides(item, songs, opts));
+}
+
+/** Aplica la transición del ítem y la de cada diapositiva (la más específica gana). */
+export function withTransitions(item: ServiceItem, slides: Slide[]): Slide[] {
+  const own = cleanOverride(item.transition);
+  const per = item.slide_transitions ?? {};
+  if (!own && Object.keys(per).length === 0) return slides;
+  return slides.map((slide) => {
+    const one = cleanOverride(per[slide.id]);
+    const merged = own || one || slide.transition ? { ...slide.transition, ...own, ...one } : undefined;
+    return merged ? { ...slide, transition: merged } : slide;
+  });
+}
+
+async function baseSlides(item: ServiceItem, songs: Map<string, Song>, opts: SlideOptions): Promise<Slide[]> {
   switch (item.kind) {
     case "song": {
       const song = songs.get(item.song_id);

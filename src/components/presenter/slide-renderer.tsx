@@ -1,7 +1,9 @@
 "use client";
 
-import { AnimatePresence, motion } from "framer-motion";
+import { useReducedMotion } from "framer-motion";
 import type { CSSProperties } from "react";
+import { AnimatedLines, BackgroundTransition, TransitionLayer } from "@/components/presenter/transition-layer";
+import { DEFAULT_TRANSITION, effectiveTransition, mergeTransition, type TransitionSpec } from "@/lib/live/transitions";
 import { BackgroundLayer, MediaImage } from "@/components/media/background-layer";
 import { DEFAULT_THEME, type Background, type Slide, type SlideTheme } from "@/lib/live/types";
 import { LogoMark } from "@/components/brand";
@@ -21,6 +23,10 @@ interface Props {
   background?: Background | null;
   /** Dibuja un cuadro fijo del fondo (miniaturas). */
   stillBackground?: boolean;
+  /** Transición global (la diapositiva puede traer la suya). Solo se usa con `animate`. */
+  transition?: TransitionSpec;
+  /** El plan permite transiciones avanzadas y animación de texto. */
+  transitionsAdvanced?: boolean;
 }
 
 /**
@@ -40,7 +46,12 @@ export function SlideRenderer({
   className,
   background,
   stillBackground = false,
+  transition = DEFAULT_TRANSITION,
+  transitionsAdvanced = false,
 }: Props) {
+  const reducedMotion = useReducedMotion() ?? false;
+  const spec = effectiveTransition(mergeTransition(transition, slide?.transition), { advanced: transitionsAdvanced, reducedMotion });
+  const textAnim = animate ? spec.text : "none";
   const showText = !blackout && !logo && !clearText && slide;
   const lineCount = Math.max(slide?.lines.length ?? 1, 1);
   const longest = Math.max(...(slide?.lines.map((l) => l.length) ?? [1]), 1);
@@ -80,9 +91,12 @@ export function SlideRenderer({
           style={{ color: theme.textColor, textShadow: theme.textShadow ? "0 0.25cqh 1.2cqh rgba(0,0,0,.55)" : undefined }}
         >
           {slide.lines[0] ? (
-            <p className="font-display text-balance leading-[0.95]" style={{ fontSize: `${(layout === "split" ? 9 : 12) * theme.fontScale}cqh` }}>
-              {slide.lines[0]}
-            </p>
+            <AnimatedLines
+              lines={[slide.lines[0]]}
+              animation={textAnim}
+              lineClassName="font-display text-balance leading-[0.95]"
+              lineStyle={{ fontSize: `${(layout === "split" ? 9 : 12) * theme.fontScale}cqh` }}
+            />
           ) : null}
           {slide.subtitle ? (
             <p className="max-w-[60ch] whitespace-pre-line text-pretty opacity-85" style={{ fontSize: `${4.2 * theme.fontScale}cqh`, lineHeight: 1.3 }}>
@@ -95,11 +109,7 @@ export function SlideRenderer({
   ) : showText ? (
     <div className="flex h-full w-full flex-col items-center justify-center px-[7cqw] py-[8cqh]">
       <div style={textStyle} className={cn("w-full font-semibold leading-[1.22] tracking-tight", isScripture && "font-medium leading-[1.35]")}>
-        {slide.lines.map((line, i) => (
-          <p key={i} className="text-balance">
-            {line}
-          </p>
-        ))}
+        <AnimatedLines lines={slide.lines} animation={textAnim} lineClassName="text-balance" />
         {slide.subtitle ? (
           <p className="mt-[2cqh] font-normal opacity-75" style={{ fontSize: `${base * 0.45}cqh` }}>
             {slide.subtitle}
@@ -125,6 +135,7 @@ export function SlideRenderer({
     </div>
   ) : null;
 
+  const bgShown = blackout || logo ? null : (slide?.background ?? background);
   const key = blackout ? "black" : logo ? "logo" : clearText || !slide ? "empty" : slide.id;
 
   return (
@@ -133,26 +144,17 @@ export function SlideRenderer({
       style={{ background: blackout ? "#000" : theme.background }}
       aria-live="polite"
     >
-      {!blackout && !logo ? (
-        <BackgroundLayer
-          key={(slide?.background ?? background)?.id ?? "none"}
-          background={slide?.background ?? background}
-          still={stillBackground}
-        />
-      ) : null}
       {animate ? (
-        <AnimatePresence mode="sync" initial={false}>
-          <motion.div
-            key={key}
-            className="absolute inset-0"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.25, ease: "easeOut" }}
-          >
-            {content}
-          </motion.div>
-        </AnimatePresence>
+        <BackgroundTransition spec={spec} bgKey={bgShown?.id ?? "none"}>
+          <BackgroundLayer background={bgShown} still={stillBackground} />
+        </BackgroundTransition>
+      ) : (
+        <BackgroundLayer key={bgShown?.id ?? "none"} background={bgShown} still={stillBackground} />
+      )}
+      {animate ? (
+        <TransitionLayer spec={spec} contentKey={key}>
+          {content}
+        </TransitionLayer>
       ) : (
         <div className="absolute inset-0">{content}</div>
       )}

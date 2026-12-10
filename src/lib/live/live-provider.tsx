@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createLiveBus, persistLiveState, readPersistedLiveState, type LiveBus } from "./channel";
+import { DEFAULT_TRANSITION, mergeTransition, type TransitionSpec } from "./transitions";
 import { INITIAL_LIVE, type Background, type LiveState, type RemoteCommand, type Slide } from "./types";
 
 type Pointer = { itemId: string | null; index: number };
@@ -19,6 +20,8 @@ interface LiveValue {
   setStageMessage: (text: string) => void;
   setSection: (section: LiveState["section"]) => void;
   setStageShowSection: (show: boolean) => void;
+  /** Cambia la transición global (se recuerda en este equipo). */
+  setTransition: (spec: TransitionSpec) => void;
   startTimer: (seconds: number, label: string) => void;
   pauseTimer: () => void;
   resumeTimer: () => void;
@@ -36,8 +39,10 @@ export function LiveProvider({
   watermark,
   workspaceName,
   workspaceId,
+  transitionsAdvanced = false,
 }: {
   children: ReactNode;
+  transitionsAdvanced?: boolean;
   watermark: boolean;
   workspaceName: string;
   workspaceId: string;
@@ -63,7 +68,7 @@ export function LiveProvider({
   useEffect(() => {
     const persisted = readPersistedLiveState();
     // Una rotación no sobrevive a la recarga: su reloj vive en esta ventana.
-    const restored = { ...persisted, rotation: null };
+    const restored = { ...persisted, rotation: null, transition: readTransitionPref() };
     // eslint-disable-next-line react-hooks/set-state-in-effect -- hidrata desde almacenamiento del navegador al montar
     setState(restored);
     stateRef.current = restored;
@@ -84,6 +89,10 @@ export function LiveProvider({
   useEffect(() => {
     publish((s) => ({ ...s, watermark, workspaceName }));
   }, [watermark, workspaceName, publish]);
+
+  useEffect(() => {
+    publish((s) => (s.transitionsAdvanced === transitionsAdvanced ? s : { ...s, transitionsAdvanced }));
+  }, [transitionsAdvanced, publish]);
 
   const stopRotationTimer = useCallback(() => {
     if (rotationRef.current) clearInterval(rotationRef.current.timer);
@@ -143,6 +152,14 @@ export function LiveProvider({
       setSection: (section) =>
         publish((s) => (s.section?.title === section?.title && s.section?.color === section?.color ? s : { ...s, section })),
       setStageShowSection: (stageShowSection) => publish((s) => ({ ...s, stageShowSection })),
+      setTransition: (transition) => {
+        try {
+          localStorage.setItem(TRANSITION_PREF_KEY, JSON.stringify(transition));
+        } catch {
+          // sin almacenamiento: vale solo para esta sesión
+        }
+        publish((s) => ({ ...s, transition }));
+      },
       startTimer: (seconds, label) =>
         publish((s) => ({ ...s, timer: { label, durationSec: seconds, endsAt: Date.now() + seconds * 1000, remainingSec: seconds } })),
       pauseTimer: () => publish((s) => (s.timer ? { ...s, timer: { ...s.timer, endsAt: null, remainingSec: timerRemaining(s) } } : s)),
@@ -194,6 +211,17 @@ export function LiveProvider({
   }, [value, publish]);
 
   return <LiveContext.Provider value={value}>{children}</LiveContext.Provider>;
+}
+
+const TRANSITION_PREF_KEY = "mediahub-transition";
+
+function readTransitionPref(): TransitionSpec {
+  try {
+    const raw = localStorage.getItem(TRANSITION_PREF_KEY);
+    return raw ? mergeTransition(JSON.parse(raw)) : DEFAULT_TRANSITION;
+  } catch {
+    return DEFAULT_TRANSITION;
+  }
 }
 
 export function useLive(): LiveValue {

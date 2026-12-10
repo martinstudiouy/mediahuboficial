@@ -52,6 +52,8 @@ export function SlideGrid({
   size,
   onSize,
   onFire,
+  onSlideMenu,
+  customTransitions,
 }: {
   slides: Slide[];
   theme: SlideTheme;
@@ -61,6 +63,10 @@ export function SlideGrid({
   size: number;
   onSize: (size: number) => void;
   onFire: (index: number) => void;
+  /** Clic derecho sobre una diapositiva (opciones por diapositiva). */
+  onSlideMenu?: (index: number, x: number, y: number) => void;
+  /** Ids de diapositivas con transición propia (se marcan en la grilla). */
+  customTransitions?: Record<string, unknown>;
 }) {
   const { t } = useI18n();
   if (slides.length === 0) {
@@ -77,6 +83,14 @@ export function SlideGrid({
             <button
               key={slide.id}
               onClick={() => onFire(index)}
+              onContextMenu={
+                onSlideMenu
+                  ? (e) => {
+                      e.preventDefault();
+                      onSlideMenu(index, e.clientX, e.clientY);
+                    }
+                  : undefined
+              }
               className={cn(
                 "lift group relative overflow-hidden rounded-lg text-left shadow-md shadow-black/20 outline-offset-2",
                 isLive ? "air-pulse outline outline-[3px] outline-select" : isNext ? "outline outline-2 outline-accent/80" : "outline outline-1 outline-white/5 hover:outline-muted",
@@ -87,7 +101,14 @@ export function SlideGrid({
               <SlideRenderer slide={slide} theme={theme} background={background} stillBackground />
               <div className="flex h-6 items-center justify-between gap-2 px-2 text-[11px] font-semibold text-white" style={{ background: color }}>
                 <span className="truncate">{slide.label}</span>
-                <span className="tabular-nums opacity-80">{index + 1}</span>
+                <span className="flex items-center gap-1 tabular-nums opacity-80">
+                  {customTransitions?.[slide.id] && slide.transition?.kind ? (
+                    <span className="rounded-sm bg-black/30 px-1 text-[9px] font-bold uppercase tracking-wide" title={t("tr.title")}>
+                      {t(`tr.k.${slide.transition.kind}`)}
+                    </span>
+                  ) : null}
+                  {index + 1}
+                </span>
               </div>
               {isLive ? (
                 <span className="absolute left-1.5 top-1.5 rounded bg-select px-1.5 py-px text-[10px] font-bold tracking-wide text-black">AIRE</span>

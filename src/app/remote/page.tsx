@@ -50,6 +50,9 @@ export default function RemotePage() {
             logo={state.logo}
             clearText={state.clearText}
             stillBackground
+            animate
+            transition={state.transition}
+            transitionsAdvanced={state.transitionsAdvanced}
           />
         </div>
         <p className="truncate text-sm text-muted">

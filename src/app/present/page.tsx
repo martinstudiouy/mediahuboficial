@@ -71,6 +71,8 @@ export default function PresentPage() {
           workspaceName={state.workspaceName}
           background={state.background}
           animate
+          transition={state.transition}
+          transitionsAdvanced={state.transitionsAdvanced}
           className="h-full"
         />
       </div>

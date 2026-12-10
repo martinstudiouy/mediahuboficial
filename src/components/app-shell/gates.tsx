@@ -9,7 +9,7 @@ import { UpgradeNotice } from "@/components/app-shell/upgrade-notice";
 import { useAuth } from "@/lib/auth/auth-provider";
 import { useI18n } from "@/lib/i18n";
 import { LiveProvider } from "@/lib/live/live-provider";
-import { PLANS, type LimitKind } from "@/lib/plans";
+import { hasFeature, PLANS, type LimitKind } from "@/lib/plans";
 import { useWorkspace, WorkspaceProvider } from "@/lib/workspace/workspace-provider";
 
 export function FullScreenLoader() {
@@ -69,7 +69,12 @@ function WorkspaceGate({ children }: { children: ReactNode }) {
   if (!ready) return <FullScreenLoader />;
   if (!current) return <CreateWorkspace />;
   return (
-    <LiveProvider watermark={PLANS[plan].watermark} workspaceName={current.name} workspaceId={current.id}>
+    <LiveProvider
+      watermark={PLANS[plan].watermark}
+      workspaceName={current.name}
+      workspaceId={current.id}
+      transitionsAdvanced={hasFeature(plan, "transitions_advanced")}
+    >
       {children}
     </LiveProvider>
   );

@@ -1,7 +1,9 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, Eraser, Image as ImageIcon, Layers, MessageSquare, Pause, Play, Square, Timer, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { ChevronLeft, ChevronRight, Eraser, Image as ImageIcon, Layers, MessageSquare, Pause, Play, SlidersHorizontal, Square, Timer, X } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { FloatingPanel, TransitionEditor } from "@/components/presenter/transition-editor";
+import { mergeTransition, type TransitionKind } from "@/lib/live/transitions";
 import { SlideRenderer } from "@/components/presenter/slide-renderer";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -24,6 +26,67 @@ function SectionTitle({ children, right }: { children: React.ReactNode; right?: 
     <div className="flex h-8 items-center justify-between border-b border-border px-3">
       <h2 className="label-tech flex items-center gap-2">{children}</h2>
       {right}
+    </div>
+  );
+}
+
+const QUICK_KINDS: TransitionKind[] = ["cut", "fade", "dissolve", "through-black"];
+
+/** Selector rápido de la transición general, como en las consolas de video. */
+function TransitionQuickPicker() {
+  const { t } = useI18n();
+  const live = useLive();
+  const spec = live.state.transition;
+  const [panel, setPanel] = useState<{ x: number; y: number } | null>(null);
+  const closePanel = useCallback(() => setPanel(null), []);
+  const quick = QUICK_KINDS.includes(spec.kind);
+
+  return (
+    <div className="px-3 pb-3" data-tour="transitions">
+      <div className="flex items-center gap-1 rounded-lg bg-bg/60 p-1 ring-1 ring-border" role="group" aria-label={t("tr.global")}>
+        {QUICK_KINDS.map((kind) => (
+          <button
+            key={kind}
+            type="button"
+            onClick={() => live.setTransition({ ...spec, kind })}
+            aria-pressed={spec.kind === kind}
+            className={cn(
+              "press h-7 flex-1 truncate rounded-md px-1 text-[11px]",
+              spec.kind === kind ? "bg-accent text-white" : "text-muted hover:bg-surface-2 hover:text-fg",
+            )}
+          >
+            {t(`tr.k.${kind}`)}
+          </button>
+        ))}
+        <button
+          type="button"
+          onClick={(e) => {
+            const r = e.currentTarget.getBoundingClientRect();
+            setPanel(panel ? null : { x: r.right - 300, y: r.bottom + 6 });
+          }}
+          aria-label={t("tr.global")}
+          aria-expanded={Boolean(panel)}
+          className={cn(
+            "press flex h-7 items-center gap-1 rounded-md px-2 text-[11px] tabular-nums",
+            !quick ? "bg-accent text-white" : "text-muted hover:bg-surface-2 hover:text-fg",
+          )}
+        >
+          {!quick ? t(`tr.k.${spec.kind}`) : null}
+          <span className={cn(!quick ? "opacity-80" : "")}>{spec.kind === "cut" ? "0" : spec.duration.toFixed(1).replace(".", ",")} s</span>
+          <SlidersHorizontal className="size-3.5" />
+        </button>
+      </div>
+      {panel ? (
+        <FloatingPanel x={panel.x} y={panel.y} onClose={closePanel} label={t("tr.global")}>
+          <TransitionEditor
+            mode="global"
+            value={spec}
+            inherited={spec}
+            advanced={live.state.transitionsAdvanced}
+            onChange={(o) => live.setTransition(mergeTransition(spec, o))}
+          />
+        </FloatingPanel>
+      ) : null}
     </div>
   );
 }
@@ -62,10 +125,14 @@ export function OutputPanel({ onPrev, onNext, canPrev, canNext }: { onPrev: () =
             watermark={s.watermark}
             workspaceName={s.workspaceName}
             animate
+            transition={s.transition}
+            transitionsAdvanced={s.transitionsAdvanced}
           />
         </div>
         {s.nav ? <p className="mt-1.5 truncate text-[12px] text-muted">{s.nav.title}</p> : null}
       </div>
+
+      <TransitionQuickPicker />
 
       {/* Limpiar */}
       <div className="grid grid-cols-4 gap-1.5 px-3">

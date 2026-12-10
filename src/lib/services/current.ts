@@ -33,5 +33,15 @@ export function useCurrentService(workspaceId: string | undefined) {
     [service, workspaceId, key],
   );
 
-  return { currentId, service: service && !service.deleted_at ? service : undefined, setCurrent, addItem };
+  /** Cambia un ítem del servicio activo leyendo la versión guardada (no pisa otros cambios). */
+  const updateItem = useCallback(
+    async (itemId: string, change: (item: ServiceItem) => ServiceItem): Promise<void> => {
+      if (!service) return;
+      const fresh = (await getDB().services.get(service.id)) ?? service;
+      await patchRecord<Service>("services", service.id, { items: fresh.items.map((i) => (i.id === itemId ? change(i) : i)) });
+    },
+    [service],
+  );
+
+  return { updateItem, currentId, service: service && !service.deleted_at ? service : undefined, setCurrent, addItem };
 }

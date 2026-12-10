@@ -49,7 +49,7 @@ create table public.media_files (
 create index on public.media_files (workspace_id, server_updated_at);
 
 create or replace function public.touch_library_row()
-returns trigger language plpgsql as $$
+returns trigger language plpgsql set search_path = public as $$
 begin
   new.server_updated_at := clock_timestamp();
   new.updated_by := auth.uid();
@@ -81,6 +81,7 @@ begin
   end if;
   return new;
 end $$;
+revoke execute on function public.enforce_storage_limit() from public, anon, authenticated;
 
 create trigger media_storage_limit before insert or update on public.media_files
   for each row execute function public.enforce_storage_limit();
@@ -129,6 +130,8 @@ begin
   ) into result using p_row;
   return result;
 end $$;
+revoke execute on function public.library_upsert(text, jsonb) from public, anon;
+grant execute on function public.library_upsert(text, jsonb) to authenticated;
 
 alter table public.loops enable row level security;
 alter table public.announcement_decks enable row level security;

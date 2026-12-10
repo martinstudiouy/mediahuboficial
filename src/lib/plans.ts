@@ -18,6 +18,18 @@ export type Feature =
   | "ai_planner"
   | "streaming"
   | "events"
+  // Mediahub 2.0: cada función nueva tiene su permiso; el reparto se edita en la tabla `plans`.
+  | "library_folders"
+  | "service_sections"
+  | "canva_import"
+  | "brand_kit"
+  | "brand_kit_canva"
+  | "loops_cinematic"
+  | "loops_layers"
+  | "loop_export_4k"
+  | "transitions_basic"
+  | "transitions_advanced"
+  | "text_animations"
   | "teams"
   | "multi_campus"
   | "priority_support";
@@ -50,7 +62,7 @@ export const PLANS: Record<PlanId, Plan> = {
     storageMb: 500,
     aiMonthlyRequests: 0,
     watermark: true,
-    features: ["presentation", "offline"],
+    features: ["presentation", "offline", "library_folders", "service_sections", "transitions_basic", "brand_kit", "canva_import"],
   },
   premium: {
     id: "premium",
@@ -64,7 +76,11 @@ export const PLANS: Record<PlanId, Plan> = {
     storageMb: 10240,
     aiMonthlyRequests: 100,
     watermark: false,
-    features: ["presentation", "offline", "announcements", "loops", "stage", "remote", "ai_basic"],
+    features: [
+      "presentation", "offline", "announcements", "loops", "stage", "remote", "ai_basic",
+      "library_folders", "service_sections", "transitions_basic", "transitions_advanced", "text_animations",
+      "brand_kit", "brand_kit_canva", "canva_import", "loops_cinematic", "loops_layers",
+    ],
   },
   pro: {
     id: "pro",
@@ -82,6 +98,8 @@ export const PLANS: Record<PlanId, Plan> = {
       "presentation", "offline", "announcements", "loops", "stage", "remote", "ai_basic",
       "ai_live", "ai_translate", "loop_creator", "ai_planner", "streaming", "events", "teams",
       "multi_campus", "priority_support",
+      "library_folders", "service_sections", "transitions_basic", "transitions_advanced", "text_animations",
+      "brand_kit", "brand_kit_canva", "canva_import", "loops_cinematic", "loops_layers", "loop_export_4k",
     ],
   },
 };
@@ -111,8 +129,34 @@ export function trialDaysLeft(sub: SubscriptionInfo | null, now: Date = new Date
   return ms > 0 ? Math.ceil(ms / 86_400_000) : 0;
 }
 
+/**
+ * Permisos leídos de la tabla `plans` del servidor. Si existen, mandan sobre los de este archivo:
+ * así cambiar qué incluye cada plan es editar una fila, sin publicar una versión nueva.
+ */
+const remoteFeatures = new Map<PlanId, readonly string[]>();
+const PLAN_CACHE_KEY = "mediahub-plan-features";
+
+export function setRemotePlanFeatures(rows: Array<{ id: string; features: string[] }>): void {
+  for (const r of rows) if (r.id in PLANS) remoteFeatures.set(r.id as PlanId, r.features);
+  try {
+    localStorage.setItem(PLAN_CACHE_KEY, JSON.stringify(rows));
+  } catch {
+    // sin almacenamiento: queda en memoria
+  }
+}
+
+/** Carga los permisos guardados la última vez (para usar sin conexión). */
+export function loadCachedPlanFeatures(): void {
+  try {
+    const raw = localStorage.getItem(PLAN_CACHE_KEY);
+    if (raw) for (const r of JSON.parse(raw) as Array<{ id: string; features: string[] }>) if (r.id in PLANS) remoteFeatures.set(r.id as PlanId, r.features);
+  } catch {
+    // caché dañada: se ignora
+  }
+}
+
 export function hasFeature(plan: PlanId, feature: Feature): boolean {
-  return PLANS[plan].features.includes(feature);
+  return (remoteFeatures.get(plan) ?? PLANS[plan].features).includes(feature);
 }
 
 export type LimitKind = "songs" | "members" | "workspaces" | "bible_versions" | "storage";

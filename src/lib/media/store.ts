@@ -10,7 +10,7 @@ import { useEffect, useState } from "react";
 import { getDB } from "@/lib/db/database";
 import { emitWrite } from "@/lib/db/repo";
 import { ensureMediaDownloaded } from "@/lib/sync/library";
-import type { AnnouncementDeck, AnnouncementSlide, LoopRecord, MediaRecord } from "@/lib/db/types";
+import type { AnnouncementDeck, AnnouncementSlide, FolderRecord, LibraryTable, LoopRecord, MediaRecord } from "@/lib/db/types";
 import { DEFAULT_LOOP, type LoopConfig } from "@/lib/loops/presets";
 import { uid } from "@/lib/utils";
 
@@ -96,7 +96,7 @@ async function makeThumb(file: Blob, type: "image" | "video"): Promise<Blob | nu
   }
 }
 
-export async function addMediaFile(workspaceId: string, file: File): Promise<MediaRecord> {
+export async function addMediaFile(workspaceId: string, file: File, folderId: string | null = null): Promise<MediaRecord> {
   const type = file.type.startsWith("video/") ? "video" : file.type.startsWith("image/") ? "image" : null;
   if (!type) throw new Error("UNSUPPORTED");
   if (file.size > MAX_MEDIA_BYTES) throw new Error("TOO_BIG");
@@ -113,6 +113,7 @@ export async function addMediaFile(workspaceId: string, file: File): Promise<Med
     created_at: now,
     updated_at: now,
     uploaded: false,
+    folder_id: folderId,
     _dirty: 1,
     _needsUpload: 1,
   };
@@ -130,7 +131,7 @@ export async function deleteMedia(id: string): Promise<void> {
   emitWrite();
 }
 
-export async function saveLoop(workspaceId: string, name: string, config: LoopConfig, id?: string): Promise<LoopRecord> {
+export async function saveLoop(workspaceId: string, name: string, config: LoopConfig, id?: string, folderId: string | null = null): Promise<LoopRecord> {
   const now = new Date().toISOString();
   const existing = id ? await getDB().loops.get(id) : undefined;
   const record: LoopRecord = {
@@ -138,6 +139,7 @@ export async function saveLoop(workspaceId: string, name: string, config: LoopCo
     workspace_id: workspaceId,
     name,
     config,
+    folder_id: existing ? (existing.folder_id ?? null) : folderId,
     created_at: existing?.created_at ?? now,
     updated_at: now,
     _dirty: 1,
@@ -156,6 +158,20 @@ export async function deleteLoop(id: string): Promise<void> {
 /** Id fijo por espacio para los loops de ejemplo: así no se duplican entre equipos. */
 function seedId(workspaceId: string, index: number): string {
   return `${workspaceId.slice(0, 24)}${(0xa000 + index).toString(16).padStart(12, "0")}`;
+}
+
+/** Carpetas que trae cada espacio. Ids fijos para que todos los equipos generen las mismas. */
+export const DEFAULT_FOLDERS = [
+  { key: "backgrounds", color: "#0a84ff" },
+  { key: "announcements", color: "#64d2ff" },
+  { key: "videos", color: "#bf5af2" },
+  { key: "events", color: "#ffd60a" },
+] as const;
+export type DefaultFolderKey = (typeof DEFAULT_FOLDERS)[number]["key"];
+
+export function defaultFolderId(workspaceId: string, key: DefaultFolderKey): string {
+  const index = DEFAULT_FOLDERS.findIndex((f) => f.key === key);
+  return `${workspaceId.slice(0, 24)}${(0xf000 + index).toString(16).padStart(12, "0")}`;
 }
 
 /** Fecha antigua para los ejemplos: cualquier edición o baja real les gana. */
@@ -182,6 +198,7 @@ export async function seedLoops(workspaceId: string): Promise<void> {
       workspace_id: workspaceId,
       name,
       config: { ...DEFAULT_LOOP, ...patch, seed: 1000 + i * 7919 },
+      folder_id: defaultFolderId(workspaceId, "backgrounds"),
       created_at: SEED_DATE,
       updated_at: SEED_DATE,
       _dirty: 1,
@@ -194,7 +211,7 @@ export function newAnnouncementSlide(): AnnouncementSlide {
   return { id: uid(), title: "", body: "", media_id: null, layout: "text", background: null };
 }
 
-export async function createDeck(workspaceId: string, name: string): Promise<AnnouncementDeck> {
+export async function createDeck(workspaceId: string, name: string, folderId: string | null = null): Promise<AnnouncementDeck> {
   const now = new Date().toISOString();
   const deck: AnnouncementDeck = {
     id: uid(),
@@ -202,6 +219,7 @@ export async function createDeck(workspaceId: string, name: string): Promise<Ann
     name,
     interval_sec: 8,
     slides: [newAnnouncementSlide()],
+    folder_id: folderId ?? defaultFolderId(workspaceId, "announcements"),
     created_at: now,
     updated_at: now,
     _dirty: 1,
@@ -214,6 +232,30 @@ export async function createDeck(workspaceId: string, name: string): Promise<Ann
 export async function updateDeck(id: string, patch: Partial<AnnouncementDeck>): Promise<void> {
   await getDB().decks.update(id, { ...patch, updated_at: new Date().toISOString(), _dirty: 1 });
   emitWrite();
+}
+
+/**
+ * Cambia las diapositivas de una rotación leyendo la versión guardada dentro de una transacción,
+ * así dos ediciones seguidas (título y texto) no se pisan aunque la vista todavía no se refrescó.
+ */
+export async function updateDeckSlides(
+  id: string,
+  change: (slides: AnnouncementDeck["slides"]) => AnnouncementDeck["slides"],
+): Promise<AnnouncementDeck | undefined> {
+  const db = getDB();
+  const next = await db.transaction("rw", db.decks, async () => {
+    const current = await db.decks.get(id);
+    if (!current) return undefined;
+    const updated = { ...current, slides: change(current.slides), updated_at: new Date().toISOString(), _dirty: 1 as const };
+    await db.decks.put(updated);
+    return updated;
+  });
+  emitWrite();
+  return next;
+}
+
+export async function getDeck(id: string): Promise<AnnouncementDeck | undefined> {
+  return getDB().decks.get(id);
 }
 
 export async function deleteDeck(id: string): Promise<void> {
@@ -234,4 +276,101 @@ export function deckToSlides(deck: AnnouncementDeck) {
     background: s.background,
     layout: s.layout,
   }));
+}
+
+// ───────────────────────────── Carpetas ─────────────────────────────
+
+export function useFolders(workspaceId: string | undefined): FolderRecord[] | undefined {
+  return useLiveQuery(
+    async () =>
+      workspaceId
+        ? (await getDB().folders.where("workspace_id").equals(workspaceId).filter((f) => !f.deleted_at).toArray()).sort(
+            (a, b) => a.sort - b.sort || a.name.localeCompare(b.name),
+          )
+        : [],
+    [workspaceId],
+  );
+}
+
+/** Crea las carpetas de fábrica (Fondos, Anuncios, Videos, Eventos) una sola vez por equipo. */
+export async function seedFolders(workspaceId: string, names: Record<DefaultFolderKey, string>): Promise<void> {
+  const db = getDB();
+  const flag = `folders-seeded:${workspaceId}`;
+  if (await db.meta.get(flag)) return;
+  await db.meta.put({ key: flag, value: true });
+  for (const [i, f] of DEFAULT_FOLDERS.entries()) {
+    const id = defaultFolderId(workspaceId, f.key);
+    if (await db.folders.get(id)) continue;
+    await db.folders.put({
+      id,
+      workspace_id: workspaceId,
+      parent_id: null,
+      name: names[f.key],
+      color: f.color,
+      sort: i + 1,
+      created_at: SEED_DATE,
+      updated_at: SEED_DATE,
+      _dirty: 1,
+    });
+  }
+  emitWrite();
+}
+
+export async function createFolder(workspaceId: string, name: string, parentId: string | null = null, color = "#8e8e93"): Promise<FolderRecord> {
+  const db = getDB();
+  const siblings = await db.folders.where("workspace_id").equals(workspaceId).filter((f) => !f.deleted_at && f.parent_id === parentId).toArray();
+  // Máximo 2 niveles: una subcarpeta no puede tener hijas.
+  const parent = parentId ? await db.folders.get(parentId) : undefined;
+  const now = new Date().toISOString();
+  const folder: FolderRecord = {
+    id: uid(),
+    workspace_id: workspaceId,
+    parent_id: parent?.parent_id ? parent.parent_id : parentId,
+    name: name.trim().slice(0, 80) || "Carpeta",
+    color,
+    sort: Math.max(0, ...siblings.map((f) => f.sort)) + 1,
+    created_at: now,
+    updated_at: now,
+    _dirty: 1,
+  };
+  await db.folders.put(folder);
+  emitWrite();
+  return folder;
+}
+
+export async function updateFolder(id: string, patch: Partial<Pick<FolderRecord, "name" | "color" | "sort" | "parent_id">>): Promise<void> {
+  await getDB().folders.update(id, { ...patch, updated_at: new Date().toISOString(), _dirty: 1 });
+  emitWrite();
+}
+
+const ITEM_TABLES = ["media", "loops", "decks"] as const;
+type ItemTable = (typeof ITEM_TABLES)[number];
+
+function itemTable(name: ItemTable) {
+  const db = getDB();
+  return name === "media" ? db.media : name === "loops" ? db.loops : db.decks;
+}
+
+/** Borra la carpeta: sus elementos pasan a "Sin carpeta" y sus subcarpetas suben un nivel. */
+export async function deleteFolder(id: string): Promise<void> {
+  const db = getDB();
+  const now = new Date().toISOString();
+  await db.transaction("rw", [db.folders, db.media, db.loops, db.decks], async () => {
+    await db.folders.update(id, { deleted_at: now, updated_at: now, _dirty: 1 });
+    await db.folders.filter((f) => f.parent_id === id && !f.deleted_at).modify({ parent_id: null, updated_at: now, _dirty: 1 });
+    for (const name of ITEM_TABLES) {
+      await (itemTable(name) as unknown as { filter: (fn: (r: { folder_id?: string | null }) => boolean) => { modify: (p: object) => Promise<number> } })
+        .filter((r) => r.folder_id === id)
+        .modify({ folder_id: null, updated_at: now, _dirty: 1 });
+    }
+  });
+  emitWrite();
+}
+
+export type LibraryItemRef = { table: Exclude<LibraryTable, "folders">; id: string };
+
+export async function moveToFolder(ref: LibraryItemRef, folderId: string | null): Promise<void> {
+  const table = itemTable(ref.table) as unknown as { update: (id: string, p: object) => Promise<number> };
+  await table.update(ref.id, { folder_id: folderId, updated_at: new Date().toISOString(), _dirty: 1 });
+  emitWrite();
 }

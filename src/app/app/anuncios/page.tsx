@@ -19,6 +19,8 @@ import {
   deleteDeck,
   newAnnouncementSlide,
   updateDeck,
+  updateDeckSlides,
+  getDeck,
   useDecks,
   useLoops,
   useMediaList,
@@ -48,19 +50,27 @@ function DeckEditor({ deck }: { deck: AnnouncementDeck }) {
   const index = deck.slides.findIndex((s) => s.id === slide?.id);
   const playing = live.state.rotation?.deckId === deck.id;
 
-  const patchSlide = (p: Partial<AnnouncementSlide>) =>
-    void updateDeck(deck.id, { slides: deck.slides.map((s) => (s.id === slide.id ? { ...s, ...p } : s)) });
+  const patchSlide = (p: Partial<AnnouncementSlide>) => {
+    const slideId = slide.id;
+    void updateDeckSlides(deck.id, (all) => all.map((s) => (s.id === slideId ? { ...s, ...p } : s)));
+  };
 
   const addSlide = () => {
     const s = newAnnouncementSlide();
-    void updateDeck(deck.id, { slides: [...deck.slides, s] });
+    void updateDeckSlides(deck.id, (all) => [...all, s]);
     setSelected(s.id);
   };
 
   const removeSlide = (id: string) => {
     const rest = deck.slides.filter((s) => s.id !== id);
-    void updateDeck(deck.id, { slides: rest });
+    void updateDeckSlides(deck.id, (all) => all.filter((s) => s.id !== id));
     setSelected(rest[0]?.id ?? null);
+  };
+
+  // Arranca con lo último guardado, no con lo que la vista mostraba hace un instante.
+  const play = async () => {
+    const fresh = (await getDeck(deck.id)) ?? deck;
+    live.startRotation({ id: fresh.id, name: fresh.name, intervalSec: fresh.interval_sec }, deckToSlides(fresh));
   };
 
   const images = (media ?? []).filter((m) => m.type === "image");
@@ -91,7 +101,7 @@ function DeckEditor({ deck }: { deck: AnnouncementDeck }) {
         </div>
         <Button
           variant={playing ? "live" : "primary"}
-          onClick={() => (playing ? live.stopRotation() : live.startRotation({ id: deck.id, name: deck.name, intervalSec: deck.interval_sec }, slides))}
+          onClick={() => (playing ? live.stopRotation() : void play())}
           disabled={slides.length === 0}
         >
           {playing ? <Square /> : <Play />} {playing ? t("ann.stop") : t("ann.play")}
@@ -250,10 +260,17 @@ export default function AnnouncementsPage() {
   const decks = useDecks(wsId);
   const live = useLive();
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const deck = (decks ?? []).find((d) => d.id === selectedId) ?? decks?.[0];
+  // Recién creada: se muestra al instante aunque la consulta en vivo todavía no la traiga,
+  // así no se edita por error la rotación anterior.
+  const [created, setCreated] = useState<AnnouncementDeck | null>(null);
+  const deck =
+    (decks ?? []).find((d) => d.id === selectedId) ??
+    (created && created.id === selectedId ? created : undefined) ??
+    decks?.[0];
 
   const create = async () => {
     const d = await createDeck(wsId, (decks ?? []).length === 0 ? t("ann.defaultDeck") : t("ann.newDeck"));
+    setCreated(d);
     setSelectedId(d.id);
   };
 

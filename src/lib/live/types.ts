@@ -91,6 +91,10 @@ export interface LiveState {
   stageMessage: string;
   timer: TimerState | null;
   rotation: RotationState | null;
+  /** Sección del servicio al aire (solo para el operador y, si se activa, el escenario). Nunca se proyecta. */
+  section: { title: string; color: string } | null;
+  /** El escenario muestra la sección actual. */
+  stageShowSection: boolean;
   updatedAt: number;
 }
 
@@ -108,6 +112,8 @@ export const INITIAL_LIVE: LiveState = {
   stageMessage: "",
   timer: null,
   rotation: null,
+  section: null,
+  stageShowSection: false,
   updatedAt: 0,
 };
 

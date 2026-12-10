@@ -9,6 +9,7 @@ Mi corazón entona la canción
 cuán grande es Él`;
 
 test("cabina: fondo en vivo, anuncios en rotación, escenario y control remoto", async ({ page, context }) => {
+  await context.addInitScript(() => localStorage.setItem("mediahub-tour-done", "1"));
   await page.goto("/login");
   await page.getByRole("button", { name: "Empezar en este equipo" }).click();
   await expect(page).toHaveURL(/\/app$/);
@@ -28,13 +29,15 @@ test("cabina: fondo en vivo, anuncios en rotación, escenario y control remoto",
   await remote.goto("/remote");
 
   await page.goto("/app");
+  await page.getByRole("tab", { name: "Letras" }).click();
   await page.getByRole("button", { name: "Agregar al servicio" }).first().click();
   // Grilla con etiquetas de grupo y chips de sección.
   await expect(page.getByRole("button", { name: /Verso 1 Cuán grande es Él/ })).toBeVisible();
   await expect(page.getByRole("button", { name: "Coro", exact: true })).toBeVisible();
 
-  // Fondo en vivo: un loop de la bandeja de medios se dibuja en la salida.
-  await page.getByRole("button", { name: "Aurora" }).first().click();
+  // Fondo en vivo: doble clic en un loop de la biblioteca (pestaña Medios) lo dibuja en la salida.
+  await page.getByRole("tab", { name: "Medios" }).click();
+  await page.locator('[data-tour="library-media"]').getByRole("button", { name: /^Aurora/ }).dblclick();
   await expect(output.locator("canvas")).toHaveCount(1);
 
   // Al aire + escenario muestra ahora y lo que sigue.
@@ -55,6 +58,8 @@ test("cabina: fondo en vivo, anuncios en rotación, escenario y control remoto",
   // Anuncios: crear una rotación y reproducirla.
   await page.goto("/app/anuncios");
   await page.getByRole("button", { name: "Nueva rotación" }).first().click();
+  // Esperar a que el editor muestre la rotación nueva (ya hay una de ejemplo).
+  await expect(page.getByLabel("Nombre")).toHaveValue("Nueva rotación");
   await page.getByLabel("Título").fill("Retiro de jóvenes");
   await page.getByLabel("Texto", { exact: true }).fill("Sábado 18:00");
   await page.getByRole("button", { name: "Reproducir en bucle" }).click();

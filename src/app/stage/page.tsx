@@ -55,6 +55,12 @@ export default function StagePage() {
             {remaining === 0 ? t("stage.end") : formatDuration(remaining)}
           </span>
         ) : null}
+        {state.stageShowSection && state.section ? (
+          <span className="flex items-center gap-2 truncate font-semibold uppercase tracking-[0.08em] text-white/70" style={{ fontSize: "2.6cqh" }} data-testid="stage-section">
+            <span className="inline-block size-[1.4cqh] rounded-full" style={{ background: state.section.color }} />
+            {state.section.title}
+          </span>
+        ) : null}
         <span className="ml-auto truncate text-white/50" style={{ fontSize: "2.6cqh" }}>
           {state.nav ? `${state.nav.title} · ${state.nav.index + 1}/${state.nav.total}` : connected ? "" : t("stage.waiting")}
         </span>

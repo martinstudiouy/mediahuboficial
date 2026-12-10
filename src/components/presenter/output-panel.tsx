@@ -228,6 +228,16 @@ function StageControls() {
           </Button>
         </form>
         {live.state.stageMessage ? <p className="truncate text-[12px] text-accent">▸ {live.state.stageMessage}</p> : null}
+        <label className="flex items-center gap-2 text-[12px] text-muted">
+          <input
+            type="checkbox"
+            className="accent-[var(--accent)]"
+            checked={live.state.stageShowSection}
+            onChange={(e) => live.setStageShowSection(e.target.checked)}
+          />
+          {t("present.stageSection")}
+          {live.state.section ? <span className="truncate text-fg/70">· {live.state.section.title}</span> : null}
+        </label>
       </div>
     </div>
   );

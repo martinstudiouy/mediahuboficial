@@ -5,7 +5,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { useAuth } from "@/lib/auth/auth-provider";
 import { getDB, getMeta, setMeta } from "@/lib/db/database";
 import type { Role, WorkspaceRecord } from "@/lib/db/types";
-import { effectivePlan, parsePlanLimitError, type LimitKind, type PlanId, type SubscriptionInfo } from "@/lib/plans";
+import { effectivePlan, loadCachedPlanFeatures, parsePlanLimitError, setRemotePlanFeatures, type LimitKind, type PlanId, type SubscriptionInfo } from "@/lib/plans";
 import { getSupabase } from "@/lib/supabase/client";
 import { SyncEngine } from "@/lib/sync/engine";
 import { uid } from "@/lib/utils";
@@ -59,7 +59,12 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       return;
     }
     const supabase = getSupabase();
+    loadCachedPlanFeatures();
     if (!supabase || !navigator.onLine) return; // sin conexión: usa la caché
+    void supabase
+      .from("plans")
+      .select("id, features")
+      .then(({ data: plans }) => plans && setRemotePlanFeatures(plans as Array<{ id: string; features: string[] }>));
     const { data, error } = await supabase
       .from("workspace_members")
       .select("role, workspaces(id, name, owner_id, subscriptions(plan_id, status, trial_ends_at, current_period_end))")

@@ -64,7 +64,11 @@ export type ServiceItem =
   | { id: string; kind: "song"; song_id: string; arrangement_id: string | null; duration_sec: number }
   | { id: string; kind: "scripture"; reference: string; version_id: string; duration_sec: number }
   | { id: string; kind: "title"; title: string; subtitle: string; duration_sec: number }
-  | { id: string; kind: "note"; text: string; duration_sec: number };
+  | { id: string; kind: "note"; text: string; duration_sec: number }
+  /** Imagen, video o loop de la biblioteca, a pantalla completa. */
+  | { id: string; kind: "media"; source: "file" | "loop"; ref_id: string; name: string; duration_sec: number }
+  /** Rotación de anuncios: cada anuncio es una diapositiva. */
+  | { id: string; kind: "deck"; deck_id: string; name: string; duration_sec: number };
 
 export interface Service extends SyncMeta {
   id: string;
@@ -108,7 +112,18 @@ export interface LibraryMeta {
   _syncError?: string | null;
 }
 
-export type LibraryTable = "loops" | "decks" | "media";
+export type LibraryTable = "folders" | "loops" | "decks" | "media";
+
+/** Carpeta de la biblioteca de medios (hasta 2 niveles). */
+export interface FolderRecord extends LibraryMeta {
+  id: string;
+  workspace_id: string;
+  parent_id: string | null;
+  name: string;
+  color: string;
+  sort: number;
+  created_at: string;
+}
 
 export interface MediaRecord extends LibraryMeta {
   id: string;
@@ -124,6 +139,7 @@ export interface MediaRecord extends LibraryMeta {
   has_thumb?: boolean;
   /** true cuando el archivo ya está en Storage. */
   uploaded?: boolean;
+  folder_id?: string | null;
   /** 1 si el archivo de este equipo falta subir a Storage. */
   _needsUpload?: 0 | 1;
   created_at: string;
@@ -134,6 +150,7 @@ export interface LoopRecord extends LibraryMeta {
   workspace_id: string;
   name: string;
   config: LoopConfig;
+  folder_id?: string | null;
   created_at: string;
 }
 
@@ -153,5 +170,6 @@ export interface AnnouncementDeck extends LibraryMeta {
   name: string;
   interval_sec: number;
   slides: AnnouncementSlide[];
+  folder_id?: string | null;
   created_at: string;
 }

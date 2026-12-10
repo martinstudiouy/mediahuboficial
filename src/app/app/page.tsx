@@ -1,9 +1,9 @@
 "use client";
 
-import { ChevronDown, ChevronUp, Heading, Plus } from "lucide-react";
+import { Copy, Heading, Plus } from "lucide-react";
+import { OperatorHelp } from "@/components/app-shell/help";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { LibraryPanel } from "@/components/presenter/library-panel";
-import { MediaBin } from "@/components/presenter/media-bin";
 import { OutputPanel } from "@/components/presenter/output-panel";
 import { GroupChips, SlideGrid } from "@/components/presenter/slide-grid";
 import { itemLabel, Playlist, totalDuration } from "@/components/services/playlist";
@@ -14,8 +14,10 @@ import { useItemSlides, usePrefs, useServices, useSongs } from "@/lib/db/hooks";
 import { insertRecord, newService } from "@/lib/db/repo";
 import type { ServiceItem } from "@/lib/db/types";
 import { useI18n } from "@/lib/i18n";
+import { isLibraryDrag, payloadToItem, readDrag } from "@/lib/library/drag";
 import { useLive } from "@/lib/live/live-provider";
 import type { RemoteCommand } from "@/lib/live/types";
+import { seedSampleService } from "@/lib/onboarding/sample";
 import { useCurrentService } from "@/lib/services/current";
 import { HEADER_COLORS } from "@/lib/songs/colors";
 import { cn, formatDuration, isEditableTarget, uid } from "@/lib/utils";
@@ -34,8 +36,50 @@ export default function OperatorPage() {
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [thumbSize, setThumbSize] = useState(220);
-  const [binOpen, setBinOpen] = useState(true);
+  const [libHeight, setLibHeight] = useState(() =>
+    typeof window !== "undefined" ? Number(localStorage.getItem("mediahub-library-h")) || 340 : 340,
+  );
+  const [dropping, setDropping] = useState(false);
+  const asideRef = useRef<HTMLElement>(null);
+
+  // Divisor entre servicio y biblioteca: se arrastra y recuerda la altura.
+  const startResize = (e: React.PointerEvent) => {
+    e.preventDefault();
+    const aside = asideRef.current;
+    if (!aside) return;
+    const rect = aside.getBoundingClientRect();
+    const move = (ev: PointerEvent) => {
+      const h = Math.round(Math.min(rect.height - 160, Math.max(180, rect.bottom - ev.clientY)));
+      setLibHeight(h);
+    };
+    const up = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      setLibHeight((h) => {
+        localStorage.setItem("mediahub-library-h", String(h));
+        return h;
+      });
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+  };
   const pending = useRef<"first" | "last" | null>(null);
+
+  // Primer uso: un culto de ejemplo para entender cómo funciona (se puede borrar).
+  useEffect(() => {
+    if (!canOperate || services === undefined || services.length > 0) return;
+    void seedSampleService(wsId, {
+      service: t("sample.service"),
+      welcome: t("sample.welcome"),
+      worship: t("sample.worship"),
+      word: t("sample.word"),
+      closing: t("sample.closing"),
+      thanks: t("sample.thanks"),
+      deck: t("sample.deck"),
+      deckTitle: t("sample.deckTitle"),
+      deckBody: t("sample.deckBody"),
+    }).then((id) => id && setCurrent(id));
+  }, [canOperate, services, wsId, t, setCurrent]);
 
   // Si no hay servicio activo, toma el más reciente.
   useEffect(() => {
@@ -51,6 +95,23 @@ export default function OperatorPage() {
   const pointerOnSelected = live.pointer.itemId !== null && live.pointer.itemId === selectedItem?.id;
   const liveIndex = pointerOnSelected ? live.pointer.index : -1;
   const nextIndex = pointerOnSelected ? (liveIndex + 1 < slides.length ? liveIndex + 1 : -1) : 0;
+
+  // Sección del ítem al aire: el escenario puede mostrarla (nunca se proyecta).
+  const { setSection } = live;
+  const liveItemId = live.pointer.itemId;
+  let sectionTitle: string | null = null;
+  let sectionColor = "";
+  for (let h = items.findIndex((i) => i.id === liveItemId); h >= 0; h--) {
+    const it = items[h];
+    if (it.kind === "header") {
+      sectionTitle = it.title;
+      sectionColor = it.color;
+      break;
+    }
+  }
+  useEffect(() => {
+    setSection(sectionTitle === null ? null : { title: sectionTitle, color: sectionColor });
+  }, [sectionTitle, sectionColor, setSection]);
 
   const fire = useCallback(
     (index: number) => {
@@ -164,15 +225,29 @@ export default function OperatorPage() {
     toast(t("services.added"));
   };
 
+  const duplicateService = async () => {
+    if (!service) return;
+    const start = service.starts_at ? new Date(new Date(service.starts_at).getTime() + 7 * 86_400_000).toISOString() : null;
+    const copy = newService(wsId, {
+      title: `${service.title || t("common.untitled")} (${t("services.copySuffix")})`,
+      starts_at: start,
+      items: service.items.map((i) => ({ ...i, id: uid() })),
+      notes: service.notes,
+    });
+    await insertRecord("services", copy);
+    setCurrent(copy.id);
+    toast(t("services.duplicated"));
+  };
+
   const addHeader = () => {
     const used = items.filter((i) => i.kind === "header").length;
     void onAdd({ id: uid(), kind: "header", title: t("present.newHeader"), color: HEADER_COLORS[used % HEADER_COLORS.length], duration_sec: 0 });
   };
 
   return (
-    <div className="grid h-full min-h-0 grid-cols-1 overflow-y-auto bg-bg lg:grid-cols-[264px_minmax(0,1fr)_340px] lg:overflow-hidden">
+    <div className="grid h-full min-h-0 grid-cols-1 overflow-y-auto bg-bg lg:grid-cols-[296px_minmax(0,1fr)_340px] lg:overflow-hidden">
       {/* Izquierda: servicio + biblioteca */}
-      <aside className="flex min-h-[520px] flex-col border-border lg:min-h-0 lg:border-r">
+      <aside ref={asideRef} className="flex min-h-[640px] flex-col border-border lg:min-h-0 lg:border-r">
         <div className="flex h-10 shrink-0 items-center gap-1 border-b border-border bg-surface px-2">
           <Select
             value={service?.id ?? ""}
@@ -190,9 +265,14 @@ export default function OperatorPage() {
             {canOperate ? <option value="__new">+ {t("services.new")}</option> : null}
           </Select>
           {canOperate && service ? (
-            <Button size="icon-sm" variant="ghost" onClick={addHeader} title={t("present.addHeader")} aria-label={t("present.addHeader")}>
-              <Heading />
-            </Button>
+            <>
+              <Button size="icon-sm" variant="ghost" onClick={addHeader} title={t("present.addHeaderHint")} aria-label={t("present.addHeader")}>
+                <Heading />
+              </Button>
+              <Button size="icon-sm" variant="ghost" onClick={() => void duplicateService()} title={t("services.duplicate")} aria-label={t("services.duplicate")}>
+                <Copy />
+              </Button>
+            </>
           ) : null}
           {!service && canOperate ? (
             <Button size="icon-sm" variant="ghost" onClick={() => void createService()} aria-label={t("services.new")}>
@@ -204,7 +284,26 @@ export default function OperatorPage() {
           <span className="label-tech">{t("present.playlist", { n: playable.length })}</span>
           {service ? <span className="text-[11px] text-muted tabular-nums">{formatDuration(totalDuration(service))}</span> : null}
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto bg-surface">
+        <div
+          className={cn("min-h-0 flex-1 overflow-y-auto bg-surface", dropping && "drop-target")}
+          data-tour="service"
+          onDragOver={(e) => {
+            if (!canOperate || !isLibraryDrag(e)) return;
+            e.preventDefault();
+            e.dataTransfer.dropEffect = "copy";
+            setDropping(true);
+          }}
+          onDragLeave={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget as Node)) setDropping(false);
+          }}
+          onDrop={(e) => {
+            setDropping(false);
+            const p = readDrag(e);
+            if (!p) return;
+            e.preventDefault();
+            void onAdd(payloadToItem(p));
+          }}
+        >
           {service ? (
             <Playlist
               service={service}
@@ -218,8 +317,19 @@ export default function OperatorPage() {
             <p className="px-3 py-8 text-center text-sm text-muted">{t("services.noService")}</p>
           )}
         </div>
-        <div className="flex h-[44%] min-h-[240px] flex-col border-t border-border bg-surface">
+        <div
+          role="separator"
+          aria-orientation="horizontal"
+          aria-label={t("library.resize")}
+          title={t("library.resize")}
+          onPointerDown={startResize}
+          className="group relative h-1.5 shrink-0 cursor-row-resize border-t border-border bg-surface hover:bg-accent/40"
+        >
+          <span className="absolute left-1/2 top-1/2 h-0.5 w-8 -translate-x-1/2 -translate-y-1/2 rounded bg-border group-hover:bg-accent" />
+        </div>
+        <div className="flex shrink-0 flex-col bg-surface" style={{ height: libHeight }}>
           <LibraryPanel
+            workspaceId={wsId}
             songs={songs}
             bibleVersion={prefs.bibleVersion}
             onBibleVersion={(id) => setPrefs({ bibleVersion: id })}
@@ -230,7 +340,7 @@ export default function OperatorPage() {
         </div>
       </aside>
 
-      {/* Centro: diapositivas + bandeja de medios */}
+      {/* Centro: diapositivas del ítem elegido */}
       <section className="flex min-h-[560px] min-w-0 flex-col lg:min-h-0">
         <div className="flex min-h-10 shrink-0 flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-border bg-surface px-3 py-1.5">
           <h1 className="truncate text-[14px] font-semibold">{itemTitle || t("present.slidesOf")}</h1>
@@ -239,7 +349,7 @@ export default function OperatorPage() {
             <GroupChips slides={slides} onPick={fire} activeIndex={liveIndex} />
           </div>
         </div>
-        <div className="bg-grid min-h-0 flex-1 overflow-y-auto p-4">
+        <div className="bg-grid min-h-0 flex-1 overflow-y-auto p-4" data-tour="slides">
           <SlideGrid
             slides={slides}
             theme={live.state.theme}
@@ -251,24 +361,12 @@ export default function OperatorPage() {
             onFire={fire}
           />
         </div>
-        <div className={cn("shrink-0 border-t border-border bg-surface", binOpen ? "h-[196px]" : "h-9")}>
-          <div className="relative h-full">
-            <button
-              className="absolute right-2 top-1.5 z-10 p-1 text-muted hover:text-fg"
-              onClick={() => setBinOpen((o) => !o)}
-              aria-label={binOpen ? "Ocultar medios" : "Mostrar medios"}
-            >
-              {binOpen ? <ChevronDown className="size-4" /> : <ChevronUp className="size-4" />}
-            </button>
-            <div className={cn("h-full pr-8", !binOpen && "overflow-hidden")}>
-              <MediaBin workspaceId={wsId} />
-            </div>
-          </div>
-        </div>
       </section>
 
+      <OperatorHelp />
+
       {/* Derecha: salida */}
-      <aside className="flex min-h-0 flex-col border-border bg-surface lg:border-l">
+      <aside className="flex min-h-0 flex-col border-border bg-surface lg:border-l" data-tour="output">
         <OutputPanel onPrev={prev} onNext={next} canPrev={pointerOnSelected || Boolean(live.state.rotation)} canNext={Boolean(selectedItem) || Boolean(live.state.rotation)} />
       </aside>
     </div>

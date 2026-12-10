@@ -1,4 +1,5 @@
 import { loadBible, getPassage, splitPassage } from "@/lib/bible/data";
+import { getDB } from "@/lib/db/database";
 import { parseReference } from "@/lib/bible/reference";
 import { versionInfo } from "@/lib/bible/versions";
 import type { ServiceItem, Song } from "@/lib/db/types";
@@ -53,5 +54,36 @@ export async function itemToSlides(item: ServiceItem, songs: Map<string, Song>, 
       return [{ id: `${item.id}:0`, kind: "text", lines: item.text.split("\n").filter(Boolean), label: item.text.slice(0, 24), group: "other" }];
     case "header":
       return [];
+    case "media":
+      return mediaToSlides(item);
+    case "deck": {
+      const deck = await getDB().decks.get(item.deck_id);
+      if (!deck || deck.deleted_at) return [];
+      return deck.slides.map((s, i) => ({
+        id: `${item.id}:${i}`,
+        kind: "announcement" as const,
+        lines: s.title ? [s.title] : [],
+        subtitle: s.body || undefined,
+        label: s.title || `${deck.name} ${i + 1}`,
+        group: "announcement" as const,
+        mediaId: s.media_id ?? undefined,
+        background: s.background,
+        layout: s.layout,
+      }));
+    }
   }
+}
+
+/** Imagen, video o loop a pantalla completa: una diapositiva sin texto con su propio fondo. */
+async function mediaToSlides(item: Extract<ServiceItem, { kind: "media" }>): Promise<Slide[]> {
+  const db = getDB();
+  const base = { id: `${item.id}:0`, kind: "announcement" as const, lines: [], label: item.name, group: "announcement" as const, layout: "image" as const };
+  if (item.source === "loop") {
+    const loop = await db.loops.get(item.ref_id);
+    if (!loop || loop.deleted_at) return [];
+    return [{ ...base, background: { kind: "loop", id: loop.id, name: loop.name, loop: loop.config } }];
+  }
+  const media = await db.media.get(item.ref_id);
+  if (!media || media.deleted_at) return [];
+  return [{ ...base, background: { kind: "media", id: media.id, name: media.name, mediaType: media.type } }];
 }

@@ -9,6 +9,7 @@ Mi corazón entona la canción
 cuán grande es Él`;
 
 test("flujo del culto en modo local: letra, servicio, salida y Biblia", async ({ page, context }) => {
+  await context.addInitScript(() => localStorage.setItem("mediahub-tour-done", "1"));
   await page.goto("/login");
   await page.getByRole("button", { name: "Empezar en este equipo" }).click();
   await expect(page).toHaveURL(/\/app$/);
@@ -30,8 +31,8 @@ test("flujo del culto en modo local: letra, servicio, salida y Biblia", async ({
   await page.getByRole("button", { name: "Agregar al servicio" }).first().click();
   await expect(page.getByRole("button", { name: /Verso 1 Cuán grande es Él/ })).toBeVisible();
 
-  // Espacio = siguiente: sale al aire la primera diapositiva.
-  await page.locator("body").press("Space");
+  // Clic en la diapositiva: sale al aire (el culto de ejemplo también está en el servicio).
+  await page.getByRole("button", { name: /Verso 1 Cuán grande es Él/ }).first().click();
   await expect(output.getByText("mi Dios y Rey")).toBeVisible();
   await page.locator("body").press("ArrowRight");
   await expect(output.getByText("Mi corazón entona la canción")).toBeVisible();

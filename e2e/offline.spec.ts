@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 test("la cabina abre y guarda sin conexión (Service Worker + IndexedDB)", async ({ page, context }) => {
+  await context.addInitScript(() => localStorage.setItem("mediahub-tour-done", "1"));
   await page.goto("/login");
   await page.getByRole("button", { name: "Empezar en este equipo" }).click();
   await expect(page).toHaveURL(/\/app$/);

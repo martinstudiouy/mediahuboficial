@@ -17,6 +17,8 @@ interface LiveValue {
   clearAll: () => void;
   setBackground: (bg: Background | null) => void;
   setStageMessage: (text: string) => void;
+  setSection: (section: LiveState["section"]) => void;
+  setStageShowSection: (show: boolean) => void;
   startTimer: (seconds: number, label: string) => void;
   pauseTimer: () => void;
   resumeTimer: () => void;
@@ -49,7 +51,9 @@ export function LiveProvider({
   const commandRef = useRef<(cmd: RemoteCommand) => void>(() => undefined);
 
   const publish = useCallback((updater: (s: LiveState) => LiveState) => {
-    const next = { ...updater(stateRef.current), updatedAt: Date.now() };
+    const updated = updater(stateRef.current);
+    if (updated === stateRef.current) return; // sin cambios: no hace falta avisar a las salidas
+    const next = { ...updated, updatedAt: Date.now() };
     stateRef.current = next;
     setState(next);
     persistLiveState(next);
@@ -136,6 +140,9 @@ export function LiveProvider({
       },
       setBackground: (background) => publish((s) => ({ ...s, background, blackout: false })),
       setStageMessage: (stageMessage) => publish((s) => ({ ...s, stageMessage })),
+      setSection: (section) =>
+        publish((s) => (s.section?.title === section?.title && s.section?.color === section?.color ? s : { ...s, section })),
+      setStageShowSection: (stageShowSection) => publish((s) => ({ ...s, stageShowSection })),
       startTimer: (seconds, label) =>
         publish((s) => ({ ...s, timer: { label, durationSec: seconds, endsAt: Date.now() + seconds * 1000, remainingSec: seconds } })),
       pauseTimer: () => publish((s) => (s.timer ? { ...s, timer: { ...s.timer, endsAt: null, remainingSec: timerRemaining(s) } } : s)),

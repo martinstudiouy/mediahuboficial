@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpen, CalendarDays, ChevronDown, Film, LogOut, Megaphone, Monitor, Music, Presentation, Search, Settings, Smartphone, SquareUser } from "lucide-react";
+import { BookOpen, CalendarDays, ChevronDown, Film, LogOut, Megaphone, Monitor, Music, Presentation, Search, Settings, Smartphone, SquareUser, CircleHelp } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
@@ -103,7 +103,16 @@ export function AppShell({ children }: { children: ReactNode }) {
               {t("nav.remote")}
             </button>
           </div>
-          <Button variant="primary" size="sm" className="h-10" onClick={() => void openOutputWindow()} title={t("present.outputHint")}>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            onClick={() => window.dispatchEvent(new CustomEvent("mediahub:help"))}
+            title={`${t("help.title")} (?)`}
+            aria-label={t("help.title")}
+          >
+            <CircleHelp />
+          </Button>
+          <Button variant="primary" size="sm" className="h-10" onClick={() => void openOutputWindow()} title={t("present.outputHint")} data-tour="open-output">
             <Monitor />
             <span className="hidden sm:inline">{t("present.openOutput")}</span>
           </Button>

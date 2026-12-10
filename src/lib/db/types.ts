@@ -2,6 +2,8 @@
  * Registros locales. Los campos sincronizables usan los mismos nombres que las
  * columnas de Postgres (snake_case) para que la fusión por campo no necesite mapeos.
  */
+import type { Background } from "@/lib/live/types";
+import type { LoopConfig } from "@/lib/loops/presets";
 import type { PlanId, SubscriptionInfo } from "@/lib/plans";
 
 export type Role = "admin" | "editor" | "operator" | "viewer";
@@ -58,6 +60,7 @@ export interface Song extends SyncMeta {
 }
 
 export type ServiceItem =
+  | { id: string; kind: "header"; title: string; color: string; duration_sec: number }
   | { id: string; kind: "song"; song_id: string; arrangement_id: string | null; duration_sec: number }
   | { id: string; kind: "scripture"; reference: string; version_id: string; duration_sec: number }
   | { id: string; kind: "title"; title: string; subtitle: string; duration_sec: number }
@@ -90,3 +93,49 @@ export interface MetaRecord {
 
 export type SyncTable = "songs" | "services";
 export type SyncRecord = Song | Service;
+
+/**
+ * Medios, loops y anuncios viven en este equipo (IndexedDB). Los archivos pesan
+ * demasiado para la sincronización por campo; subirlos a Supabase Storage es Fase 3.
+ */
+export interface MediaRecord {
+  id: string;
+  workspace_id: string;
+  name: string;
+  type: "image" | "video";
+  mime: string;
+  size: number;
+  blob: Blob;
+  /** Miniatura JPEG pequeña para la bandeja de medios. */
+  thumb: Blob | null;
+  created_at: string;
+}
+
+export interface LoopRecord {
+  id: string;
+  workspace_id: string;
+  name: string;
+  config: LoopConfig;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AnnouncementSlide {
+  id: string;
+  title: string;
+  body: string;
+  /** Imagen de la biblioteca de medios. */
+  media_id: string | null;
+  layout: "text" | "image" | "split";
+  background: Background | null;
+}
+
+export interface AnnouncementDeck {
+  id: string;
+  workspace_id: string;
+  name: string;
+  interval_sec: number;
+  slides: AnnouncementSlide[];
+  created_at: string;
+  updated_at: string;
+}

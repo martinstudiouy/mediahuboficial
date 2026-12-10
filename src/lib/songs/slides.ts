@@ -3,6 +3,7 @@ import type { Song, SongSection } from "@/lib/db/types";
 export interface LyricSlide {
   sectionId: string;
   sectionLabel: string;
+  sectionType: SongSection["type"];
   lines: string[];
 }
 
@@ -13,7 +14,7 @@ export function splitSection(section: SongSection, maxLines: number): LyricSlide
   for (const chunk of chunks) {
     const lines = chunk.split("\n").map((l) => l.trim()).filter(Boolean);
     for (let i = 0; i < lines.length; i += maxLines) {
-      slides.push({ sectionId: section.id, sectionLabel: section.label, lines: lines.slice(i, i + maxLines) });
+      slides.push({ sectionId: section.id, sectionLabel: section.label, sectionType: section.type, lines: lines.slice(i, i + maxLines) });
     }
   }
   return slides;

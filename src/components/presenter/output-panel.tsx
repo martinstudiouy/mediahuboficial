@@ -1,0 +1,234 @@
+"use client";
+
+import { ChevronLeft, ChevronRight, Eraser, Image as ImageIcon, Layers, MessageSquare, Pause, Play, Square, Timer, X } from "lucide-react";
+import { useEffect, useState } from "react";
+import { SlideRenderer } from "@/components/presenter/slide-renderer";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Kbd } from "@/components/ui/misc";
+import { useI18n } from "@/lib/i18n";
+import { timerRemaining, useLive } from "@/lib/live/live-provider";
+import { cn, formatDuration, parseDuration } from "@/lib/utils";
+
+export function useNow(intervalMs = 500): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), intervalMs);
+    return () => clearInterval(id);
+  }, [intervalMs]);
+  return now;
+}
+
+function SectionTitle({ children, right }: { children: React.ReactNode; right?: React.ReactNode }) {
+  return (
+    <div className="flex h-8 items-center justify-between border-b border-border px-3">
+      <h2 className="label-tech flex items-center gap-2">{children}</h2>
+      {right}
+    </div>
+  );
+}
+
+export function OutputPanel({ onPrev, onNext, canPrev, canNext }: { onPrev: () => void; onNext: () => void; canPrev: boolean; canNext: boolean }) {
+  const { t } = useI18n();
+  const live = useLive();
+  const s = live.state;
+  const onAir = Boolean((s.slide || s.background) && !s.blackout);
+
+  return (
+    <div className="flex min-h-0 flex-col overflow-y-auto">
+      {/* Salida */}
+      <SectionTitle
+        right={
+          s.nav ? (
+            <span className="truncate font-mono text-[10.5px] text-muted tabular-nums">
+              {s.rotation ? `${t("ann.playing")} · ` : ""}
+              {s.nav.index + 1}/{s.nav.total}
+            </span>
+          ) : null
+        }
+      >
+        <span className={cn("size-2", onAir ? "tally-blink bg-live" : "bg-muted/40")} aria-hidden />
+        PGM · {t("present.live")}
+      </SectionTitle>
+      <div className="p-3 pb-2">
+        <div className={cn("overflow-hidden border-2", onAir ? "border-live" : "border-border")}>
+          <SlideRenderer
+            slide={s.slide}
+            theme={s.theme}
+            background={s.background}
+            blackout={s.blackout}
+            logo={s.logo}
+            clearText={s.clearText}
+            watermark={s.watermark}
+            workspaceName={s.workspaceName}
+            animate
+          />
+        </div>
+        {s.nav ? <p className="mt-1.5 truncate text-[12px] text-muted">{s.nav.title}</p> : null}
+      </div>
+
+      {/* Limpiar */}
+      <div className="grid grid-cols-4 gap-1.5 px-3">
+        <Button variant="danger" className="col-span-4 h-9" onClick={live.clearAll}>
+          <X /> {t("present.clearAll")} <Kbd className="ml-auto">Esc</Kbd>
+        </Button>
+        <ClearButton active={s.clearText} onClick={live.toggleClear} icon={<Eraser />} label={t("present.clearText")} kbd="C" />
+        <ClearButton active={false} disabled={!s.background} onClick={() => live.setBackground(null)} icon={<Layers />} label={t("present.clearBg")} />
+        <ClearButton active={s.blackout} live onClick={live.toggleBlackout} icon={<Square />} label={t("present.black")} kbd="B" />
+        <ClearButton active={s.logo} onClick={live.toggleLogo} icon={<ImageIcon />} label={t("present.logo")} kbd="L" />
+      </div>
+
+      <div className="grid grid-cols-2 gap-1.5 px-3 pt-2">
+        <Button onClick={onPrev} disabled={!canPrev} className="h-11">
+          <ChevronLeft /> {t("present.prev")}
+        </Button>
+        <Button variant="primary" onClick={onNext} disabled={!canNext} className="h-11">
+          {t("present.next")} <ChevronRight />
+        </Button>
+      </div>
+
+      {/* Siguiente */}
+      <div className="mt-3 border-t border-border">
+        <SectionTitle>
+          <span className="size-2 bg-accent" aria-hidden />
+          PVW · {t("present.nextUp")}
+        </SectionTitle>
+        <div className="p-3">
+          <div className="overflow-hidden border border-border">
+            <SlideRenderer slide={s.next} theme={s.theme} background={s.background} stillBackground />
+          </div>
+        </div>
+      </div>
+
+      <StageControls />
+    </div>
+  );
+}
+
+function ClearButton({
+  active,
+  onClick,
+  icon,
+  label,
+  kbd,
+  disabled,
+  live,
+}: {
+  active: boolean;
+  onClick: () => void;
+  icon: React.ReactNode;
+  label: string;
+  kbd?: string;
+  disabled?: boolean;
+  live?: boolean;
+}) {
+  return (
+    <button
+      onClick={onClick}
+      disabled={disabled}
+      aria-pressed={active}
+      title={kbd ? `${label} (${kbd})` : label}
+      className={cn(
+        "flex h-14 flex-col items-center justify-center gap-1 border text-[11px] font-medium transition-colors disabled:opacity-40 [&_svg]:size-4",
+        active
+          ? live
+            ? "border-live bg-live text-white"
+            : "border-accent bg-accent/15 text-accent"
+          : "border-border bg-surface-2 text-fg/85 hover:border-muted/60 hover:text-fg",
+      )}
+    >
+      {icon}
+      <span>{label}</span>
+    </button>
+  );
+}
+
+function StageControls() {
+  const { t } = useI18n();
+  const live = useLive();
+  const now = useNow();
+  const timer = live.state.timer;
+  const [minutes, setMinutes] = useState("5:00");
+  const [message, setMessage] = useState("");
+  const remaining = timerRemaining(timer, now);
+
+  return (
+    <div className="mt-1 border-t border-border">
+      <SectionTitle>
+        <Timer className="size-3.5" /> {t("present.timer")}
+      </SectionTitle>
+      <div className="space-y-2 p-3">
+        <div className="flex items-center gap-2">
+          <span className={cn("font-mono text-2xl tabular-nums", timer && remaining === 0 ? "text-live" : timer ? "text-fg" : "text-muted/60")}>
+            {timer ? formatDuration(remaining) : "--:--"}
+          </span>
+          <div className="ml-auto flex gap-1">
+            {!timer ? (
+              <>
+                <Input
+                  value={minutes}
+                  onChange={(e) => setMinutes(e.target.value)}
+                  className="h-8 w-16 text-center font-mono"
+                  aria-label={t("present.timer")}
+                />
+                <Button size="sm" variant="primary" onClick={() => live.startTimer(parseDuration(minutes) ?? 300, "")}>
+                  <Play /> {t("present.start")}
+                </Button>
+              </>
+            ) : (
+              <>
+                {timer.endsAt !== null ? (
+                  <Button size="sm" onClick={live.pauseTimer}>
+                    <Pause /> {t("present.pause")}
+                  </Button>
+                ) : (
+                  <Button size="sm" onClick={live.resumeTimer}>
+                    <Play /> {t("present.resume")}
+                  </Button>
+                )}
+                <Button size="sm" variant="ghost" onClick={live.resetTimer}>
+                  {t("present.reset")}
+                </Button>
+              </>
+            )}
+          </div>
+        </div>
+        <form
+          className="flex gap-1"
+          onSubmit={(e) => {
+            e.preventDefault();
+            live.setStageMessage(message.trim());
+          }}
+        >
+          <div className="relative flex-1">
+            <MessageSquare className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted" />
+            <Input
+              value={message}
+              onChange={(e) => setMessage(e.target.value)}
+              placeholder={t("present.messagePlaceholder")}
+              className="h-8 pl-8 text-[13px]"
+              aria-label={t("present.message")}
+            />
+          </div>
+          {live.state.stageMessage ? (
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => {
+                setMessage("");
+                live.setStageMessage("");
+              }}
+              aria-label={t("present.reset")}
+            >
+              <X />
+            </Button>
+          ) : null}
+          <Button size="sm" type="submit">
+            {t("present.send")}
+          </Button>
+        </form>
+        {live.state.stageMessage ? <p className="truncate text-[12px] text-accent">▸ {live.state.stageMessage}</p> : null}
+      </div>
+    </div>
+  );
+}

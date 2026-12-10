@@ -1,0 +1,322 @@
+"use client";
+
+import { Download, Film, Image as ImageIcon, Plus, Radio, Save, Shuffle, Sparkles, Trash2, Upload } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { LoopCanvas } from "@/components/media/loop-canvas";
+import { Button } from "@/components/ui/button";
+import { Input, Label } from "@/components/ui/input";
+import { useToast } from "@/components/ui/toast";
+import type { LoopRecord } from "@/lib/db/types";
+import { useI18n, type MessageKey } from "@/lib/i18n";
+import { useLive } from "@/lib/live/live-provider";
+import { canExportVideo, exportLoopVideo } from "@/lib/loops/export";
+import { DEFAULT_LOOP, PALETTES, PRESETS, type LoopConfig } from "@/lib/loops/presets";
+import { addMediaFile, deleteLoop, deleteMedia, saveLoop, seedLoops, useLoops, useMediaList, useMediaUrl } from "@/lib/media/store";
+import { cn } from "@/lib/utils";
+import { useWorkspace } from "@/lib/workspace/workspace-provider";
+
+function Slider({ label, value, min, max, step, onChange, format }: { label: string; value: number; min: number; max: number; step: number; onChange: (v: number) => void; format?: (v: number) => string }) {
+  return (
+    <label className="block">
+      <span className="label-tech flex justify-between">
+        {label}
+        <span className="text-fg/80">{format ? format(value) : value}</span>
+      </span>
+      <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} className="mt-2 w-full accent-[var(--accent)]" />
+    </label>
+  );
+}
+
+function MediaThumb({ id }: { id: string }) {
+  const url = useMediaUrl(id, "thumb");
+  // eslint-disable-next-line @next/next/no-img-element
+  return url ? <img src={url} alt="" className="h-full w-full object-cover" /> : null;
+}
+
+export default function MediaPage() {
+  const { t } = useI18n();
+  const toast = useToast();
+  const live = useLive();
+  const { current, canOperate } = useWorkspace();
+  const wsId = current!.id;
+  const loops = useLoops(wsId);
+  const media = useMediaList(wsId);
+  const [editing, setEditing] = useState<LoopRecord | null>(null);
+  const [config, setConfig] = useState<LoopConfig>(DEFAULT_LOOP);
+  const [name, setName] = useState("");
+  const [lyrics, setLyrics] = useState(true);
+  const [exporting, setExporting] = useState<number | null>(null);
+  const [dragOver, setDragOver] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    void seedLoops(wsId);
+  }, [wsId]);
+
+  const patch = (p: Partial<LoopConfig>) => setConfig((c) => ({ ...c, ...p }));
+  const load = (l: LoopRecord) => {
+    setEditing(l);
+    setConfig(l.config);
+    setName(l.name);
+  };
+
+  const save = async (asNew: boolean) => {
+    const rec = await saveLoop(wsId, name.trim() || t(`media.preset.${config.preset}` as MessageKey), config, asNew ? undefined : editing?.id);
+    setEditing(rec);
+    setName(rec.name);
+    toast(t("media.saved"));
+    return rec;
+  };
+
+  const sendLive = async () => {
+    const rec = editing ?? (await save(true));
+    live.setBackground({ kind: "loop", id: rec.id, name: rec.name, loop: config });
+  };
+
+  const exportVideo = async () => {
+    if (!canExportVideo()) return toast(t("media.exportUnsupported"));
+    setExporting(0);
+    try {
+      const blob = await exportLoopVideo(config, setExporting);
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `${(name || config.preset).replace(/[^\w-]+/g, "-")}-loop.${blob.type.includes("mp4") ? "mp4" : "webm"}`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+      toast(t("media.exported"));
+    } finally {
+      setExporting(null);
+    }
+  };
+
+  const upload = async (files: FileList | File[]) => {
+    for (const file of Array.from(files)) {
+      try {
+        await addMediaFile(wsId, file);
+        toast(t("media.uploaded"));
+      } catch (e) {
+        toast(t((e as Error).message === "TOO_BIG" ? "media.tooBig" : "media.unsupported"));
+      }
+    }
+  };
+
+  return (
+    <div className="grid h-full min-h-0 grid-cols-1 overflow-y-auto lg:grid-cols-[minmax(0,1fr)_340px] lg:overflow-hidden">
+      <section className="min-h-0 overflow-y-auto p-5 lg:p-6">
+        <header className="mb-5 flex flex-wrap items-end gap-3">
+          <div className="mr-auto">
+            <h1 className="font-display text-4xl leading-none">{t("media.createLoop")}</h1>
+            <p className="mt-2 max-w-xl text-sm text-muted">{t("media.subtitle")}</p>
+          </div>
+          <Button
+            variant="ghost"
+            onClick={() => {
+              setEditing(null);
+              setName("");
+              setConfig({ ...DEFAULT_LOOP, seed: Math.floor(Math.random() * 1e6) });
+            }}
+          >
+            <Plus /> {t("media.newLoop")}
+          </Button>
+        </header>
+
+        <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_300px]">
+          <div className="space-y-3">
+            <div className="relative aspect-video overflow-hidden border border-border bg-black [container-type:size]">
+              <LoopCanvas config={config} />
+              {lyrics ? (
+                <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center font-semibold text-white [text-shadow:0_0.25cqh_1.2cqh_rgba(0,0,0,.65)]" style={{ fontSize: "8cqh", lineHeight: 1.2 }}>
+                  <p>Cuán grande es Él</p>
+                  <p>cuán grande es Él</p>
+                </div>
+              ) : null}
+              <span className="label-tech absolute left-3 top-3 bg-black/60 px-1.5 py-0.5 !text-white/80">
+                {config.period}s · loop
+              </span>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="mr-auto flex items-center gap-2 text-sm text-muted">
+                <input type="checkbox" checked={lyrics} onChange={(e) => setLyrics(e.target.checked)} className="accent-[var(--accent)]" />
+                {t("present.clearText")}
+              </label>
+              <Button variant="ghost" onClick={() => void exportVideo()} disabled={exporting !== null}>
+                <Download /> {exporting !== null ? t("media.exporting", { pct: exporting }) : t("media.export")}
+              </Button>
+              {canOperate ? (
+                <Button variant="live" onClick={() => void sendLive()}>
+                  <Radio /> {t("media.sendLive")}
+                </Button>
+              ) : null}
+            </div>
+
+            <div>
+              <Label>{t("media.preset")}</Label>
+              <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-7">
+                {PRESETS.map((p) => (
+                  <button key={p} onClick={() => patch({ preset: p })} className="group text-left" aria-pressed={config.preset === p}>
+                    <div className={cn("aspect-video overflow-hidden", config.preset === p ? "outline outline-2 outline-offset-2 outline-accent" : "outline outline-1 outline-border group-hover:outline-muted")}>
+                      <LoopCanvas config={{ ...config, preset: p }} still maxWidth={240} />
+                    </div>
+                    <span className={cn("mt-1 block text-[12px]", config.preset === p ? "text-accent" : "text-muted")}>{t(`media.preset.${p}` as MessageKey)}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div className="space-y-5">
+            <div>
+              <Label htmlFor="loop-name">{t("media.name")}</Label>
+              <Input id="loop-name" value={name} onChange={(e) => setName(e.target.value)} placeholder={t(`media.preset.${config.preset}` as MessageKey)} />
+            </div>
+            <div>
+              <Label>{t("media.palette")}</Label>
+              <div className="grid grid-cols-3 gap-1.5">
+                {PALETTES.map((p) => (
+                  <button
+                    key={p.name}
+                    onClick={() => patch({ colors: p.colors, background: p.background })}
+                    className="flex h-8 items-center gap-1.5 border border-border px-1.5 text-[11px] text-muted hover:border-muted hover:text-fg"
+                  >
+                    <span className="flex">
+                      {p.colors.map((c) => (
+                        <span key={c} className="size-3" style={{ background: c }} />
+                      ))}
+                    </span>
+                    <span className="truncate">{p.name}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div>
+              <Label>{t("media.colors")}</Label>
+              <div className="flex items-center gap-2">
+                {config.colors.map((c, i) => (
+                  <input
+                    key={i}
+                    type="color"
+                    value={c}
+                    aria-label={`${t("media.colors")} ${i + 1}`}
+                    onChange={(e) => patch({ colors: config.colors.map((x, j) => (j === i ? e.target.value : x)) as LoopConfig["colors"] })}
+                    className="h-9 w-12 cursor-pointer border border-border bg-transparent p-0.5"
+                  />
+                ))}
+                <span className="label-tech ml-2">{t("media.bgColor")}</span>
+                <input type="color" value={config.background} aria-label={t("media.bgColor")} onChange={(e) => patch({ background: e.target.value })} className="h-9 w-12 cursor-pointer border border-border bg-transparent p-0.5" />
+              </div>
+            </div>
+            <Slider label={t("media.period")} value={config.period} min={6} max={40} step={1} onChange={(v) => patch({ period: v })} format={(v) => `${v}s`} />
+            <Slider label={t("media.density")} value={config.density} min={0.3} max={2} step={0.1} onChange={(v) => patch({ density: v })} format={(v) => v.toFixed(1)} />
+            <Slider label={t("media.softness")} value={config.softness} min={0} max={1} step={0.05} onChange={(v) => patch({ softness: v })} format={(v) => `${Math.round(v * 100)}%`} />
+            <div className="flex items-center gap-3">
+              <label className="flex items-center gap-2 text-sm">
+                <input type="checkbox" checked={config.vignette} onChange={(e) => patch({ vignette: e.target.checked })} className="accent-[var(--accent)]" />
+                {t("media.vignette")}
+              </label>
+              <Button size="sm" variant="ghost" className="ml-auto" onClick={() => patch({ seed: Math.floor(Math.random() * 1e6) })}>
+                <Shuffle /> {t("media.shuffle")}
+              </Button>
+            </div>
+            <div className="flex gap-2">
+              <Button variant="primary" className="flex-1" onClick={() => void save(false)}>
+                <Save /> {t("media.save")}
+              </Button>
+              {editing ? (
+                <Button onClick={() => void save(true)} title={t("media.saveAsNew")} aria-label={t("media.saveAsNew")}>
+                  <Plus />
+                </Button>
+              ) : null}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <aside className="flex min-h-0 flex-col border-border bg-surface lg:border-l">
+        <div className="flex h-10 shrink-0 items-center border-b border-border px-3">
+          <h2 className="label-tech flex items-center gap-2">
+            <Sparkles className="size-3.5" /> {t("media.loops")}
+          </h2>
+        </div>
+        <ul className="max-h-[40%] min-h-0 shrink-0 space-y-1 overflow-y-auto p-2">
+          {(loops ?? []).map((l) => (
+            <li key={l.id} className={cn("group flex items-center gap-2 p-1.5", editing?.id === l.id ? "bg-accent/10" : "hover:bg-surface-2")}>
+              <button className="flex min-w-0 flex-1 items-center gap-2 text-left" onClick={() => load(l)}>
+                <span className="block aspect-video w-20 shrink-0 overflow-hidden border border-border">
+                  <LoopCanvas config={l.config} still maxWidth={160} />
+                </span>
+                <span className="min-w-0">
+                  <span className={cn("block truncate text-sm", editing?.id === l.id && "text-accent")}>{l.name}</span>
+                  <span className="block text-[11px] text-muted">{t(`media.preset.${l.config.preset}` as MessageKey)} · {l.config.period}s</span>
+                </span>
+              </button>
+              <button className="p-1 text-muted opacity-0 hover:text-live group-hover:opacity-100" aria-label={t("common.delete")} onClick={() => void deleteLoop(l.id)}>
+                <Trash2 className="size-4" />
+              </button>
+            </li>
+          ))}
+        </ul>
+
+        <div className="flex h-10 shrink-0 items-center justify-between border-y border-border px-3">
+          <h2 className="label-tech flex items-center gap-2">
+            <Film className="size-3.5" /> {t("media.files")}
+          </h2>
+          <Button size="sm" variant="ghost" onClick={() => fileRef.current?.click()}>
+            <Upload /> {t("common.add")}
+          </Button>
+          <input
+            ref={fileRef}
+            type="file"
+            accept="image/*,video/*"
+            multiple
+            hidden
+            onChange={(e) => {
+              if (e.target.files) void upload(e.target.files);
+              e.target.value = "";
+            }}
+          />
+        </div>
+        <div
+          className={cn("min-h-0 flex-1 overflow-y-auto p-2", dragOver && "bg-accent/5 outline outline-2 -outline-offset-4 outline-accent")}
+          onDragOver={(e) => {
+            e.preventDefault();
+            setDragOver(true);
+          }}
+          onDragLeave={() => setDragOver(false)}
+          onDrop={(e) => {
+            e.preventDefault();
+            setDragOver(false);
+            void upload(e.dataTransfer.files);
+          }}
+        >
+          {(media ?? []).length === 0 ? (
+            <button onClick={() => fileRef.current?.click()} className="flex h-full min-h-40 w-full flex-col items-center justify-center gap-2 border border-dashed border-border text-sm text-muted hover:text-fg">
+              <Upload className="size-5" />
+              {t("media.upload")}
+            </button>
+          ) : (
+            <ul className="grid grid-cols-2 gap-2">
+              {(media ?? []).map((m) => (
+                <li key={m.id} className="group">
+                  <button
+                    className="relative block aspect-video w-full overflow-hidden border border-border bg-black hover:border-muted"
+                    onClick={() => live.setBackground({ kind: "media", id: m.id, name: m.name, mediaType: m.type })}
+                    title={t("media.sendLive")}
+                  >
+                    <MediaThumb id={m.id} />
+                    <span className="absolute left-1 top-1 text-white/80">{m.type === "video" ? <Film className="size-3.5" /> : <ImageIcon className="size-3.5" />}</span>
+                  </button>
+                  <div className="mt-1 flex items-center gap-1">
+                    <span className="min-w-0 flex-1 truncate text-[12px] text-muted">{m.name}</span>
+                    <button className="text-muted opacity-0 hover:text-live group-hover:opacity-100" aria-label={t("common.delete")} onClick={() => void deleteMedia(m.id)}>
+                      <Trash2 className="size-3.5" />
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </aside>
+    </div>
+  );
+}

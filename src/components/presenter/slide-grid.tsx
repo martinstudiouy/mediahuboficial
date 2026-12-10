@@ -1,0 +1,128 @@
+"use client";
+
+import { Minus, Plus } from "lucide-react";
+import { SlideRenderer } from "@/components/presenter/slide-renderer";
+import { useI18n } from "@/lib/i18n";
+import type { Background, Slide, SlideTheme } from "@/lib/live/types";
+import { groupColor } from "@/lib/songs/colors";
+import { cn } from "@/lib/utils";
+
+/** Grupos consecutivos en el orden de la canción (Verso 1, Coro, Verso 2, Coro…). */
+export function slideGroups(slides: Slide[]): Array<{ label: string; group: Slide["group"]; first: number }> {
+  const out: Array<{ label: string; group: Slide["group"]; first: number }> = [];
+  slides.forEach((s, i) => {
+    const label = s.label ?? "";
+    if (i === 0 || slides[i - 1].label !== s.label) out.push({ label, group: s.group, first: i });
+  });
+  return out;
+}
+
+export function GroupChips({ slides, onPick, activeIndex }: { slides: Slide[]; onPick: (index: number) => void; activeIndex: number }) {
+  const groups = slideGroups(slides);
+  if (groups.length <= 1) return null;
+  return (
+    <div className="flex min-w-0 flex-wrap gap-1">
+      {groups.map((g, i) => {
+        const next = groups[i + 1]?.first ?? slides.length;
+        const active = activeIndex >= g.first && activeIndex < next;
+        return (
+          <button
+            key={`${g.first}`}
+            onClick={() => onPick(g.first)}
+            className={cn(
+              "h-6 px-2 text-[11px] font-semibold text-white/95 transition-[filter,outline] hover:brightness-110",
+              active && "outline outline-2 outline-offset-1 outline-fg",
+            )}
+            style={{ background: groupColor(g.group) }}
+          >
+            {g.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+export function SlideGrid({
+  slides,
+  theme,
+  background,
+  liveIndex,
+  nextIndex,
+  size,
+  onSize,
+  onFire,
+}: {
+  slides: Slide[];
+  theme: SlideTheme;
+  background: Background | null;
+  liveIndex: number;
+  nextIndex: number;
+  size: number;
+  onSize: (size: number) => void;
+  onFire: (index: number) => void;
+}) {
+  const { t } = useI18n();
+  if (slides.length === 0) {
+    return <p className="py-16 text-center text-sm text-muted">{t("present.noSlides")}</p>;
+  }
+  return (
+    <>
+      <div className="grid gap-3" style={{ gridTemplateColumns: `repeat(auto-fill, minmax(${size}px, 1fr))` }}>
+        {slides.map((slide, index) => {
+          const isLive = liveIndex === index;
+          const isNext = nextIndex === index;
+          const color = groupColor(slide.group);
+          return (
+            <button
+              key={slide.id}
+              onClick={() => onFire(index)}
+              className={cn(
+                "group relative overflow-hidden text-left outline-offset-2 transition-[outline-color,transform] active:scale-[0.99]",
+                isLive ? "outline outline-[3px] outline-live" : isNext ? "outline outline-2 outline-accent/70" : "outline outline-1 outline-border hover:outline-muted",
+              )}
+              aria-label={`${slide.label ?? ""} ${slide.lines.join(" ")}`}
+              aria-current={isLive ? "true" : undefined}
+            >
+              <SlideRenderer slide={slide} theme={theme} background={background} stillBackground />
+              <div className="flex h-6 items-center justify-between gap-2 px-2 text-[11px] font-semibold text-white" style={{ background: color }}>
+                <span className="truncate">{slide.label}</span>
+                <span className="font-mono tabular-nums opacity-80">{index + 1}</span>
+              </div>
+              {isLive ? (
+                <span className="absolute left-1.5 top-1.5 bg-live px-1 font-mono text-[9px] font-bold tracking-widest text-white">AIRE</span>
+              ) : null}
+            </button>
+          );
+        })}
+      </div>
+      <SizeControl size={size} onSize={onSize} />
+    </>
+  );
+}
+
+function SizeControl({ size, onSize }: { size: number; onSize: (n: number) => void }) {
+  const { t } = useI18n();
+  return (
+    <div className="pointer-events-none sticky bottom-0 mt-3 flex justify-end">
+      <div className="pointer-events-auto flex items-center gap-1 border border-border bg-surface/95 px-1.5 py-1 backdrop-blur-sm">
+        <button className="p-1 text-muted hover:text-fg" onClick={() => onSize(Math.max(140, size - 40))} aria-label={`${t("present.size")} −`}>
+          <Minus className="size-3.5" />
+        </button>
+        <input
+          type="range"
+          min={140}
+          max={420}
+          step={10}
+          value={size}
+          onChange={(e) => onSize(Number(e.target.value))}
+          className="w-24 accent-[var(--accent)]"
+          aria-label={t("present.size")}
+        />
+        <button className="p-1 text-muted hover:text-fg" onClick={() => onSize(Math.min(420, size + 40))} aria-label={`${t("present.size")} +`}>
+          <Plus className="size-3.5" />
+        </button>
+      </div>
+    </div>
+  );
+}

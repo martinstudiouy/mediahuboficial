@@ -1,27 +1,30 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, Eraser, Image as ImageIcon, Plus, Square, X } from "lucide-react";
+import { ChevronDown, ChevronUp, Heading, Plus } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { LibraryPanel } from "@/components/presenter/library-panel";
-import { SlideRenderer } from "@/components/presenter/slide-renderer";
-import { Playlist, totalDuration } from "@/components/services/playlist";
+import { MediaBin } from "@/components/presenter/media-bin";
+import { OutputPanel } from "@/components/presenter/output-panel";
+import { GroupChips, SlideGrid } from "@/components/presenter/slide-grid";
+import { itemLabel, Playlist, totalDuration } from "@/components/services/playlist";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/input";
-import { Kbd, Panel, PanelHeader } from "@/components/ui/misc";
 import { useToast } from "@/components/ui/toast";
 import { useItemSlides, usePrefs, useServices, useSongs } from "@/lib/db/hooks";
 import { insertRecord, newService } from "@/lib/db/repo";
 import type { ServiceItem } from "@/lib/db/types";
 import { useI18n } from "@/lib/i18n";
 import { useLive } from "@/lib/live/live-provider";
+import type { RemoteCommand } from "@/lib/live/types";
 import { useCurrentService } from "@/lib/services/current";
-import { cn, formatDuration, isEditableTarget } from "@/lib/utils";
+import { HEADER_COLORS } from "@/lib/songs/colors";
+import { cn, formatDuration, isEditableTarget, uid } from "@/lib/utils";
 import { useWorkspace } from "@/lib/workspace/workspace-provider";
 
 export default function OperatorPage() {
   const { t, locale } = useI18n();
   const toast = useToast();
-  const { current, canOperate, plan } = useWorkspace();
+  const { current, canOperate } = useWorkspace();
   const wsId = current!.id;
   const songs = useSongs(wsId);
   const services = useServices(wsId);
@@ -30,6 +33,8 @@ export default function OperatorPage() {
   const live = useLive();
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [thumbSize, setThumbSize] = useState(220);
+  const [binOpen, setBinOpen] = useState(true);
   const pending = useRef<"first" | "last" | null>(null);
 
   // Si no hay servicio activo, toma el más reciente.
@@ -38,9 +43,25 @@ export default function OperatorPage() {
   }, [service, services, setCurrent]);
 
   const items = useMemo(() => service?.items ?? [], [service]);
-  const selectedItem: ServiceItem | null = items.find((i) => i.id === selectedId) ?? items[0] ?? null;
+  const playable = useMemo(() => items.filter((i) => i.kind !== "header"), [items]);
+  const selectedItem: ServiceItem | null = playable.find((i) => i.id === selectedId) ?? playable[0] ?? null;
   const slides = useItemSlides(selectedItem, songs, prefs.linesPerSlide);
+  const songMap = useMemo(() => new Map((songs ?? []).map((s) => [s.id, s])), [songs]);
+  const itemTitle = selectedItem ? itemLabel(selectedItem, songMap, t("common.untitled")) : "";
   const pointerOnSelected = live.pointer.itemId !== null && live.pointer.itemId === selectedItem?.id;
+  const liveIndex = pointerOnSelected ? live.pointer.index : -1;
+  const nextIndex = pointerOnSelected ? (liveIndex + 1 < slides.length ? liveIndex + 1 : -1) : 0;
+
+  const fire = useCallback(
+    (index: number) => {
+      if (!selectedItem || !slides[index]) return;
+      live.goLive(slides[index], { itemId: selectedItem.id, index }, {
+        next: slides[index + 1] ?? null,
+        nav: { title: itemTitle, index, total: slides.length },
+      });
+    },
+    [selectedItem, slides, live, itemTitle],
+  );
 
   // Al cambiar de ítem con las flechas, sale al aire la primera (o última) diapositiva cuando carga.
   useEffect(() => {
@@ -48,38 +69,46 @@ export default function OperatorPage() {
     if (!slides[0].id.startsWith(selectedItem.id)) return;
     const index = pending.current === "first" ? 0 : slides.length - 1;
     pending.current = null;
-    live.goLive(slides[index], { itemId: selectedItem.id, index });
-  }, [slides, selectedItem, live]);
+    fire(index);
+  }, [slides, selectedItem, fire]);
 
   const goToItem = useCallback(
     (offset: 1 | -1) => {
       if (!selectedItem) return;
-      const idx = items.findIndex((i) => i.id === selectedItem.id);
-      const nextItem = items[idx + offset];
+      const idx = playable.findIndex((i) => i.id === selectedItem.id);
+      const nextItem = playable[idx + offset];
       if (!nextItem) return;
       pending.current = offset === 1 ? "first" : "last";
       setSelectedId(nextItem.id);
     },
-    [items, selectedItem],
+    [playable, selectedItem],
   );
 
   const next = useCallback(() => {
     if (!selectedItem) return;
-    if (!pointerOnSelected) {
-      if (slides[0]) live.goLive(slides[0], { itemId: selectedItem.id, index: 0 });
-      return;
-    }
+    if (!pointerOnSelected) return fire(0);
     const i = live.pointer.index + 1;
-    if (i < slides.length) live.goLive(slides[i], { itemId: selectedItem.id, index: i });
+    if (i < slides.length) fire(i);
     else goToItem(1);
-  }, [selectedItem, pointerOnSelected, slides, live, goToItem]);
+  }, [selectedItem, pointerOnSelected, slides, live.pointer.index, goToItem, fire]);
 
   const prev = useCallback(() => {
     if (!selectedItem || !pointerOnSelected) return;
     const i = live.pointer.index - 1;
-    if (i >= 0) live.goLive(slides[i], { itemId: selectedItem.id, index: i });
+    if (i >= 0) fire(i);
     else goToItem(-1);
-  }, [selectedItem, pointerOnSelected, slides, live, goToItem]);
+  }, [selectedItem, pointerOnSelected, live.pointer.index, goToItem, fire]);
+
+  // Control remoto: siguiente, anterior e ir a una diapositiva.
+  const { setCommandHandler } = live;
+  useEffect(() => {
+    setCommandHandler((cmd: RemoteCommand) => {
+      if (cmd.action === "next") next();
+      else if (cmd.action === "prev") prev();
+      else if (cmd.action === "goto") fire(cmd.index);
+    });
+    return () => setCommandHandler(null);
+  }, [setCommandHandler, next, prev, fire]);
 
   // Atajos de teclado del operador.
   useEffect(() => {
@@ -121,8 +150,6 @@ export default function OperatorPage() {
     return () => window.removeEventListener("keydown", onKey);
   }, [next, prev, live]);
 
-  const previewSlide = !pointerOnSelected ? (slides[0] ?? null) : (slides[live.pointer.index + 1] ?? null);
-
   const createService = async () => {
     const start = new Date();
     start.setMinutes(0, 0, 0);
@@ -133,185 +160,117 @@ export default function OperatorPage() {
 
   const onAdd = async (item: ServiceItem) => {
     await addItem(item, t("services.defaultTitle"));
-    setSelectedId(item.id);
+    if (item.kind !== "header") setSelectedId(item.id);
     toast(t("services.added"));
   };
 
+  const addHeader = () => {
+    const used = items.filter((i) => i.kind === "header").length;
+    void onAdd({ id: uid(), kind: "header", title: t("present.newHeader"), color: HEADER_COLORS[used % HEADER_COLORS.length], duration_sec: 0 });
+  };
+
   return (
-    <div className="bg-grid grid h-full min-h-0 grid-cols-1 gap-2 overflow-y-auto p-2 lg:grid-cols-[280px_minmax(0,1fr)_minmax(320px,400px)] lg:overflow-hidden">
-      {/* Biblioteca */}
-      <Panel className="flex min-h-[320px] flex-col overflow-hidden lg:min-h-0">
-        <PanelHeader title={t("present.library")} />
-        <LibraryPanel
-          songs={songs}
-          bibleVersion={prefs.bibleVersion}
-          onBibleVersion={(id) => setPrefs({ bibleVersion: id })}
-          linesPerSlide={prefs.linesPerSlide}
-          onAdd={(item) => void onAdd(item)}
-          canEdit={canOperate}
-        />
-      </Panel>
+    <div className="grid h-full min-h-0 grid-cols-1 overflow-y-auto bg-bg lg:grid-cols-[264px_minmax(0,1fr)_340px] lg:overflow-hidden">
+      {/* Izquierda: servicio + biblioteca */}
+      <aside className="flex min-h-[520px] flex-col border-border lg:min-h-0 lg:border-r">
+        <div className="flex h-10 shrink-0 items-center gap-1 border-b border-border bg-surface px-2">
+          <Select
+            value={service?.id ?? ""}
+            onChange={(e) => (e.target.value === "__new" ? void createService() : setCurrent(e.target.value))}
+            className="h-8 min-w-0 flex-1 border-transparent bg-transparent px-1 text-[13px] font-semibold"
+            aria-label={t("nav.services")}
+          >
+            {!service ? <option value="">{t("services.noService")}</option> : null}
+            {(services ?? []).map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.title || t("common.untitled")}
+                {s.starts_at ? ` · ${new Date(s.starts_at).toLocaleDateString(locale, { day: "numeric", month: "short" })}` : ""}
+              </option>
+            ))}
+            {canOperate ? <option value="__new">+ {t("services.new")}</option> : null}
+          </Select>
+          {canOperate && service ? (
+            <Button size="icon-sm" variant="ghost" onClick={addHeader} title={t("present.addHeader")} aria-label={t("present.addHeader")}>
+              <Heading />
+            </Button>
+          ) : null}
+          {!service && canOperate ? (
+            <Button size="icon-sm" variant="ghost" onClick={() => void createService()} aria-label={t("services.new")}>
+              <Plus />
+            </Button>
+          ) : null}
+        </div>
+        <div className="flex h-7 shrink-0 items-center justify-between border-b border-border bg-surface px-3">
+          <span className="label-tech">{t("present.playlist", { n: playable.length })}</span>
+          {service ? <span className="font-mono text-[10.5px] text-muted tabular-nums">{formatDuration(totalDuration(service))}</span> : null}
+        </div>
+        <div className="min-h-0 flex-1 overflow-y-auto bg-surface">
+          {service ? (
+            <Playlist
+              service={service}
+              songs={songs}
+              selectedId={selectedItem?.id ?? null}
+              liveItemId={live.pointer.itemId}
+              onSelect={(item) => setSelectedId(item.id)}
+              editable={canOperate}
+            />
+          ) : (
+            <p className="px-3 py-8 text-center text-sm text-muted">{t("services.noService")}</p>
+          )}
+        </div>
+        <div className="flex h-[44%] min-h-[240px] flex-col border-t border-border bg-surface">
+          <LibraryPanel
+            songs={songs}
+            bibleVersion={prefs.bibleVersion}
+            onBibleVersion={(id) => setPrefs({ bibleVersion: id })}
+            linesPerSlide={prefs.linesPerSlide}
+            onAdd={(item) => void onAdd(item)}
+            canEdit={canOperate}
+          />
+        </div>
+      </aside>
 
-      {/* Servicio + diapositivas */}
-      <div className="flex min-h-0 flex-col gap-2">
-        <Panel className="flex max-h-[45%] min-h-[180px] flex-col overflow-hidden">
-          <div className="flex h-11 items-center gap-2 border-b border-border px-2">
-            <Select
-              value={service?.id ?? ""}
-              onChange={(e) => (e.target.value === "__new" ? void createService() : setCurrent(e.target.value))}
-              className="font-display h-8 max-w-80 border-transparent bg-transparent text-base"
-              aria-label={t("nav.services")}
+      {/* Centro: diapositivas + bandeja de medios */}
+      <section className="flex min-h-[560px] min-w-0 flex-col lg:min-h-0">
+        <div className="flex min-h-10 shrink-0 flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-border bg-surface px-3 py-1.5">
+          <h1 className="truncate text-[14px] font-semibold">{itemTitle || t("present.slidesOf")}</h1>
+          {slides.length ? <span className="font-mono text-[11px] text-muted tabular-nums">{slides.length}</span> : null}
+          <div className="ml-auto min-w-0">
+            <GroupChips slides={slides} onPick={fire} activeIndex={liveIndex} />
+          </div>
+        </div>
+        <div className="bg-grid min-h-0 flex-1 overflow-y-auto p-4">
+          <SlideGrid
+            slides={slides}
+            theme={live.state.theme}
+            background={live.state.background}
+            liveIndex={liveIndex}
+            nextIndex={nextIndex}
+            size={thumbSize}
+            onSize={setThumbSize}
+            onFire={fire}
+          />
+        </div>
+        <div className={cn("shrink-0 border-t border-border bg-surface", binOpen ? "h-[196px]" : "h-9")}>
+          <div className="relative h-full">
+            <button
+              className="absolute right-2 top-1.5 z-10 p-1 text-muted hover:text-fg"
+              onClick={() => setBinOpen((o) => !o)}
+              aria-label={binOpen ? "Ocultar medios" : "Mostrar medios"}
             >
-              {!service ? <option value="">{t("services.noService")}</option> : null}
-              {(services ?? []).map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.title || t("common.untitled")}
-                  {s.starts_at ? ` · ${new Date(s.starts_at).toLocaleDateString(locale)}` : ""}
-                </option>
-              ))}
-              {canOperate ? <option value="__new">+ {t("services.new")}</option> : null}
-            </Select>
-            {service ? (
-              <span className="label-tech ml-auto tabular-nums">
-                {t("services.total")}: {formatDuration(totalDuration(service))}
-              </span>
-            ) : null}
-            {!service && canOperate ? (
-              <Button size="sm" variant="ghost" className="ml-auto" onClick={() => void createService()}>
-                <Plus /> {t("services.new")}
-              </Button>
-            ) : null}
+              {binOpen ? <ChevronDown className="size-4" /> : <ChevronUp className="size-4" />}
+            </button>
+            <div className={cn("h-full pr-8", !binOpen && "overflow-hidden")}>
+              <MediaBin workspaceId={wsId} />
+            </div>
           </div>
-          <div className="min-h-0 flex-1 overflow-y-auto">
-            {service ? (
-              <Playlist
-                service={service}
-                songs={songs}
-                selectedId={selectedItem?.id ?? null}
-                liveItemId={live.pointer.itemId}
-                onSelect={(item) => setSelectedId(item.id)}
-                editable={canOperate}
-              />
-            ) : (
-              <p className="px-3 py-8 text-center text-sm text-muted">{t("services.noService")}</p>
-            )}
-          </div>
-        </Panel>
+        </div>
+      </section>
 
-        <Panel className="flex min-h-[240px] flex-1 flex-col overflow-hidden">
-          <PanelHeader title={t("present.slidesOf")} />
-          <div className="min-h-0 flex-1 overflow-y-auto p-3">
-            {slides.length === 0 ? (
-              <p className="py-8 text-center text-sm text-muted">{t("present.noSlides")}</p>
-            ) : (
-              <div className="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-3">
-                {slides.map((slide, index) => {
-                  const isLive = pointerOnSelected && live.pointer.index === index;
-                  const isPreview = previewSlide?.id === slide.id;
-                  return (
-                    <button
-                      key={slide.id}
-                      onClick={() => selectedItem && live.goLive(slide, { itemId: selectedItem.id, index })}
-                      className={cn(
-                        "group overflow-hidden rounded-lg border-2 text-left transition-colors",
-                        isLive ? "border-live" : isPreview ? "border-accent/70" : "border-transparent hover:border-border",
-                      )}
-                      aria-label={`${slide.label ?? ""} ${slide.lines.join(" ")}`}
-                      aria-current={isLive ? "true" : undefined}
-                    >
-                      <SlideRenderer slide={slide} theme={live.state.theme} />
-                      <div className="flex items-center justify-between bg-surface-2 px-2 py-1 text-[11px] text-muted">
-                        <span className="truncate">{slide.label}</span>
-                        <span className="font-mono tabular-nums">{index + 1}</span>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        </Panel>
-      </div>
-
-      {/* Vista previa y salida */}
-      <div className="flex min-h-0 flex-col gap-2">
-        <Panel className="overflow-hidden">
-          <PanelHeader
-            title={
-              <span className="flex items-center gap-2">
-                <span className="size-2 bg-accent" aria-hidden />
-                PVW · {t("present.preview")}
-              </span>
-            }
-          />
-          <div className="p-3">
-            <div className="overflow-hidden rounded-lg border border-border">
-              <SlideRenderer slide={previewSlide} theme={live.state.theme} />
-            </div>
-          </div>
-        </Panel>
-        <Panel className="overflow-hidden">
-          <PanelHeader
-            title={
-              <span className="flex items-center gap-2">
-                <span className={cn("size-2", live.state.slide && !live.state.blackout ? "tally-blink bg-live" : "bg-muted/40")} aria-hidden />
-                PGM · {t("present.live")}
-              </span>
-            }
-          />
-          <div className="space-y-3 p-3">
-            <div className="overflow-hidden border-2 border-live">
-              <SlideRenderer
-                slide={live.state.slide}
-                theme={live.state.theme}
-                blackout={live.state.blackout}
-                logo={live.state.logo}
-                clearText={live.state.clearText}
-                watermark={live.state.watermark}
-                workspaceName={live.state.workspaceName}
-                animate
-              />
-            </div>
-            <div className="grid grid-cols-3 gap-2">
-              <Button variant={live.state.blackout ? "live" : "secondary"} onClick={live.toggleBlackout} aria-pressed={live.state.blackout}>
-                <Square /> {t("present.black")} <Kbd>B</Kbd>
-              </Button>
-              <Button variant={live.state.logo ? "primary" : "secondary"} onClick={live.toggleLogo} aria-pressed={live.state.logo}>
-                <ImageIcon /> {t("present.logo")} <Kbd>L</Kbd>
-              </Button>
-              <Button variant={live.state.clearText ? "primary" : "secondary"} onClick={live.toggleClear} aria-pressed={live.state.clearText}>
-                <Eraser /> {t("present.clear")} <Kbd>C</Kbd>
-              </Button>
-            </div>
-            <div className="grid grid-cols-[1fr_1fr_auto] gap-2">
-              <Button onClick={prev} disabled={!pointerOnSelected}>
-                <ChevronLeft /> {t("present.prev")}
-              </Button>
-              <Button variant="primary" onClick={next} disabled={!selectedItem}>
-                {t("present.next")} <ChevronRight />
-              </Button>
-              <Button variant="ghost" size="icon" onClick={live.clearAll} aria-label="Esc" title="Esc">
-                <X />
-              </Button>
-            </div>
-            <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
-              <span className="flex items-center gap-1">
-                <Kbd>Espacio</Kbd>/<Kbd>→</Kbd> {t("present.next")}
-              </span>
-              <span className="flex items-center gap-1">
-                <Kbd>←</Kbd> {t("present.prev")}
-              </span>
-              <span className="flex items-center gap-1">
-                <Kbd>Esc</Kbd> {t("present.clear")}
-              </span>
-              <span className="flex items-center gap-1">
-                <Kbd>⌘K</Kbd>
-              </span>
-            </p>
-            {plan === "free" ? <p className="text-xs text-muted">{t("present.watermark")}</p> : null}
-          </div>
-        </Panel>
-      </div>
+      {/* Derecha: salida */}
+      <aside className="flex min-h-0 flex-col border-border bg-surface lg:border-l">
+        <OutputPanel onPrev={prev} onNext={next} canPrev={pointerOnSelected || Boolean(live.state.rotation)} canNext={Boolean(selectedItem) || Boolean(live.state.rotation)} />
+      </aside>
     </div>
   );
 }

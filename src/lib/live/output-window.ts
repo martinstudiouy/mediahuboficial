@@ -50,6 +50,6 @@ export async function openOutputWindow(path = "/present"): Promise<{ window: Win
       // permiso denegado: ventana normal
     }
   }
-  const win = window.open(path, "mediahub-output", features);
+  const win = window.open(path, path === "/present" ? "mediahub-output" : `mediahub-${path.replace(/\W/g, "")}`, features);
   return { window: win, external };
 }

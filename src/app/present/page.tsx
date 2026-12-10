@@ -4,8 +4,7 @@ import { Maximize } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { SlideRenderer } from "@/components/presenter/slide-renderer";
 import { useI18n } from "@/lib/i18n";
-import { createLiveChannel, readPersistedLiveState } from "@/lib/live/channel";
-import { INITIAL_LIVE, type LiveState } from "@/lib/live/types";
+import { useLiveReceiver } from "@/lib/live/use-live-receiver";
 
 /**
  * Ventana de salida para el proyector. No tiene lógica: dibuja el estado en vivo que
@@ -13,28 +12,16 @@ import { INITIAL_LIVE, type LiveState } from "@/lib/live/types";
  */
 export default function PresentPage() {
   const { t } = useI18n();
-  const [state, setState] = useState<LiveState>(INITIAL_LIVE);
+  const { state } = useLiveReceiver();
   const [fullscreen, setFullscreen] = useState(false);
   const [cursorHidden, setCursorHidden] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- hidrata desde almacenamiento del navegador al montar
-    setState(readPersistedLiveState());
-    const channel = createLiveChannel((msg) => {
-      if (msg.type === "state") setState(msg.state);
-    });
-    channel.post({ type: "hello" });
-    const onStorage = (e: StorageEvent) => {
-      if (e.key === "mediahub-live-state") setState(readPersistedLiveState());
-    };
-    window.addEventListener("storage", onStorage);
     const onFs = () => setFullscreen(Boolean(document.fullscreenElement));
     document.addEventListener("fullscreenchange", onFs);
     document.title = "Mediahub · Salida";
     return () => {
-      channel.close();
-      window.removeEventListener("storage", onStorage);
       document.removeEventListener("fullscreenchange", onFs);
     };
   }, []);
@@ -82,6 +69,7 @@ export default function PresentPage() {
           clearText={state.clearText}
           watermark={state.watermark}
           workspaceName={state.workspaceName}
+          background={state.background}
           animate
           className="h-full"
         />

@@ -1,18 +1,30 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { createLiveChannel, persistLiveState, readPersistedLiveState } from "./channel";
-import { INITIAL_LIVE, type LiveState, type Slide } from "./types";
+import { createLiveBus, persistLiveState, readPersistedLiveState, type LiveBus } from "./channel";
+import { INITIAL_LIVE, type Background, type LiveState, type RemoteCommand, type Slide } from "./types";
+
+type Pointer = { itemId: string | null; index: number };
 
 interface LiveValue {
   state: LiveState;
   /** Identificador del ítem y la diapositiva al aire, para resaltar en la grilla. */
-  pointer: { itemId: string | null; index: number };
-  goLive: (slide: Slide, pointer?: { itemId: string | null; index: number }) => void;
+  pointer: Pointer;
+  goLive: (slide: Slide, pointer?: Pointer, context?: { next?: Slide | null; nav?: LiveState["nav"] }) => void;
   toggleBlackout: () => void;
   toggleLogo: () => void;
   toggleClear: () => void;
   clearAll: () => void;
+  setBackground: (bg: Background | null) => void;
+  setStageMessage: (text: string) => void;
+  startTimer: (seconds: number, label: string) => void;
+  pauseTimer: () => void;
+  resumeTimer: () => void;
+  resetTimer: () => void;
+  startRotation: (deck: { id: string; name: string; intervalSec: number }, slides: Slide[]) => void;
+  stopRotation: () => void;
+  /** El operador registra cómo responder a "siguiente/anterior" del control remoto. */
+  setCommandHandler: (handler: ((cmd: RemoteCommand) => void) | null) => void;
 }
 
 const LiveContext = createContext<LiveValue | null>(null);
@@ -21,60 +33,158 @@ export function LiveProvider({
   children,
   watermark,
   workspaceName,
+  workspaceId,
 }: {
   children: ReactNode;
   watermark: boolean;
   workspaceName: string;
+  workspaceId: string;
 }) {
   const [state, setState] = useState<LiveState>(INITIAL_LIVE);
-  const [pointer, setPointer] = useState<{ itemId: string | null; index: number }>({ itemId: null, index: -1 });
+  const [pointer, setPointer] = useState<Pointer>({ itemId: null, index: -1 });
   const stateRef = useRef(state);
-  const channelRef = useRef<ReturnType<typeof createLiveChannel> | null>(null);
-
-  useEffect(() => {
-    const persisted = readPersistedLiveState();
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- hidrata desde almacenamiento del navegador al montar
-    setState(persisted);
-    stateRef.current = persisted;
-    const channel = createLiveChannel((msg) => {
-      // Una salida nueva pide el estado actual.
-      if (msg.type === "hello") channel.post({ type: "state", state: stateRef.current });
-    });
-    channelRef.current = channel;
-    return () => channel.close();
-  }, []);
+  const busRef = useRef<LiveBus | null>(null);
+  const handlerRef = useRef<((cmd: RemoteCommand) => void) | null>(null);
+  const rotationRef = useRef<{ slides: Slide[]; timer: ReturnType<typeof setInterval> } | null>(null);
+  const commandRef = useRef<(cmd: RemoteCommand) => void>(() => undefined);
 
   const publish = useCallback((updater: (s: LiveState) => LiveState) => {
     const next = { ...updater(stateRef.current), updatedAt: Date.now() };
     stateRef.current = next;
     setState(next);
     persistLiveState(next);
-    channelRef.current?.post({ type: "state", state: next });
+    busRef.current?.post({ type: "state", state: next });
   }, []);
+
+  useEffect(() => {
+    const persisted = readPersistedLiveState();
+    // Una rotación no sobrevive a la recarga: su reloj vive en esta ventana.
+    const restored = { ...persisted, rotation: null };
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- hidrata desde almacenamiento del navegador al montar
+    setState(restored);
+    stateRef.current = restored;
+    const bus = createLiveBus(workspaceId, (msg) => {
+      // Una salida, escenario o remoto nuevo pide el estado actual.
+      if (msg.type === "hello") bus.post({ type: "state", state: stateRef.current });
+      if (msg.type === "command") commandRef.current(msg.command);
+    });
+    busRef.current = bus;
+    bus.post({ type: "state", state: restored });
+    return () => {
+      bus.close();
+      busRef.current = null;
+    };
+  }, [workspaceId]);
 
   // Marca de agua y nombre del espacio siguen al plan/espacio activo.
   useEffect(() => {
     publish((s) => ({ ...s, watermark, workspaceName }));
   }, [watermark, workspaceName, publish]);
 
-  const value = useMemo<LiveValue>(
-    () => ({
+  const stopRotationTimer = useCallback(() => {
+    if (rotationRef.current) clearInterval(rotationRef.current.timer);
+    rotationRef.current = null;
+  }, []);
+
+  useEffect(() => stopRotationTimer, [stopRotationTimer]);
+
+  const value = useMemo<LiveValue>(() => {
+    const goLive: LiveValue["goLive"] = (slide, p, context) => {
+      stopRotationTimer();
+      if (p) setPointer(p);
+      publish((s) => ({
+        ...s,
+        slide,
+        next: context?.next ?? null,
+        nav: context?.nav ?? null,
+        rotation: null,
+        clearText: false,
+        logo: false,
+        blackout: false,
+      }));
+    };
+    const showRotation = (index: number) => {
+      const rot = rotationRef.current;
+      const st = stateRef.current.rotation;
+      if (!rot || !st) return;
+      const i = ((index % rot.slides.length) + rot.slides.length) % rot.slides.length;
+      publish((s) => ({
+        ...s,
+        slide: rot.slides[i],
+        next: rot.slides[(i + 1) % rot.slides.length],
+        nav: { title: st.name, index: i, total: rot.slides.length },
+        rotation: s.rotation ? { ...s.rotation, index: i } : null,
+        clearText: false,
+        logo: false,
+        blackout: false,
+      }));
+    };
+    const timerRemaining = (s: LiveState) =>
+      s.timer ? (s.timer.endsAt !== null ? Math.max(0, Math.round((s.timer.endsAt - Date.now()) / 1000)) : s.timer.remainingSec) : 0;
+
+    return {
       state,
       pointer,
-      goLive: (slide, p) => {
-        if (p) setPointer(p);
-        publish((s) => ({ ...s, slide, clearText: false, logo: false, blackout: false }));
-      },
+      goLive,
       toggleBlackout: () => publish((s) => ({ ...s, blackout: !s.blackout })),
       toggleLogo: () => publish((s) => ({ ...s, logo: !s.logo, blackout: false })),
       toggleClear: () => publish((s) => ({ ...s, clearText: !s.clearText })),
       clearAll: () => {
+        stopRotationTimer();
         setPointer({ itemId: null, index: -1 });
-        publish((s) => ({ ...s, slide: null, blackout: false, logo: false, clearText: false }));
+        publish((s) => ({ ...s, slide: null, next: null, nav: null, rotation: null, background: null, blackout: false, logo: false, clearText: false }));
       },
-    }),
-    [state, pointer, publish],
-  );
+      setBackground: (background) => publish((s) => ({ ...s, background, blackout: false })),
+      setStageMessage: (stageMessage) => publish((s) => ({ ...s, stageMessage })),
+      startTimer: (seconds, label) =>
+        publish((s) => ({ ...s, timer: { label, durationSec: seconds, endsAt: Date.now() + seconds * 1000, remainingSec: seconds } })),
+      pauseTimer: () => publish((s) => (s.timer ? { ...s, timer: { ...s.timer, endsAt: null, remainingSec: timerRemaining(s) } } : s)),
+      resumeTimer: () =>
+        publish((s) => (s.timer && s.timer.endsAt === null ? { ...s, timer: { ...s.timer, endsAt: Date.now() + s.timer.remainingSec * 1000 } } : s)),
+      resetTimer: () => publish((s) => ({ ...s, timer: null })),
+      startRotation: (deck, slides) => {
+        if (slides.length === 0) return;
+        stopRotationTimer();
+        setPointer({ itemId: null, index: -1 });
+        publish((s) => ({ ...s, rotation: { deckId: deck.id, name: deck.name, intervalSec: deck.intervalSec, index: 0, total: slides.length } }));
+        const timer = setInterval(() => showRotation((stateRef.current.rotation?.index ?? 0) + 1), Math.max(2, deck.intervalSec) * 1000);
+        rotationRef.current = { slides, timer };
+        showRotation(0);
+      },
+      stopRotation: () => {
+        stopRotationTimer();
+        publish((s) => ({ ...s, rotation: null }));
+      },
+      setCommandHandler: (handler) => {
+        handlerRef.current = handler;
+      },
+    };
+  }, [state, pointer, publish, stopRotationTimer]);
+
+  // Comandos del control remoto: el operador maneja siguiente/anterior; el resto, aquí.
+  useEffect(() => {
+    commandRef.current = (cmd) => {
+      if (cmd.action === "black") return value.toggleBlackout();
+      if (cmd.action === "logo") return value.toggleLogo();
+      if (cmd.action === "clearText") return value.toggleClear();
+      if (cmd.action === "clearAll") return value.clearAll();
+      const rot = rotationRef.current;
+      if (rot && stateRef.current.rotation && (cmd.action === "next" || cmd.action === "prev")) {
+        const i = stateRef.current.rotation.index + (cmd.action === "next" ? 1 : -1);
+        const n = rot.slides.length;
+        const idx = ((i % n) + n) % n;
+        publish((s) => ({
+          ...s,
+          slide: rot.slides[idx],
+          next: rot.slides[(idx + 1) % n],
+          nav: s.nav ? { ...s.nav, index: idx } : s.nav,
+          rotation: s.rotation ? { ...s.rotation, index: idx } : null,
+        }));
+        return;
+      }
+      handlerRef.current?.(cmd);
+    };
+  }, [value, publish]);
 
   return <LiveContext.Provider value={value}>{children}</LiveContext.Provider>;
 }
@@ -83,4 +193,10 @@ export function useLive(): LiveValue {
   const ctx = useContext(LiveContext);
   if (!ctx) throw new Error("useLive fuera de LiveProvider");
   return ctx;
+}
+
+/** Segundos restantes de un temporizador (se recalcula con el reloj de quien lo muestra). */
+export function timerRemaining(timer: LiveState["timer"], now = Date.now()): number {
+  if (!timer) return 0;
+  return timer.endsAt !== null ? Math.max(0, Math.round((timer.endsAt - now) / 1000)) : timer.remainingSec;
 }

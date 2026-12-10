@@ -2,7 +2,8 @@
 
 import { AnimatePresence, motion } from "framer-motion";
 import type { CSSProperties } from "react";
-import { DEFAULT_THEME, type Slide, type SlideTheme } from "@/lib/live/types";
+import { BackgroundLayer, MediaImage } from "@/components/media/background-layer";
+import { DEFAULT_THEME, type Background, type Slide, type SlideTheme } from "@/lib/live/types";
 import { LogoMark } from "@/components/brand";
 import { cn } from "@/lib/utils";
 
@@ -16,6 +17,10 @@ interface Props {
   workspaceName?: string;
   animate?: boolean;
   className?: string;
+  /** Fondo en vivo (loop o medio). Las diapositivas de anuncio pueden traer el suyo. */
+  background?: Background | null;
+  /** Dibuja un cuadro fijo del fondo (miniaturas). */
+  stillBackground?: boolean;
 }
 
 /**
@@ -33,6 +38,8 @@ export function SlideRenderer({
   workspaceName,
   animate = false,
   className,
+  background,
+  stillBackground = false,
 }: Props) {
   const showText = !blackout && !logo && !clearText && slide;
   const lineCount = Math.max(slide?.lines.length ?? 1, 1);
@@ -54,7 +61,38 @@ export function SlideRenderer({
     textShadow: theme.textShadow ? "0 0.25cqh 1.2cqh rgba(0,0,0,.65)" : undefined,
   };
 
-  const content = showText ? (
+  const isAnnouncement = slide?.kind === "announcement";
+  const layout = slide?.layout ?? "text";
+
+  const content = showText && isAnnouncement ? (
+    <div className={cn("flex h-full w-full", layout === "split" ? "flex-row" : "flex-col")}>
+      {slide.mediaId && layout !== "text" ? (
+        <div className={cn("relative overflow-hidden", layout === "split" ? "h-full w-1/2" : "absolute inset-0")}>
+          <MediaImage id={slide.mediaId} className="h-full w-full object-cover" />
+        </div>
+      ) : null}
+      {layout !== "image" || !slide.mediaId ? (
+        <div
+          className={cn(
+            "relative flex flex-1 flex-col justify-center gap-[3cqh] px-[7cqw]",
+            layout === "split" ? "items-start text-left" : "items-center text-center",
+          )}
+          style={{ color: theme.textColor, textShadow: theme.textShadow ? "0 0.25cqh 1.2cqh rgba(0,0,0,.55)" : undefined }}
+        >
+          {slide.lines[0] ? (
+            <p className="font-display text-balance leading-[0.95]" style={{ fontSize: `${(layout === "split" ? 9 : 12) * theme.fontScale}cqh` }}>
+              {slide.lines[0]}
+            </p>
+          ) : null}
+          {slide.subtitle ? (
+            <p className="max-w-[60ch] whitespace-pre-line text-pretty opacity-85" style={{ fontSize: `${4.2 * theme.fontScale}cqh`, lineHeight: 1.3 }}>
+              {slide.subtitle}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
+  ) : showText ? (
     <div className="flex h-full w-full flex-col items-center justify-center px-[7cqw] py-[8cqh]">
       <div style={textStyle} className={cn("w-full font-semibold leading-[1.22] tracking-tight", isScripture && "font-medium leading-[1.35]")}>
         {slide.lines.map((line, i) => (
@@ -95,6 +133,13 @@ export function SlideRenderer({
       style={{ background: blackout ? "#000" : theme.background }}
       aria-live="polite"
     >
+      {!blackout && !logo ? (
+        <BackgroundLayer
+          key={(slide?.background ?? background)?.id ?? "none"}
+          background={slide?.background ?? background}
+          still={stillBackground}
+        />
+      ) : null}
       {animate ? (
         <AnimatePresence mode="sync" initial={false}>
           <motion.div

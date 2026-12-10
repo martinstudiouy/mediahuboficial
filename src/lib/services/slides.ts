@@ -18,6 +18,7 @@ export function songToSlides(song: Song, arrangementId: string | null, opts: Sli
     kind: "lyrics" as const,
     lines: s.lines,
     label: s.sectionLabel,
+    group: s.sectionType,
     footer: i === 0 ? credits || undefined : undefined,
   }));
 }
@@ -34,6 +35,7 @@ export async function scriptureToSlides(reference: string, versionId: string, op
     lines: [s.text],
     footer: s.reference,
     label: s.reference.split(" · ")[0],
+    group: "scripture" as const,
   }));
 }
 
@@ -46,8 +48,10 @@ export async function itemToSlides(item: ServiceItem, songs: Map<string, Song>, 
     case "scripture":
       return scriptureToSlides(item.reference, item.version_id, opts, item.id);
     case "title":
-      return [{ id: `${item.id}:0`, kind: "title", lines: [item.title], subtitle: item.subtitle || undefined, label: item.title }];
+      return [{ id: `${item.id}:0`, kind: "title", lines: [item.title], subtitle: item.subtitle || undefined, label: item.title, group: "title" }];
     case "note":
-      return [{ id: `${item.id}:0`, kind: "text", lines: item.text.split("\n").filter(Boolean), label: item.text.slice(0, 24) }];
+      return [{ id: `${item.id}:0`, kind: "text", lines: item.text.split("\n").filter(Boolean), label: item.text.slice(0, 24), group: "other" }];
+    case "header":
+      return [];
   }
 }

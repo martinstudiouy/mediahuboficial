@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpen, CalendarDays, ChevronDown, LogOut, Monitor, Music, Presentation, Search, Settings } from "lucide-react";
+import { BookOpen, CalendarDays, ChevronDown, Film, LogOut, Megaphone, Monitor, Music, Presentation, Search, Settings, Smartphone, SquareUser } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
@@ -21,6 +21,8 @@ const NAV: Array<{ href: string; key: MessageKey; icon: ReactNode }> = [
   { href: "/app", key: "nav.present", icon: <Presentation /> },
   { href: "/app/letras", key: "nav.songs", icon: <Music /> },
   { href: "/app/biblia", key: "nav.bible", icon: <BookOpen /> },
+  { href: "/app/medios", key: "nav.media", icon: <Film /> },
+  { href: "/app/anuncios", key: "nav.announcements", icon: <Megaphone /> },
   { href: "/app/servicios", key: "nav.services", icon: <CalendarDays /> },
   { href: "/app/ajustes", key: "nav.settings", icon: <Settings /> },
 ];
@@ -47,14 +49,14 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="flex h-dvh flex-col">
-      <header className="flex h-12 shrink-0 items-center gap-2 border-b border-border bg-surface px-3">
-        <Link href="/app" className="mr-3 flex items-center gap-2" aria-label="Mediahub">
+      <header className="flex h-14 shrink-0 items-center gap-2 border-b border-border bg-surface px-3">
+        <Link href="/app" className="mr-2 flex items-center gap-2" aria-label="Mediahub">
           <LogoMark />
-          <span className="font-display hidden text-[19px] leading-none tracking-wide md:inline">Mediahub</span>
+          <span className="font-display hidden text-[19px] leading-none tracking-wide xl:inline">Mediahub</span>
         </Link>
 
         <nav className="flex h-full items-stretch overflow-x-auto" aria-label="Principal">
-          {NAV.map((item, index) => {
+          {NAV.map((item) => {
             const active = item.href === "/app" ? pathname === "/app" : pathname.startsWith(item.href);
             return (
               <Link
@@ -62,14 +64,13 @@ export function AppShell({ children }: { children: ReactNode }) {
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "relative flex items-center gap-2 border-l border-border px-3.5 text-[13px] font-medium transition-colors last:border-r [&_svg]:size-4",
-                  active ? "bg-surface-2 text-fg" : "text-muted hover:bg-surface-2/50 hover:text-fg",
+                  "relative flex min-w-[60px] flex-col items-center justify-center gap-1 px-2.5 text-[10.5px] font-medium transition-colors [&_svg]:size-[18px]",
+                  active ? "text-accent" : "text-muted hover:text-fg",
                 )}
               >
-                {active ? <span className="absolute inset-x-0 top-0 h-[2px] bg-accent" aria-hidden /> : null}
-                <span className="font-mono text-[10px] text-muted/70">{String(index + 1).padStart(2, "0")}</span>
-                <span className="lg:hidden">{item.icon}</span>
-                <span className="hidden lg:inline">{t(item.key)}</span>
+                {active ? <span className="absolute inset-x-2 bottom-0 h-[2px] bg-accent" aria-hidden /> : null}
+                {item.icon}
+                <span>{t(item.key)}</span>
               </Link>
             );
           })}
@@ -85,7 +86,25 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Search />
             <Kbd className="hidden sm:inline-flex">⌘K</Kbd>
           </Button>
-          <Button variant="primary" size="sm" onClick={() => void openOutputWindow()} title={t("present.outputHint")}>
+          <div className="hidden h-10 items-stretch border border-border md:flex">
+            <button
+              onClick={() => void openOutputWindow("/stage")}
+              className="flex flex-col items-center justify-center gap-0.5 px-2.5 text-[10px] text-muted hover:bg-surface-2 hover:text-fg [&_svg]:size-4"
+              title={t("nav.stage")}
+            >
+              <SquareUser />
+              {t("nav.stage")}
+            </button>
+            <button
+              onClick={() => window.open(`/remote?ws=${current?.id ?? ""}`, "mediahub-remote", "popup,width=420,height=800")}
+              className="flex flex-col items-center justify-center gap-0.5 border-l border-border px-2.5 text-[10px] text-muted hover:bg-surface-2 hover:text-fg [&_svg]:size-4"
+              title={t("remote.title")}
+            >
+              <Smartphone />
+              {t("nav.remote")}
+            </button>
+          </div>
+          <Button variant="primary" size="sm" className="h-10" onClick={() => void openOutputWindow()} title={t("present.outputHint")}>
             <Monitor />
             <span className="hidden sm:inline">{t("present.openOutput")}</span>
           </Button>

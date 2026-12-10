@@ -1,14 +1,22 @@
 /**
- * Bus en vivo entre el operador y las ventanas de salida (mismo navegador).
- * BroadcastChannel para los mensajes y localStorage como respaldo si la salida se recarga.
- * El control remoto desde el celular (Fase 2) reutiliza el mismo mensaje sobre Supabase Realtime.
+ * Bus en vivo entre el operador y las demás pantallas.
+ * - Mismo navegador (salida, escenario, remoto en otra pestaña): BroadcastChannel,
+ *   con localStorage como respaldo si una ventana se recarga.
+ * - Otro dispositivo (control remoto desde el celular, escenario en otra PC): el mismo
+ *   mensaje viaja por Supabase Realtime en el canal del espacio, si la nube está configurada.
  */
+import { getSupabase } from "@/lib/supabase/client";
 import { INITIAL_LIVE, type LiveMessage, type LiveState } from "./types";
 
 const CHANNEL = "mediahub-live";
 const STORAGE_KEY = "mediahub-live-state";
 
-export function createLiveChannel(onMessage: (msg: LiveMessage) => void): { post: (msg: LiveMessage) => void; close: () => void } {
+export interface LiveBus {
+  post: (msg: LiveMessage) => void;
+  close: () => void;
+}
+
+export function createLiveChannel(onMessage: (msg: LiveMessage) => void): LiveBus {
   if (typeof BroadcastChannel === "undefined") {
     return { post: () => undefined, close: () => undefined };
   }
@@ -17,6 +25,35 @@ export function createLiveChannel(onMessage: (msg: LiveMessage) => void): { post
   return {
     post: (msg) => channel.postMessage(msg),
     close: () => channel.close(),
+  };
+}
+
+/** Canal entre dispositivos. Devuelve null en modo local (sin Supabase). */
+export function createRemoteChannel(workspaceId: string, onMessage: (msg: LiveMessage) => void): LiveBus | null {
+  const supabase = getSupabase();
+  if (!supabase || !workspaceId) return null;
+  const channel = supabase.channel(`live:${workspaceId}`, { config: { broadcast: { self: false } } });
+  channel.on("broadcast", { event: "live" }, ({ payload }) => onMessage(payload as LiveMessage));
+  channel.subscribe();
+  return {
+    post: (msg) => void channel.send({ type: "broadcast", event: "live", payload: msg }),
+    close: () => void supabase.removeChannel(channel),
+  };
+}
+
+/** Une ambos buses: lo que se publica sale por los dos. */
+export function createLiveBus(workspaceId: string | null, onMessage: (msg: LiveMessage) => void): LiveBus {
+  const local = createLiveChannel(onMessage);
+  const remote = workspaceId ? createRemoteChannel(workspaceId, onMessage) : null;
+  return {
+    post: (msg) => {
+      local.post(msg);
+      remote?.post(msg);
+    },
+    close: () => {
+      local.close();
+      remote?.close();
+    },
   };
 }
 
@@ -37,3 +74,5 @@ export function readPersistedLiveState(): LiveState {
   }
   return INITIAL_LIVE;
 }
+
+export const LIVE_STORAGE_KEY = STORAGE_KEY;

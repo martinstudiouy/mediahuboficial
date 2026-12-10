@@ -69,7 +69,7 @@ function WorkspaceGate({ children }: { children: ReactNode }) {
   if (!ready) return <FullScreenLoader />;
   if (!current) return <CreateWorkspace />;
   return (
-    <LiveProvider watermark={PLANS[plan].watermark} workspaceName={current.name}>
+    <LiveProvider watermark={PLANS[plan].watermark} workspaceName={current.name} workspaceId={current.id}>
       {children}
     </LiveProvider>
   );

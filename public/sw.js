@@ -4,11 +4,11 @@
  * - Biblias (/bibles/*.json): caché primero con actualización en segundo plano.
  * - Supabase y /api: nunca se cachean aquí (los datos viven en IndexedDB).
  */
-const VERSION = "mediahub-v1";
+const VERSION = "mediahub-v2";
 const PAGES = `${VERSION}-pages`;
 const STATIC = `${VERSION}-static`;
 const DATA = `${VERSION}-data`;
-const SHELL = ["/", "/app", "/app/letras", "/app/biblia", "/app/servicios", "/app/ajustes", "/present", "/login", "/offline", "/manifest.webmanifest"];
+const SHELL = ["/", "/app", "/app/letras", "/app/biblia", "/app/servicios", "/app/ajustes", "/app/medios", "/app/anuncios", "/present", "/stage", "/remote", "/login", "/offline", "/manifest.webmanifest"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

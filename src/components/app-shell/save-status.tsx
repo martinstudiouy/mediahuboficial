@@ -24,7 +24,7 @@ export function SaveStatus({ className }: { className?: string }) {
       role="status"
       aria-live="polite"
       title={snap.error ?? undefined}
-      className={cn("flex items-center gap-1.5 rounded-full border border-border bg-surface-2/60 px-2.5 py-1 text-xs [&_svg]:size-3.5", config.tone, className)}
+      className={cn("flex items-center gap-1.5 border border-border bg-bg px-2 py-1 font-mono text-[11px] uppercase tracking-wider [&_svg]:size-3.5", config.tone, className)}
     >
       {config.icon}
       <span className="hidden sm:inline">{config.text}</span>

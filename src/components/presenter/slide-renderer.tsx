@@ -3,6 +3,7 @@
 import { AnimatePresence, motion } from "framer-motion";
 import type { CSSProperties } from "react";
 import { DEFAULT_THEME, type Slide, type SlideTheme } from "@/lib/live/types";
+import { LogoMark } from "@/components/brand";
 import { cn } from "@/lib/utils";
 
 interface Props {
@@ -68,19 +69,18 @@ export function SlideRenderer({
         ) : null}
       </div>
       {slide.footer ? (
-        <p className="absolute bottom-[4cqh] left-0 right-0 text-center font-medium opacity-80" style={{ color: theme.textColor, fontSize: "3.2cqh" }}>
+        <p className="absolute bottom-[4cqh] left-0 right-0 text-center font-mono uppercase tracking-[0.18em] opacity-75" style={{ color: theme.textColor, fontSize: "2.6cqh" }}>
           {slide.footer}
         </p>
       ) : null}
     </div>
   ) : logo && !blackout ? (
     <div className="flex h-full w-full flex-col items-center justify-center gap-[3cqh]">
-      <svg viewBox="0 0 512 512" className="h-[22cqh] w-[22cqh]" aria-hidden>
-        <path d="M256 96 400 256 256 416 112 256Z" fill="none" stroke="#f5b84a" strokeWidth="28" strokeLinejoin="round" />
-        <circle cx="256" cy="256" r="40" fill="#f5b84a" />
-      </svg>
+      <span className="text-white">
+        <LogoMark className="h-[20cqh] w-[20cqh]" signal="#c6f432" />
+      </span>
       {workspaceName ? (
-        <p className="font-semibold tracking-tight text-white" style={{ fontSize: "6cqh" }}>
+        <p className="font-display tracking-wide text-white" style={{ fontSize: "7cqh" }}>
           {workspaceName}
         </p>
       ) : null}
@@ -112,7 +112,7 @@ export function SlideRenderer({
         <div className="absolute inset-0">{content}</div>
       )}
       {watermark && !blackout ? (
-        <span className="absolute bottom-[2cqh] right-[2cqw] font-medium text-white/35" style={{ fontSize: "2.2cqh" }}>
+        <span className="absolute bottom-[2cqh] right-[2cqw] font-mono uppercase tracking-widest text-white/35" style={{ fontSize: "2cqh" }}>
           Mediahub
         </span>
       ) : null}

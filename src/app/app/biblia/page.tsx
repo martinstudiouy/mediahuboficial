@@ -111,7 +111,7 @@ export default function BiblePage() {
       {result.mode === "reference" ? (
         <>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h1 className="text-2xl font-semibold tracking-tight">{formatReference(result.ref, locale)}</h1>
+            <h1 className="font-display text-4xl">{formatReference(result.ref, locale)}</h1>
             <div className="flex gap-2">
               <Button
                 variant="primary"

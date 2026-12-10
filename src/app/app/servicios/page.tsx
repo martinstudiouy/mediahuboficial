@@ -62,7 +62,7 @@ function ServiceEditor({ service, editable }: { service: Service; editable: bool
           }}
           placeholder={t("services.fieldTitle")}
           aria-label={t("services.fieldTitle")}
-          className="min-w-0 flex-1 bg-transparent text-2xl font-semibold tracking-tight outline-none placeholder:text-muted/50"
+          className="font-display min-w-0 flex-1 bg-transparent text-3xl outline-none placeholder:text-muted/50"
         />
         <Button
           variant="primary"

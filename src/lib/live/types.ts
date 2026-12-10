@@ -7,7 +7,7 @@ export interface SlideTheme {
 }
 
 export const DEFAULT_THEME: SlideTheme = {
-  background: "radial-gradient(120% 120% at 50% 0%, #1d1a16 0%, #050505 70%)",
+  background: "#000000",
   textColor: "#ffffff",
   fontScale: 1,
   textShadow: true,

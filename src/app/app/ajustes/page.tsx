@@ -34,7 +34,7 @@ const ROLES: Role[] = ["admin", "editor", "operator", "viewer"];
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <Panel className="p-5">
-      <h2 className="mb-4 text-sm font-semibold">{title}</h2>
+      <h2 className="label-tech mb-4">{title}</h2>
       {children}
     </Panel>
   );
@@ -101,9 +101,9 @@ function Team() {
           <li key={m.user_id} className="flex items-center gap-3 px-3 py-2">
             {m.avatar_url ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={m.avatar_url} alt="" className="size-8 rounded-full" referrerPolicy="no-referrer" />
+              <img src={m.avatar_url} alt="" className="size-8 grayscale" referrerPolicy="no-referrer" />
             ) : (
-              <span className="flex size-8 items-center justify-center rounded-full bg-surface-2 text-xs">{m.name.slice(0, 1)}</span>
+              <span className="flex size-8 items-center justify-center border border-border bg-surface-2 font-mono text-xs">{m.name.slice(0, 1)}</span>
             )}
             <span className="flex-1 truncate text-sm">{m.name}</span>
             {isAdmin && m.user_id !== user?.id ? (
@@ -238,7 +238,7 @@ export default function SettingsPage() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-4 overflow-y-auto p-4" style={{ maxHeight: "100%" }}>
-      <h1 className="text-xl font-semibold tracking-tight">{t("settings.title")}</h1>
+      <h1 className="font-display text-3xl">{t("settings.title")}</h1>
 
       <Section title={t("settings.workspace")}>
         <div className="grid gap-4 sm:grid-cols-2">

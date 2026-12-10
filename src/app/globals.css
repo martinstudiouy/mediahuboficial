@@ -3,32 +3,36 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --bg: #faf8f5;
-  --surface: #ffffff;
-  --surface-2: #f3efe9;
-  --border: #e4ddd2;
-  --fg: #1a1612;
-  --muted: #6b6155;
-  --accent: #b7791f;
+  /* Sala de control · claro (opcional): papel técnico con verde de señal profundo */
+  --bg: #eef0ec;
+  --surface: #f8f9f6;
+  --surface-2: #e4e7e1;
+  --border: #c9cec6;
+  --fg: #0d0f0d;
+  --muted: #5a6259;
+  --accent: #3f6b00;
   --accent-fg: #ffffff;
-  --live: #dc2626;
-  --ok: #059669;
-  --warn: #b45309;
+  --live: #d92d20;
+  --ok: #3f6b00;
+  --warn: #a15c00;
+  --grid: rgb(13 15 13 / 0.05);
   color-scheme: light;
 }
 
 .dark {
-  --bg: #0b0a09;
-  --surface: #141210;
-  --surface-2: #1c1915;
-  --border: #2a2620;
-  --fg: #f3efe8;
-  --muted: #a39a8c;
-  --accent: #f5b84a;
-  --accent-fg: #1a1205;
-  --live: #ef4444;
-  --ok: #34d399;
-  --warn: #fbbf24;
+  /* Sala de control · oscuro (predeterminado): grafito, verde lima de señal, rojo de aire */
+  --bg: #0a0b0a;
+  --surface: #101211;
+  --surface-2: #171a18;
+  --border: #252a26;
+  --fg: #e9ede6;
+  --muted: #8a9389;
+  --accent: #c6f432;
+  --accent-fg: #0a0b0a;
+  --live: #ff3b30;
+  --ok: #c6f432;
+  --warn: #ffb020;
+  --grid: rgb(233 237 230 / 0.035);
   color-scheme: dark;
 }
 
@@ -44,9 +48,15 @@
   --color-live: var(--live);
   --color-ok: var(--ok);
   --color-warn: var(--warn);
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
-  --radius-panel: 10px;
+  --font-sans: "Archivo Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
+  /* Esquinas de equipo de broadcast: casi rectas */
+  --radius-sm: 1px;
+  --radius-md: 2px;
+  --radius-lg: 3px;
+  --radius-xl: 4px;
+  --radius-2xl: 4px;
+  --radius-panel: 3px;
 }
 
 html,
@@ -57,7 +67,43 @@ body {
 
 body {
   font-family: var(--font-sans);
+  font-feature-settings: "ss01", "tnum";
   -webkit-font-smoothing: antialiased;
+}
+
+/* Titulares condensados, como rótulos de consola */
+.font-display {
+  font-family: var(--font-sans);
+  font-stretch: 68%;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+}
+
+/* Etiqueta técnica: monoespaciada, mayúsculas, espaciada */
+.label-tech {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* Grilla de 1 px de fondo, como una mesa de control */
+.bg-grid {
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+@keyframes tally {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+.tally-blink {
+  animation: tally 1.2s steps(2, jump-none) infinite;
 }
 
 :focus-visible {

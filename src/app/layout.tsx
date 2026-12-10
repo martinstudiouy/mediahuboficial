@@ -1,5 +1,5 @@
-import { GeistMono } from "geist/font/mono";
-import { GeistSans } from "geist/font/sans";
+import "@fontsource-variable/archivo/standard.css";
+import "@fontsource-variable/jetbrains-mono";
 import type { Metadata, Viewport } from "next";
 import { Providers } from "@/components/providers";
 import { THEME_SCRIPT } from "@/lib/theme";
@@ -14,13 +14,13 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0b0a09",
+  themeColor: "#0a0b0a",
   colorScheme: "dark light",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="es" className={`${GeistSans.variable} ${GeistMono.variable} h-full`} suppressHydrationWarning>
+    <html lang="es" className="h-full" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>

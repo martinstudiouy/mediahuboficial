@@ -2,7 +2,7 @@ import type { InputHTMLAttributes, LabelHTMLAttributes, SelectHTMLAttributes, Te
 import { cn } from "@/lib/utils";
 
 const field =
-  "w-full rounded-lg border border-border bg-surface-2 px-3 text-sm text-fg placeholder:text-muted/70 transition-colors focus:border-accent focus:outline-none disabled:opacity-60";
+  "w-full rounded-lg border border-border bg-bg px-3 text-sm text-fg placeholder:text-muted/70 transition-colors focus:border-accent focus:outline-none disabled:opacity-60";
 
 export function Input({ className, ...props }: InputHTMLAttributes<HTMLInputElement>) {
   return <input className={cn(field, "h-10", className)} {...props} />;
@@ -17,5 +17,5 @@ export function Select({ className, ...props }: SelectHTMLAttributes<HTMLSelectE
 }
 
 export function Label({ className, ...props }: LabelHTMLAttributes<HTMLLabelElement>) {
-  return <label className={cn("mb-1.5 block text-xs font-medium uppercase tracking-wide text-muted", className)} {...props} />;
+  return <label className={cn("label-tech mb-1.5 block", className)} {...props} />;
 }

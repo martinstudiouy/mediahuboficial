@@ -138,7 +138,7 @@ export default function OperatorPage() {
   };
 
   return (
-    <div className="grid h-full min-h-0 grid-cols-1 gap-2 overflow-y-auto p-2 lg:grid-cols-[280px_minmax(0,1fr)_minmax(320px,400px)] lg:overflow-hidden">
+    <div className="bg-grid grid h-full min-h-0 grid-cols-1 gap-2 overflow-y-auto p-2 lg:grid-cols-[280px_minmax(0,1fr)_minmax(320px,400px)] lg:overflow-hidden">
       {/* Biblioteca */}
       <Panel className="flex min-h-[320px] flex-col overflow-hidden lg:min-h-0">
         <PanelHeader title={t("present.library")} />
@@ -159,7 +159,7 @@ export default function OperatorPage() {
             <Select
               value={service?.id ?? ""}
               onChange={(e) => (e.target.value === "__new" ? void createService() : setCurrent(e.target.value))}
-              className="h-8 max-w-72 border-transparent bg-transparent font-medium"
+              className="font-display h-8 max-w-80 border-transparent bg-transparent text-base"
               aria-label={t("nav.services")}
             >
               {!service ? <option value="">{t("services.noService")}</option> : null}
@@ -172,7 +172,7 @@ export default function OperatorPage() {
               {canOperate ? <option value="__new">+ {t("services.new")}</option> : null}
             </Select>
             {service ? (
-              <span className="ml-auto font-mono text-xs text-muted tabular-nums">
+              <span className="label-tech ml-auto tabular-nums">
                 {t("services.total")}: {formatDuration(totalDuration(service))}
               </span>
             ) : null}
@@ -236,7 +236,14 @@ export default function OperatorPage() {
       {/* Vista previa y salida */}
       <div className="flex min-h-0 flex-col gap-2">
         <Panel className="overflow-hidden">
-          <PanelHeader title={t("present.preview")} />
+          <PanelHeader
+            title={
+              <span className="flex items-center gap-2">
+                <span className="size-2 bg-accent" aria-hidden />
+                PVW · {t("present.preview")}
+              </span>
+            }
+          />
           <div className="p-3">
             <div className="overflow-hidden rounded-lg border border-border">
               <SlideRenderer slide={previewSlide} theme={live.state.theme} />
@@ -247,13 +254,13 @@ export default function OperatorPage() {
           <PanelHeader
             title={
               <span className="flex items-center gap-2">
-                <span className={cn("size-2 rounded-full", live.state.slide && !live.state.blackout ? "animate-pulse bg-live" : "bg-muted/40")} />
-                {t("present.live")}
+                <span className={cn("size-2", live.state.slide && !live.state.blackout ? "tally-blink bg-live" : "bg-muted/40")} aria-hidden />
+                PGM · {t("present.live")}
               </span>
             }
           />
           <div className="space-y-3 p-3">
-            <div className="overflow-hidden rounded-lg border-2 border-live/60">
+            <div className="overflow-hidden border-2 border-live">
               <SlideRenderer
                 slide={live.state.slide}
                 theme={live.state.theme}

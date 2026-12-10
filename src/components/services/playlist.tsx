@@ -73,7 +73,7 @@ function Row({
       <button className="flex min-w-0 flex-1 items-center gap-2 text-left [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-muted" onClick={onSelect} onDoubleClick={onSelect}>
         {ICONS[item.kind]}
         <span className="truncate">{label}</span>
-        {live ? <span className="ml-1 size-1.5 shrink-0 rounded-full bg-live" aria-label="En vivo" /> : null}
+        {live ? <span className="ml-1 shrink-0 bg-live px-1 font-mono text-[9px] font-bold tracking-widest text-white" aria-label="En vivo">AIRE</span> : null}
       </button>
       {startTime ? <span className="hidden font-mono text-xs text-muted tabular-nums sm:inline">{startTime}</span> : null}
       {editable ? (

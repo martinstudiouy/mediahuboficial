@@ -136,7 +136,7 @@ export function SongEditor({
             placeholder={t("songs.fieldTitle")}
             aria-label={t("songs.fieldTitle")}
             readOnly={readOnly}
-            className="min-w-0 flex-1 bg-transparent text-2xl font-semibold tracking-tight outline-none placeholder:text-muted/50"
+            className="font-display min-w-0 flex-1 bg-transparent text-3xl outline-none placeholder:text-muted/50"
           />
           {!readOnly ? (
             <Button variant="ghost" size="icon" onClick={onDelete} aria-label={t("common.delete")} title={t("common.delete")}>

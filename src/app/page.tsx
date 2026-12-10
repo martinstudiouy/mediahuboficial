@@ -1,65 +1,83 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { BookOpen, CloudOff, Monitor, Music } from "lucide-react";
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
+import { LogoMark } from "@/components/brand";
+import { Clock } from "@/components/app-shell/clock";
 import { SlideRenderer } from "@/components/presenter/slide-renderer";
+import { Button } from "@/components/ui/button";
 import { useI18n, type MessageKey } from "@/lib/i18n";
 
-const FEATURES: Array<{ icon: React.ReactNode; key: MessageKey }> = [
-  { icon: <Music />, key: "landing.f1" },
-  { icon: <BookOpen />, key: "landing.f2" },
-  { icon: <Monitor />, key: "landing.f3" },
-  { icon: <CloudOff />, key: "landing.f4" },
+const FEATURES: Array<{ code: string; key: MessageKey }> = [
+  { code: "LTR", key: "landing.f1" },
+  { code: "BBL", key: "landing.f2" },
+  { code: "PGM", key: "landing.f3" },
+  { code: "OFF", key: "landing.f4" },
 ];
 
 export default function Home() {
   const { t } = useI18n();
   return (
-    <div className="relative min-h-dvh overflow-hidden">
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(70%_50%_at_50%_-10%,color-mix(in_oklab,var(--accent)_22%,transparent),transparent)]" />
-      <header className="relative mx-auto flex max-w-6xl items-center justify-between px-6 py-6">
-        <div className="flex items-center gap-2 font-semibold tracking-tight">
-          <svg viewBox="0 0 512 512" className="size-7" aria-hidden>
-            <path d="M256 96 400 256 256 416 112 256Z" fill="none" stroke="var(--accent)" strokeWidth="36" strokeLinejoin="round" />
-            <circle cx="256" cy="256" r="44" fill="var(--accent)" />
-          </svg>
-          Mediahub
+    <div className="bg-grid relative min-h-dvh overflow-hidden">
+      <header className="relative mx-auto flex max-w-7xl items-center justify-between border-b border-border px-6 py-4">
+        <div className="flex items-center gap-2">
+          <LogoMark />
+          <span className="font-display text-xl leading-none tracking-wide">Mediahub</span>
         </div>
-        <Button asChild variant="ghost" size="sm">
-          <Link href="/login">{t("auth.signInGoogle")}</Link>
-        </Button>
+        <div className="flex items-center gap-3">
+          <Clock />
+          <Button asChild variant="secondary" size="sm">
+            <Link href="/login">{t("auth.signInGoogle")}</Link>
+          </Button>
+        </div>
       </header>
 
-      <main className="relative mx-auto grid max-w-6xl items-center gap-12 px-6 pb-20 pt-10 lg:grid-cols-[1.1fr_1fr]">
-        <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, ease: "easeOut" }} className="space-y-8">
-          <h1 className="text-balance text-4xl font-semibold leading-[1.05] tracking-tight sm:text-6xl">
-            Mediahub
-            <span className="block text-muted">{t("app.tagline")}</span>
+      <main className="relative mx-auto grid max-w-7xl gap-10 px-6 pb-20 pt-14 lg:grid-cols-[1.05fr_1fr] lg:items-end">
+        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, ease: "easeOut" }} className="space-y-8">
+          <p className="label-tech flex items-center gap-2">
+            <span className="tally-blink size-2 bg-live" /> En el aire · domingo 10:00
+          </p>
+          <h1 className="font-display text-balance text-6xl leading-[0.88] sm:text-8xl">
+            La cabina
+            <br />
+            de tu iglesia<span className="text-accent">.</span>
           </h1>
-          <Button asChild variant="primary" size="lg">
-            <Link href="/app">{t("landing.cta")}</Link>
-          </Button>
-          <ul className="grid gap-4 sm:grid-cols-2">
-            {FEATURES.map((f) => (
-              <li key={f.key} className="flex gap-3 text-sm text-muted [&_svg]:size-5 [&_svg]:shrink-0 [&_svg]:text-accent">
-                {f.icon}
-                <span>{t(f.key)}</span>
-              </li>
-            ))}
-          </ul>
+          <p className="max-w-md text-lg text-muted">{t("app.tagline")}</p>
+          <div className="flex gap-3">
+            <Button asChild variant="primary" size="lg">
+              <Link href="/app">{t("landing.cta")} →</Link>
+            </Button>
+          </div>
         </motion.div>
+
         <motion.div
-          initial={{ opacity: 0, scale: 0.98 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.5, delay: 0.1, ease: "easeOut" }}
-          className="overflow-hidden rounded-[var(--radius-panel)] border border-border shadow-2xl"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.4, delay: 0.1 }}
+          className="border border-border bg-surface"
         >
-          <SlideRenderer
-            slide={{ id: "demo", kind: "lyrics", lines: ["Cuán grande es Él", "cuán grande es Él"], footer: "Mediahub" }}
-          />
+          <div className="flex items-center justify-between border-b border-border px-3 py-2">
+            <span className="label-tech flex items-center gap-2">
+              <span className="size-2 bg-live" /> PGM · Programa
+            </span>
+            <span className="font-mono text-[11px] text-muted tabular-nums">1920×1080 · 60</span>
+          </div>
+          <SlideRenderer slide={{ id: "demo", kind: "lyrics", lines: ["Cuán grande es Él", "cuán grande es Él"], footer: "Verso 1 · CCLI 14181" }} />
+          <div className="grid grid-cols-3 border-t border-border font-mono text-[11px] uppercase tracking-widest text-muted">
+            <span className="border-r border-border px-3 py-2">B · Negro</span>
+            <span className="border-r border-border px-3 py-2">L · Logo</span>
+            <span className="px-3 py-2">C · Limpiar</span>
+          </div>
         </motion.div>
+
+        <ul className="grid gap-px border border-border bg-border sm:grid-cols-2 lg:col-span-2 lg:grid-cols-4">
+          {FEATURES.map((f) => (
+            <li key={f.key} className="space-y-2 bg-surface p-5">
+              <span className="font-mono text-[11px] tracking-widest text-accent">{f.code}</span>
+              <p className="text-sm text-muted">{t(f.key)}</p>
+            </li>
+          ))}
+        </ul>
       </main>
     </div>
   );

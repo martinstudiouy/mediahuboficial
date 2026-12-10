@@ -1,5 +1,30 @@
 # Mediahub · Sistema de diseño
 
+> **Dirección vigente: "Sala de control"** (elegida a partir de conceptos generados en Higgsfield, 10/12/2026). Reemplaza a la dirección ámbar original, cuyo detalle queda más abajo como referencia histórica.
+
+## Sala de control
+
+Operar un culto es operar una transmisión: la interfaz toma el lenguaje de un switcher de video y una mesa de sonido, no el de una app genérica.
+
+| Token | Oscuro (predeterminado) | Claro | Uso |
+|---|---|---|---|
+| `--bg` | `#0a0b0a` | `#eef0ec` | Fondo con grilla técnica de 24 px |
+| `--surface` / `--surface-2` | `#101211` / `#171a18` | `#f8f9f6` / `#e4e7e1` | Paneles y encabezados de panel |
+| `--border` | `#252a26` | `#c9cec6` | Líneas de 1 px |
+| `--fg` / `--muted` | `#e9ede6` / `#8a9389` | `#0d0f0d` / `#5a6259` | Texto |
+| `--accent` | `#c6f432` (verde lima de señal) | `#3f6b00` | Acción principal, PVW, pestaña activa |
+| `--live` | `#ff3b30` | `#d92d20` | Solo PGM / AIRE (luz de tally) |
+
+- **Tipografía:** Archivo variable (ancho 68 % en mayúsculas para titulares `.font-display`) y JetBrains Mono para tiempos, códigos y rótulos `.label-tech`. Sin Inter ni Geist.
+- **Forma:** esquinas casi rectas (1 a 3 px), sin glassmorphism ni degradados; botones con borde inferior de 2 px como teclas físicas.
+- **Señales:** cuadrado lima = vista previa (PVW); cuadrado rojo parpadeante = programa al aire (PGM). Ítems al aire llevan la etiqueta `AIRE`.
+- **Marca:** un monitor (marco) con la señal en el aire (bloque lima).
+- **Detalles de cabina:** reloj de pared en código de tiempo, pestañas numeradas 01–05, avisos con borde lateral.
+
+---
+
+## Dirección anterior (referencia)
+
 Dirección: **cabina de control nocturna**. Superficies casi negras con un tinte cálido, acento ámbar que marca sólo lo que está "en vivo" o es la acción principal, y tipografía Geist con números tabulares para tiempos. Sobria para no competir con lo proyectado, y legible a dos metros con poca luz.
 
 ## Paleta (tokens en `src/app/globals.css`)

@@ -12,7 +12,9 @@ import { openOutputWindow } from "@/lib/live/output-window";
 import { trialDaysLeft } from "@/lib/plans";
 import { useWorkspace } from "@/lib/workspace/workspace-provider";
 import { cn } from "@/lib/utils";
+import { LogoMark } from "@/components/brand";
 import { CommandPalette } from "./command-palette";
+import { Clock } from "./clock";
 import { SaveStatus } from "./save-status";
 
 const NAV: Array<{ href: string; key: MessageKey; icon: ReactNode }> = [
@@ -45,17 +47,14 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="flex h-dvh flex-col">
-      <header className="flex h-14 shrink-0 items-center gap-2 border-b border-border bg-surface/70 px-3 backdrop-blur-md">
-        <Link href="/app" className="mr-2 flex items-center gap-2 font-semibold tracking-tight" aria-label="Mediahub">
-          <svg viewBox="0 0 512 512" className="size-6" aria-hidden>
-            <path d="M256 96 400 256 256 416 112 256Z" fill="none" stroke="var(--accent)" strokeWidth="40" strokeLinejoin="round" />
-            <circle cx="256" cy="256" r="48" fill="var(--accent)" />
-          </svg>
-          <span className="hidden md:inline">Mediahub</span>
+      <header className="flex h-12 shrink-0 items-center gap-2 border-b border-border bg-surface px-3">
+        <Link href="/app" className="mr-3 flex items-center gap-2" aria-label="Mediahub">
+          <LogoMark />
+          <span className="font-display hidden text-[19px] leading-none tracking-wide md:inline">Mediahub</span>
         </Link>
 
-        <nav className="flex items-center gap-0.5 overflow-x-auto" aria-label="Principal">
-          {NAV.map((item) => {
+        <nav className="flex h-full items-stretch overflow-x-auto" aria-label="Principal">
+          {NAV.map((item, index) => {
             const active = item.href === "/app" ? pathname === "/app" : pathname.startsWith(item.href);
             return (
               <Link
@@ -63,11 +62,13 @@ export function AppShell({ children }: { children: ReactNode }) {
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex h-9 items-center gap-2 rounded-lg px-3 text-sm transition-colors [&_svg]:size-4",
-                  active ? "bg-surface-2 text-fg" : "text-muted hover:bg-surface-2/60 hover:text-fg",
+                  "relative flex items-center gap-2 border-l border-border px-3.5 text-[13px] font-medium transition-colors last:border-r [&_svg]:size-4",
+                  active ? "bg-surface-2 text-fg" : "text-muted hover:bg-surface-2/50 hover:text-fg",
                 )}
               >
-                {item.icon}
+                {active ? <span className="absolute inset-x-0 top-0 h-[2px] bg-accent" aria-hidden /> : null}
+                <span className="font-mono text-[10px] text-muted/70">{String(index + 1).padStart(2, "0")}</span>
+                <span className="lg:hidden">{item.icon}</span>
                 <span className="hidden lg:inline">{t(item.key)}</span>
               </Link>
             );
@@ -76,8 +77,9 @@ export function AppShell({ children }: { children: ReactNode }) {
 
         <div className="ml-auto flex items-center gap-2">
           {trial !== null && trial > 0 ? (
-            <span className="hidden rounded-full bg-accent/15 px-2.5 py-1 text-xs text-accent xl:inline">{t("plan.trial", { days: trial })}</span>
+            <span className="label-tech hidden border border-accent/40 px-2 py-1 !text-accent xl:inline">{t("plan.trial", { days: trial })}</span>
           ) : null}
+          <Clock />
           <SaveStatus />
           <Button variant="ghost" size="sm" onClick={() => setPaletteOpen(true)} aria-label={t("palette.placeholder")}>
             <Search />
@@ -97,9 +99,9 @@ export function AppShell({ children }: { children: ReactNode }) {
             >
               {user?.avatarUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={user.avatarUrl} alt="" className="size-7 rounded-full" referrerPolicy="no-referrer" />
+                <img src={user.avatarUrl} alt="" className="size-7 grayscale" referrerPolicy="no-referrer" />
               ) : (
-                <span className="flex size-7 items-center justify-center rounded-full bg-accent/20 text-xs font-semibold text-accent">
+                <span className="flex size-7 items-center justify-center border border-border bg-surface-2 font-mono text-xs font-semibold text-accent">
                   {(current?.name ?? "M").slice(0, 1).toUpperCase()}
                 </span>
               )}

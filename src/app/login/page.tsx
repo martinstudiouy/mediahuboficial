@@ -3,6 +3,7 @@
 import { Loader2, WifiOff } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
+import { LogoMark } from "@/components/brand";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/auth/auth-provider";
 import { useI18n } from "@/lib/i18n";
@@ -32,14 +33,18 @@ function LoginInner() {
 
   return (
     <div className="relative flex min-h-dvh items-center justify-center overflow-hidden p-6">
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_50%_at_50%_0%,color-mix(in_oklab,var(--accent)_18%,transparent),transparent)]" />
-      <div className="relative w-full max-w-sm space-y-6 rounded-[var(--radius-panel)] border border-border bg-surface/80 p-8 shadow-2xl backdrop-blur-md">
-        <div className="space-y-2 text-center">
-          <svg viewBox="0 0 512 512" className="mx-auto size-10" aria-hidden>
-            <path d="M256 96 400 256 256 416 112 256Z" fill="none" stroke="var(--accent)" strokeWidth="36" strokeLinejoin="round" />
-            <circle cx="256" cy="256" r="44" fill="var(--accent)" />
-          </svg>
-          <h1 className="text-xl font-semibold tracking-tight">{t("auth.title")}</h1>
+      <div className="bg-grid pointer-events-none absolute inset-0" />
+      <div className="relative w-full max-w-sm border border-border bg-surface">
+        <div className="flex items-center justify-between border-b border-border px-4 py-2">
+          <span className="label-tech">Mediahub · acceso</span>
+          <span className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-widest text-muted">
+            <span className="size-1.5 bg-accent" /> listo
+          </span>
+        </div>
+        <div className="space-y-6 p-8">
+        <div className="space-y-3">
+          <LogoMark className="size-9" />
+          <h1 className="font-display text-3xl leading-none">{t("auth.title")}</h1>
           <p className="text-sm text-muted">{t("auth.subtitle")}</p>
         </div>
 
@@ -52,7 +57,7 @@ function LoginInner() {
             ) : null}
             <Button
               size="lg"
-              className="w-full bg-white text-neutral-900 hover:bg-neutral-100"
+              className="w-full border border-border bg-fg text-bg hover:opacity-90"
               disabled={busy || !online}
               onClick={async () => {
                 setBusy(true);
@@ -78,6 +83,7 @@ function LoginInner() {
           </>
         )}
         {error ? <p className="text-center text-sm text-live">{t("auth.error")}</p> : null}
+        </div>
       </div>
     </div>
   );

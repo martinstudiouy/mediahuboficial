@@ -202,7 +202,7 @@ export default function OperatorPage() {
         </div>
         <div className="flex h-7 shrink-0 items-center justify-between border-b border-border bg-surface px-3">
           <span className="label-tech">{t("present.playlist", { n: playable.length })}</span>
-          {service ? <span className="font-mono text-[10.5px] text-muted tabular-nums">{formatDuration(totalDuration(service))}</span> : null}
+          {service ? <span className="text-[11px] text-muted tabular-nums">{formatDuration(totalDuration(service))}</span> : null}
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto bg-surface">
           {service ? (
@@ -234,7 +234,7 @@ export default function OperatorPage() {
       <section className="flex min-h-[560px] min-w-0 flex-col lg:min-h-0">
         <div className="flex min-h-10 shrink-0 flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-border bg-surface px-3 py-1.5">
           <h1 className="truncate text-[14px] font-semibold">{itemTitle || t("present.slidesOf")}</h1>
-          {slides.length ? <span className="font-mono text-[11px] text-muted tabular-nums">{slides.length}</span> : null}
+          {slides.length ? <span className="text-[11px] text-muted tabular-nums">{slides.length}</span> : null}
           <div className="ml-auto min-w-0">
             <GroupChips slides={slides} onPick={fire} activeIndex={liveIndex} />
           </div>

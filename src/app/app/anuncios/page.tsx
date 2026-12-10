@@ -121,27 +121,27 @@ function DeckEditor({ deck }: { deck: AnnouncementDeck }) {
           >
             <div
               className={cn(
-                "overflow-hidden",
-                deck.slides[i].id === slide?.id ? "outline outline-2 outline-offset-2 outline-accent" : "outline outline-1 outline-border hover:outline-muted",
-                playing && live.state.rotation?.index === i && "outline-live",
+                "overflow-hidden rounded-md",
+                deck.slides[i].id === slide?.id ? "outline outline-2 outline-offset-2 outline-accent" : "outline outline-1 outline-white/5 hover:outline-muted",
+                playing && live.state.rotation?.index === i && "outline-select",
               )}
             >
               <SlideRenderer slide={s} theme={live.state.theme} background={live.state.background} stillBackground />
             </div>
             <span className="mt-1 flex items-center justify-between text-[12px] text-muted">
               <span className="truncate">{deck.slides[i].title || t("common.untitled")}</span>
-              <span className="font-mono">{i + 1}</span>
+              <span className="tabular-nums">{i + 1}</span>
             </span>
           </button>
         ))}
-        <button onClick={addSlide} className="flex aspect-video w-44 shrink-0 flex-col items-center justify-center gap-1 border border-dashed border-border text-[12px] text-muted hover:border-muted hover:text-fg">
+        <button onClick={addSlide} className="flex aspect-video w-44 shrink-0 flex-col items-center justify-center gap-1 rounded-md border border-dashed border-border text-[12px] text-muted hover:border-muted hover:text-fg">
           <Plus className="size-5" /> {t("ann.addSlide")}
         </button>
       </div>
 
       {slide ? (
         <div className="grid min-h-0 flex-1 gap-6 overflow-y-auto p-5 xl:grid-cols-[minmax(0,1fr)_360px]">
-          <div className="overflow-hidden border border-border self-start">
+          <div className="self-start overflow-hidden rounded-xl shadow-xl shadow-black/40">
             <SlideRenderer slide={slides[index]} theme={live.state.theme} background={live.state.background} />
           </div>
           <div className="space-y-4">
@@ -160,7 +160,7 @@ function DeckEditor({ deck }: { deck: AnnouncementDeck }) {
                   <button
                     key={l}
                     onClick={() => patchSlide({ layout: l })}
-                    className={cn("h-9 border text-[12px]", slide.layout === l ? "border-accent bg-accent/10 text-accent" : "border-border text-muted hover:text-fg")}
+                    className={cn("h-9 rounded-md text-[12px]", slide.layout === l ? "bg-accent text-white" : "bg-surface-2 text-muted hover:text-fg")}
                   >
                     {t(`ann.layout.${l}`)}
                   </button>
@@ -194,7 +194,7 @@ function DeckEditor({ deck }: { deck: AnnouncementDeck }) {
               <div className="grid grid-cols-4 gap-1.5">
                 <button
                   onClick={() => patchSlide({ media_id: null })}
-                  className={cn("aspect-video border text-[10px]", !slide.media_id ? "border-accent text-accent" : "border-border text-muted")}
+                  className={cn("aspect-video rounded-md text-[10px]", !slide.media_id ? "bg-accent/20 text-fg ring-2 ring-accent" : "bg-surface-2 text-muted")}
                 >
                   {t("ann.noImage")}
                 </button>
@@ -202,7 +202,7 @@ function DeckEditor({ deck }: { deck: AnnouncementDeck }) {
                   <button
                     key={m.id}
                     onClick={() => patchSlide({ media_id: m.id, layout: slide.layout === "text" ? "split" : slide.layout })}
-                    className={cn("aspect-video overflow-hidden", slide.media_id === m.id ? "outline outline-2 outline-accent" : "outline outline-1 outline-border")}
+                    className={cn("aspect-video overflow-hidden rounded-md", slide.media_id === m.id ? "outline outline-2 outline-accent" : "outline outline-1 outline-white/5")}
                     title={m.name}
                   >
                     <Thumb id={m.id} />
@@ -225,7 +225,7 @@ function DeckEditor({ deck }: { deck: AnnouncementDeck }) {
                   ))}
                 </Select>
                 {slide.background?.kind === "loop" ? (
-                  <span className="block aspect-video w-20 shrink-0 overflow-hidden border border-border">
+                  <span className="block aspect-video w-20 shrink-0 overflow-hidden rounded">
                     <LoopCanvas config={slide.background.loop} still maxWidth={160} />
                   </span>
                 ) : null}
@@ -261,7 +261,7 @@ export default function AnnouncementsPage() {
     <div className="grid h-full min-h-0 grid-cols-1 overflow-y-auto lg:grid-cols-[260px_minmax(0,1fr)] lg:overflow-hidden">
       <aside className="flex min-h-0 flex-col border-border bg-surface lg:border-r">
         <div className="border-b border-border p-4">
-          <h1 className="font-display text-3xl leading-none">{t("ann.title")}</h1>
+          <h1 className="font-display text-2xl leading-tight">{t("ann.title")}</h1>
           <p className="mt-2 text-[13px] text-muted">{t("ann.subtitle")}</p>
           <Button variant="primary" size="sm" className="mt-3 w-full" onClick={() => void create()}>
             <Plus /> {t("ann.newDeck")}
@@ -272,12 +272,12 @@ export default function AnnouncementsPage() {
             <li key={d.id}>
               <button
                 onClick={() => setSelectedId(d.id)}
-                className={cn("flex w-full items-center gap-2 px-2.5 py-2 text-left text-sm", deck?.id === d.id ? "bg-accent/10 text-accent" : "hover:bg-surface-2")}
+                className={cn("flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-sm", deck?.id === d.id ? "bg-accent text-white" : "hover:bg-surface-2")}
               >
                 <Megaphone className="size-4 shrink-0" />
                 <span className="min-w-0 flex-1 truncate">{d.name}</span>
-                {live.state.rotation?.deckId === d.id ? <span className="tally-blink size-2 bg-live" /> : null}
-                <span className="font-mono text-[11px] text-muted">{d.slides.length}</span>
+                {live.state.rotation?.deckId === d.id ? <span className="tally-blink size-2 rounded-full bg-live" /> : null}
+                <span className="text-[11px] text-muted">{d.slides.length}</span>
               </button>
             </li>
           ))}

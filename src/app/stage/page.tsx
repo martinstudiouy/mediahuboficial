@@ -44,12 +44,12 @@ export default function StagePage() {
   return (
     <div className="fixed inset-0 grid grid-rows-[auto_minmax(0,1fr)_auto] bg-black text-white [container-type:size]">
       <header className="flex items-center gap-6 border-b border-white/10 px-[3cqw] py-[1.6cqh]">
-        <span className="font-mono tabular-nums" style={{ fontSize: "6cqh" }}>
+        <span className="font-semibold tabular-nums" style={{ fontSize: "6cqh" }}>
           {now ? new Date(now).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit", second: "2-digit" }) : "--:--:--"}
         </span>
         {state.timer ? (
           <span
-            className={remaining === 0 ? "font-mono tabular-nums text-[#ff3b30]" : "font-mono tabular-nums text-[#c6f432]"}
+            className={remaining === 0 ? "font-semibold tabular-nums text-[#ff3b30]" : "font-semibold tabular-nums text-[#30d158]"}
             style={{ fontSize: "6cqh" }}
           >
             {remaining === 0 ? t("stage.end") : formatDuration(remaining)}
@@ -62,7 +62,7 @@ export default function StagePage() {
 
       <main className="grid min-h-0 grid-rows-[minmax(0,1.7fr)_minmax(0,1fr)]">
         <section className="flex min-h-0 flex-col justify-center px-[4cqw]">
-          <p className="mb-[1cqh] flex items-center gap-3 font-mono uppercase tracking-[0.2em] text-white/45" style={{ fontSize: "2.2cqh" }}>
+          <p className="mb-[1cqh] flex items-center gap-3 font-semibold uppercase tracking-[0.08em] text-white/45" style={{ fontSize: "2.2cqh" }}>
             <span className="inline-block size-[1.6cqh]" style={{ background: current ? groupColor(current.group) : "#333" }} />
             {t("stage.current")} {current?.label ? `· ${current.label}` : ""}
           </p>
@@ -71,7 +71,7 @@ export default function StagePage() {
           </p>
         </section>
         <section className="flex min-h-0 flex-col justify-center border-t border-white/10 px-[4cqw]">
-          <p className="mb-[1cqh] font-mono uppercase tracking-[0.2em] text-white/45" style={{ fontSize: "2.2cqh" }}>
+          <p className="mb-[1cqh] font-semibold uppercase tracking-[0.08em] text-white/45" style={{ fontSize: "2.2cqh" }}>
             {t("stage.next")} {state.next?.label ? `· ${state.next.label}` : ""}
           </p>
           <p className="line-clamp-3 whitespace-pre-line leading-[1.2] text-[#ffc857]" style={{ fontSize: "5cqh" }}>
@@ -81,7 +81,7 @@ export default function StagePage() {
       </main>
 
       {state.stageMessage ? (
-        <footer className="bg-[#c6f432] px-[4cqw] py-[1.8cqh] font-semibold text-black" style={{ fontSize: "5cqh" }}>
+        <footer className="bg-[#ff9f0a] px-[4cqw] py-[1.8cqh] font-semibold text-black" style={{ fontSize: "5cqh" }}>
           {state.stageMessage}
         </footer>
       ) : (

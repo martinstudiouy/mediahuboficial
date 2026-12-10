@@ -51,7 +51,7 @@ function HeaderRow({
     <li
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition, background: `color-mix(in oklab, ${item.color} 22%, transparent)` }}
-      className={cn("group mt-2 flex h-7 items-center gap-1.5 px-2 first:mt-0", isDragging && "z-10 shadow-xl")}
+      className={cn("group mx-1.5 mt-2 flex h-7 items-center gap-1.5 rounded-md px-2 first:mt-0", isDragging && "z-10 shadow-xl")}
     >
       {editable ? (
         <button className="cursor-grab text-fg/40 hover:text-fg active:cursor-grabbing" aria-label="Reordenar" {...attributes} {...listeners}>
@@ -59,7 +59,7 @@ function HeaderRow({
         </button>
       ) : null}
       <button
-        className="size-2.5 shrink-0"
+        className="size-2.5 shrink-0 rounded-full"
         style={{ background: item.color }}
         onClick={editable ? onColor : undefined}
         aria-label="Color"
@@ -115,8 +115,8 @@ function Row({
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition, boxShadow: color ? `inset 2px 0 0 ${color}` : undefined }}
       className={cn(
-        "group flex h-8 items-center gap-2 pl-2.5 pr-2 text-[13px] transition-colors",
-        selected ? "bg-accent/15 text-fg" : "text-fg/85 hover:bg-surface-2",
+        "group mx-1.5 flex h-8 items-center gap-2 rounded-md pl-2.5 pr-2 text-[13px] transition-colors",
+        selected ? "bg-accent text-white [&_svg]:!text-white/80" : "text-fg/85 hover:bg-surface-2",
         isDragging && "z-10 bg-surface-2 shadow-xl",
       )}
     >
@@ -132,13 +132,13 @@ function Row({
       >
         {ICONS[item.kind]}
         <span className="truncate">{label}</span>
-        {live ? <span className="ml-1 shrink-0 bg-live px-1 font-mono text-[9px] font-bold tracking-widest text-white" aria-label="En vivo">AIRE</span> : null}
+        {live ? <span className="ml-1 shrink-0 rounded bg-select px-1 text-[9px] font-bold tracking-wide text-black" aria-label="En vivo">AIRE</span> : null}
       </button>
-      {startTime ? <span className="hidden font-mono text-[11px] text-muted tabular-nums 2xl:inline">{startTime}</span> : null}
+      {startTime ? <span className="hidden text-[11px] text-muted tabular-nums 2xl:inline">{startTime}</span> : null}
       {editable ? (
         <input
           aria-label="Duración"
-          className="w-11 border border-transparent bg-transparent px-1 text-right font-mono text-[11px] text-muted tabular-nums hover:border-border focus:border-accent focus:outline-none"
+          className="w-11 border border-transparent bg-transparent px-1 text-right text-[11px] text-muted tabular-nums hover:border-border focus:border-accent focus:outline-none"
           defaultValue={formatDuration(item.duration_sec)}
           key={item.duration_sec}
           onBlur={(e) => {
@@ -148,7 +148,7 @@ function Row({
           }}
         />
       ) : (
-        <span className="font-mono text-[11px] text-muted tabular-nums">{formatDuration(item.duration_sec)}</span>
+        <span className="text-[11px] text-muted tabular-nums">{formatDuration(item.duration_sec)}</span>
       )}
       {editable ? (
         <button className="text-muted/50 opacity-0 hover:text-live group-hover:opacity-100 focus:opacity-100" onClick={onRemove} aria-label="Quitar">

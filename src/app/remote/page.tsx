@@ -34,14 +34,14 @@ export default function RemotePage() {
       <header className="flex items-center gap-2 border-b border-border px-4 py-3">
         <LogoMark />
         <span className="font-display text-lg leading-none">{t("remote.title")}</span>
-        <span className={cn("ml-auto flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-widest", connected ? "text-accent" : "text-muted")}>
-          <span className={cn("size-2", connected ? "bg-accent" : "bg-muted/50")} />
+        <span className={cn("ml-auto flex items-center gap-1.5 text-[12px] font-medium", connected ? "text-ok" : "text-muted")}>
+          <span className={cn("size-2 rounded-full", connected ? "bg-ok" : "bg-muted/50")} />
           {connected ? t("remote.connected") : "…"}
         </span>
       </header>
 
       <div className="space-y-2 p-4">
-        <div className="overflow-hidden border-2 border-live">
+        <div className="overflow-hidden rounded-xl ring-2 ring-select">
           <SlideRenderer
             slide={state.slide}
             theme={state.theme}
@@ -60,13 +60,13 @@ export default function RemotePage() {
       <div className="grid flex-1 grid-cols-2 gap-3 px-4">
         <button
           onClick={act(() => send({ action: "prev" }))}
-          className="flex min-h-40 flex-col items-center justify-center gap-2 border border-border bg-surface-2 text-lg font-semibold active:bg-surface"
+          className="flex min-h-40 flex-col items-center justify-center gap-2 rounded-2xl bg-surface-2 text-lg font-semibold active:bg-surface"
         >
           <ChevronLeft className="size-10" /> {t("present.prev")}
         </button>
         <button
           onClick={act(() => send({ action: "next" }))}
-          className="flex min-h-40 flex-col items-center justify-center gap-2 bg-accent text-lg font-semibold text-accent-fg active:brightness-90"
+          className="flex min-h-40 flex-col items-center justify-center gap-2 rounded-2xl bg-accent text-lg font-semibold text-accent-fg active:brightness-90"
         >
           <ChevronRight className="size-10" /> {t("present.next")}
         </button>
@@ -92,8 +92,8 @@ export default function RemotePage() {
             key={action}
             onClick={act(() => send({ action }))}
             className={cn(
-              "flex h-16 flex-col items-center justify-center gap-1 border text-[11px] [&_svg]:size-5",
-              active ? (action === "black" ? "border-live bg-live text-white" : "border-accent bg-accent/15 text-accent") : "border-border bg-surface text-fg/85",
+              "flex h-16 flex-col items-center justify-center gap-1 rounded-xl border text-[11px] [&_svg]:size-5",
+              active ? (action === "black" ? "border-live bg-live text-white" : "border-accent bg-accent/20 text-fg") : "border-transparent bg-surface-2 text-fg/85",
             )}
           >
             {icon}

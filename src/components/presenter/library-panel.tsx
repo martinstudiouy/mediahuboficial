@@ -61,7 +61,7 @@ export function LibraryPanel({
             onClick={() => setTab(key)}
             className={cn(
               "flex flex-1 items-center justify-center gap-2 rounded-md py-1.5 text-sm [&_svg]:size-4",
-              tab === key ? "bg-surface-2 text-fg" : "text-muted hover:text-fg",
+              tab === key ? "bg-surface-2 text-fg shadow-sm" : "text-muted hover:text-fg",
             )}
           >
             {key === "songs" ? <Music /> : <BookOpen />}

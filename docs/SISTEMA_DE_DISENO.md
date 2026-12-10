@@ -1,8 +1,28 @@
 # Mediahub · Sistema de diseño
 
-> **Dirección vigente: "Sala de control"** (elegida a partir de conceptos generados en Higgsfield, 10/12/2026). Reemplaza a la dirección ámbar original, cuyo detalle queda más abajo como referencia histórica.
+> **Dirección vigente: "Escritorio moderno"** (10/12/2026, pedido de Martin: "algo moderno similar a ProPresenter"). Toma el patrón de las apps de proyección de escritorio sin copiar marca ni recursos. La dirección "Sala de control" queda abajo como referencia.
 
-## Sala de control
+## Escritorio moderno
+
+| Token | Oscuro (predeterminado) | Claro | Uso |
+|---|---|---|---|
+| `--bg` | `#1c1c1e` | `#ececec` | Área de trabajo |
+| `--surface` / `--surface-2` | `#252527` / `#323235` | `#f6f6f6` / `#e2e2e2` | Paneles, botones secundarios |
+| `--border` | `#3a3a3d` | `#d1d1d1` | Divisiones suaves |
+| `--fg` / `--muted` | `#f2f2f7` / `#98989f` | `#1d1d1f` / `#6e6e73` | Texto |
+| `--accent` | `#0a84ff` | `#007aff` | Acción principal, selección en listas, siguiente (PVW) |
+| `--select` | `#ff9f0a` | `#ff9500` | Diapositiva al aire: borde naranja y etiqueta `AIRE` |
+| `--live` | `#ff453a` | `#ff3b30` | Punto de tally, borrar, negro |
+
+- **Colores de sección** (único acento vivo en la grilla): Verso `#0a84ff`, Precoro `#5e5ce6`, Coro `#ff375f`, Puente `#bf5af2`, Intro `#30d158`, Final `#64d2ff`, Tag `#ffd60a`, Biblia `#ac8e68`.
+- **Tipografía:** Inter variable (con la fuente del sistema como respaldo), titulares en negrita con tracking negativo, sin mayúsculas forzadas. Etiquetas de panel en mayúsculas pequeñas de 11 px. Monoespaciada del sistema solo para reloj y temporizador.
+- **Forma:** esquinas de 6 a 14 px, paneles lisos sin grilla, sombras suaves bajo miniaturas y vista de salida. Barra superior con íconos de línea y etiqueta debajo.
+- **Marca:** monitor redondeado con la señal en azul.
+
+---
+
+## Dirección "Sala de control" (anterior)
+
 
 Operar un culto es operar una transmisión: la interfaz toma el lenguaje de un switcher de video y una mesa de sonido, no el de una app genérica.
 

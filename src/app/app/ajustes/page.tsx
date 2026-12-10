@@ -103,7 +103,7 @@ function Team() {
               // eslint-disable-next-line @next/next/no-img-element
               <img src={m.avatar_url} alt="" className="size-8 grayscale" referrerPolicy="no-referrer" />
             ) : (
-              <span className="flex size-8 items-center justify-center border border-border bg-surface-2 font-mono text-xs">{m.name.slice(0, 1)}</span>
+              <span className="flex size-8 items-center justify-center rounded-full bg-surface-2 text-xs font-semibold">{m.name.slice(0, 1)}</span>
             )}
             <span className="flex-1 truncate text-sm">{m.name}</span>
             {isAdmin && m.user_id !== user?.id ? (

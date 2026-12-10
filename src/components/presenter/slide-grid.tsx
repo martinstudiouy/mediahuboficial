@@ -30,7 +30,7 @@ export function GroupChips({ slides, onPick, activeIndex }: { slides: Slide[]; o
             key={`${g.first}`}
             onClick={() => onPick(g.first)}
             className={cn(
-              "h-6 px-2 text-[11px] font-semibold text-white/95 transition-[filter,outline] hover:brightness-110",
+              "h-6 rounded-md px-2.5 text-[11px] font-semibold text-white transition-[filter,outline] hover:brightness-110",
               active && "outline outline-2 outline-offset-1 outline-fg",
             )}
             style={{ background: groupColor(g.group) }}
@@ -78,8 +78,8 @@ export function SlideGrid({
               key={slide.id}
               onClick={() => onFire(index)}
               className={cn(
-                "group relative overflow-hidden text-left outline-offset-2 transition-[outline-color,transform] active:scale-[0.99]",
-                isLive ? "outline outline-[3px] outline-live" : isNext ? "outline outline-2 outline-accent/70" : "outline outline-1 outline-border hover:outline-muted",
+                "group relative overflow-hidden rounded-lg text-left shadow-md shadow-black/20 outline-offset-2 transition-[outline-color,transform] active:scale-[0.99]",
+                isLive ? "outline outline-[3px] outline-select" : isNext ? "outline outline-2 outline-accent/80" : "outline outline-1 outline-white/5 hover:outline-muted",
               )}
               aria-label={`${slide.label ?? ""} ${slide.lines.join(" ")}`}
               aria-current={isLive ? "true" : undefined}
@@ -87,10 +87,10 @@ export function SlideGrid({
               <SlideRenderer slide={slide} theme={theme} background={background} stillBackground />
               <div className="flex h-6 items-center justify-between gap-2 px-2 text-[11px] font-semibold text-white" style={{ background: color }}>
                 <span className="truncate">{slide.label}</span>
-                <span className="font-mono tabular-nums opacity-80">{index + 1}</span>
+                <span className="tabular-nums opacity-80">{index + 1}</span>
               </div>
               {isLive ? (
-                <span className="absolute left-1.5 top-1.5 bg-live px-1 font-mono text-[9px] font-bold tracking-widest text-white">AIRE</span>
+                <span className="absolute left-1.5 top-1.5 rounded bg-select px-1.5 py-px text-[10px] font-bold tracking-wide text-black">AIRE</span>
               ) : null}
             </button>
           );
@@ -105,7 +105,7 @@ function SizeControl({ size, onSize }: { size: number; onSize: (n: number) => vo
   const { t } = useI18n();
   return (
     <div className="pointer-events-none sticky bottom-0 mt-3 flex justify-end">
-      <div className="pointer-events-auto flex items-center gap-1 border border-border bg-surface/95 px-1.5 py-1 backdrop-blur-sm">
+      <div className="pointer-events-auto flex items-center gap-1 rounded-full border border-border bg-surface/95 px-2 py-1 shadow-lg">
         <button className="p-1 text-muted hover:text-fg" onClick={() => onSize(Math.max(140, size - 40))} aria-label={`${t("present.size")} −`}>
           <Minus className="size-3.5" />
         </button>

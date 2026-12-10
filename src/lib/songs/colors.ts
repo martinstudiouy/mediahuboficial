@@ -5,22 +5,22 @@ import type { SlideGroup } from "@/lib/live/types";
  * para que el ojo encuentre "el coro" sin leer.
  */
 export const GROUP_COLORS: Record<SlideGroup, string> = {
-  verse: "#3d8bff",
-  prechorus: "#9b6bff",
-  chorus: "#ff3d71",
-  bridge: "#ffa51f",
-  intro: "#20c9a6",
-  interlude: "#20c9a6",
-  outro: "#5c6bc0",
-  tag: "#c6f432",
-  other: "#8a9389",
-  scripture: "#d9b26a",
-  title: "#8a9389",
-  announcement: "#00b8d9",
+  verse: "#0a84ff",
+  prechorus: "#5e5ce6",
+  chorus: "#ff375f",
+  bridge: "#bf5af2",
+  intro: "#30d158",
+  interlude: "#30d158",
+  outro: "#64d2ff",
+  tag: "#ffd60a",
+  other: "#8e8e93",
+  scripture: "#ac8e68",
+  title: "#8e8e93",
+  announcement: "#64d2ff",
 };
 
 /** Colores para encabezados del servicio (Antes del culto, Alabanza, Mensaje…). */
-export const HEADER_COLORS = ["#3d8bff", "#20c9a6", "#c6f432", "#ffa51f", "#ff3d71", "#9b6bff", "#8a9389"];
+export const HEADER_COLORS = ["#0a84ff", "#30d158", "#bf5af2", "#ff9f0a", "#ff375f", "#64d2ff", "#8e8e93"];
 
 export function groupColor(group: SlideGroup | undefined): string {
   return GROUP_COLORS[group ?? "other"];

@@ -16,14 +16,14 @@ export function PanelHeader({ title, actions, className }: { title: ReactNode; a
 
 export function Kbd({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <kbd className={cn("inline-flex h-5 min-w-5 items-center justify-center border border-b-2 border-border bg-bg px-1 font-mono text-[10px] text-muted", className)}>
+    <kbd className={cn("inline-flex h-5 min-w-5 items-center justify-center rounded border border-border bg-bg px-1 font-sans text-[10px] text-muted", className)}>
       {children}
     </kbd>
   );
 }
 
 export function Badge({ children, className }: { children: ReactNode; className?: string }) {
-  return <span className={cn("inline-flex items-center border border-border px-2 py-0.5 font-mono text-[10.5px] uppercase tracking-wider text-muted", className)}>{children}</span>;
+  return <span className={cn("inline-flex items-center rounded-full border border-border px-2 py-0.5 text-[11px] font-medium text-muted", className)}>{children}</span>;
 }
 
 export function EmptyState({ icon, title, children }: { icon?: ReactNode; title: string; children?: ReactNode }) {

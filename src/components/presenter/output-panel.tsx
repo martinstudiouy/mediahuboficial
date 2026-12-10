@@ -40,18 +40,18 @@ export function OutputPanel({ onPrev, onNext, canPrev, canNext }: { onPrev: () =
       <SectionTitle
         right={
           s.nav ? (
-            <span className="truncate font-mono text-[10.5px] text-muted tabular-nums">
+            <span className="truncate text-[11px] text-muted tabular-nums">
               {s.rotation ? `${t("ann.playing")} · ` : ""}
               {s.nav.index + 1}/{s.nav.total}
             </span>
           ) : null
         }
       >
-        <span className={cn("size-2", onAir ? "tally-blink bg-live" : "bg-muted/40")} aria-hidden />
+        <span className={cn("size-2 rounded-full", onAir ? "tally-blink bg-live" : "bg-muted/40")} aria-hidden />
         PGM · {t("present.live")}
       </SectionTitle>
       <div className="p-3 pb-2">
-        <div className={cn("overflow-hidden border-2", onAir ? "border-live" : "border-border")}>
+        <div className={cn("overflow-hidden rounded-lg shadow-lg shadow-black/30 ring-2", onAir ? "ring-select" : "ring-border")}>
           <SlideRenderer
             slide={s.slide}
             theme={s.theme}
@@ -90,11 +90,11 @@ export function OutputPanel({ onPrev, onNext, canPrev, canNext }: { onPrev: () =
       {/* Siguiente */}
       <div className="mt-3 border-t border-border">
         <SectionTitle>
-          <span className="size-2 bg-accent" aria-hidden />
+          <span className="size-2 rounded-full bg-accent" aria-hidden />
           PVW · {t("present.nextUp")}
         </SectionTitle>
         <div className="p-3">
-          <div className="overflow-hidden border border-border">
+          <div className="overflow-hidden rounded-lg ring-1 ring-border">
             <SlideRenderer slide={s.next} theme={s.theme} background={s.background} stillBackground />
           </div>
         </div>
@@ -129,12 +129,12 @@ function ClearButton({
       aria-pressed={active}
       title={kbd ? `${label} (${kbd})` : label}
       className={cn(
-        "flex h-14 flex-col items-center justify-center gap-1 border text-[11px] font-medium transition-colors disabled:opacity-40 [&_svg]:size-4",
+        "flex h-14 flex-col items-center justify-center gap-1 rounded-lg border text-[11px] font-medium transition-colors disabled:opacity-40 [&_svg]:size-4",
         active
           ? live
             ? "border-live bg-live text-white"
             : "border-accent bg-accent/15 text-accent"
-          : "border-border bg-surface-2 text-fg/85 hover:border-muted/60 hover:text-fg",
+          : "border-transparent bg-surface-2 text-fg/85 hover:bg-[color-mix(in_oklab,var(--surface-2)_85%,white)] hover:text-fg",
       )}
     >
       {icon}

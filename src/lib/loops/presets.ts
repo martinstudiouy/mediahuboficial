@@ -39,7 +39,7 @@ export const PALETTES: Array<{ name: string; colors: [string, string, string]; b
   { name: "Amanecer", colors: ["#ff7a45", "#ff3d71", "#ffc857"], background: "#120509" },
   { name: "Océano", colors: ["#3d8bff", "#20c9a6", "#7fdbff"], background: "#03080f" },
   { name: "Adoración", colors: ["#9b6bff", "#ff3d71", "#3d8bff"], background: "#07040d" },
-  { name: "Señal", colors: ["#c6f432", "#20c9a6", "#e9ede6"], background: "#050605" },
+  { name: "Bosque", colors: ["#30d158", "#64d2ff", "#f2f2f7"], background: "#030805" },
   { name: "Oro", colors: ["#ffc857", "#d9b26a", "#fff3d6"], background: "#0b0803" },
   { name: "Brasa", colors: ["#ff3b30", "#ff7a45", "#ffa51f"], background: "#0d0302" },
 ];

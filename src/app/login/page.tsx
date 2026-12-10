@@ -37,7 +37,7 @@ function LoginInner() {
       <div className="relative w-full max-w-sm border border-border bg-surface">
         <div className="flex items-center justify-between border-b border-border px-4 py-2">
           <span className="label-tech">Mediahub · acceso</span>
-          <span className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-widest text-muted">
+          <span className="flex items-center gap-1.5 text-[12px] text-muted">
             <span className="size-1.5 bg-accent" /> listo
           </span>
         </div>

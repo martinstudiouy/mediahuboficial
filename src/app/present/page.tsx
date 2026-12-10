@@ -77,7 +77,7 @@ export default function PresentPage() {
       {!fullscreen && !cursorHidden ? (
         <button
           onClick={enterFullscreen}
-          className="absolute left-1/2 top-6 flex -translate-x-1/2 items-center gap-2 border border-white/20 bg-black px-4 py-2 font-mono text-[12px] uppercase tracking-widest text-white/70 hover:text-white"
+          className="absolute left-1/2 top-6 flex -translate-x-1/2 items-center gap-2 rounded-full border border-white/20 bg-black/70 px-4 py-2 text-[13px] text-white/70 hover:text-white"
         >
           <Maximize className="size-4" /> {t("present.fullscreenHint")}
         </button>

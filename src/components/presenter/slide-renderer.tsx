@@ -107,7 +107,7 @@ export function SlideRenderer({
         ) : null}
       </div>
       {slide.footer ? (
-        <p className="absolute bottom-[4cqh] left-0 right-0 text-center font-mono uppercase tracking-[0.18em] opacity-75" style={{ color: theme.textColor, fontSize: "2.6cqh" }}>
+        <p className="absolute bottom-[4cqh] left-0 right-0 text-center font-medium uppercase tracking-[0.12em] opacity-70" style={{ color: theme.textColor, fontSize: "2.6cqh" }}>
           {slide.footer}
         </p>
       ) : null}
@@ -115,7 +115,7 @@ export function SlideRenderer({
   ) : logo && !blackout ? (
     <div className="flex h-full w-full flex-col items-center justify-center gap-[3cqh]">
       <span className="text-white">
-        <LogoMark className="h-[20cqh] w-[20cqh]" signal="#c6f432" />
+        <LogoMark className="h-[20cqh] w-[20cqh]" signal="#0a84ff" />
       </span>
       {workspaceName ? (
         <p className="font-display tracking-wide text-white" style={{ fontSize: "7cqh" }}>
@@ -157,7 +157,7 @@ export function SlideRenderer({
         <div className="absolute inset-0">{content}</div>
       )}
       {watermark && !blackout ? (
-        <span className="absolute bottom-[2cqh] right-[2cqw] font-mono uppercase tracking-widest text-white/35" style={{ fontSize: "2cqh" }}>
+        <span className="absolute bottom-[2cqh] right-[2cqw] font-semibold text-white/35" style={{ fontSize: "2cqh" }}>
           Mediahub
         </span>
       ) : null}

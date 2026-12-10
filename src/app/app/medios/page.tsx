@@ -105,7 +105,7 @@ export default function MediaPage() {
       <section className="min-h-0 overflow-y-auto p-5 lg:p-6">
         <header className="mb-5 flex flex-wrap items-end gap-3">
           <div className="mr-auto">
-            <h1 className="font-display text-4xl leading-none">{t("media.createLoop")}</h1>
+            <h1 className="font-display text-3xl leading-tight">{t("media.createLoop")}</h1>
             <p className="mt-2 max-w-xl text-sm text-muted">{t("media.subtitle")}</p>
           </div>
           <Button
@@ -122,7 +122,7 @@ export default function MediaPage() {
 
         <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_300px]">
           <div className="space-y-3">
-            <div className="relative aspect-video overflow-hidden border border-border bg-black [container-type:size]">
+            <div className="relative aspect-video overflow-hidden rounded-xl bg-black shadow-xl shadow-black/40 [container-type:size]">
               <LoopCanvas config={config} />
               {lyrics ? (
                 <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center font-semibold text-white [text-shadow:0_0.25cqh_1.2cqh_rgba(0,0,0,.65)]" style={{ fontSize: "8cqh", lineHeight: 1.2 }}>
@@ -130,7 +130,7 @@ export default function MediaPage() {
                   <p>cuán grande es Él</p>
                 </div>
               ) : null}
-              <span className="label-tech absolute left-3 top-3 bg-black/60 px-1.5 py-0.5 !text-white/80">
+              <span className="absolute left-3 top-3 rounded-full bg-black/50 px-2.5 py-0.5 text-[11px] font-medium text-white/85">
                 {config.period}s · loop
               </span>
             </div>
@@ -154,7 +154,7 @@ export default function MediaPage() {
               <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-7">
                 {PRESETS.map((p) => (
                   <button key={p} onClick={() => patch({ preset: p })} className="group text-left" aria-pressed={config.preset === p}>
-                    <div className={cn("aspect-video overflow-hidden", config.preset === p ? "outline outline-2 outline-offset-2 outline-accent" : "outline outline-1 outline-border group-hover:outline-muted")}>
+                    <div className={cn("aspect-video overflow-hidden rounded-md", config.preset === p ? "outline outline-2 outline-offset-2 outline-accent" : "outline outline-1 outline-white/5 group-hover:outline-muted")}>
                       <LoopCanvas config={{ ...config, preset: p }} still maxWidth={240} />
                     </div>
                     <span className={cn("mt-1 block text-[12px]", config.preset === p ? "text-accent" : "text-muted")}>{t(`media.preset.${p}` as MessageKey)}</span>
@@ -176,11 +176,11 @@ export default function MediaPage() {
                   <button
                     key={p.name}
                     onClick={() => patch({ colors: p.colors, background: p.background })}
-                    className="flex h-8 items-center gap-1.5 border border-border px-1.5 text-[11px] text-muted hover:border-muted hover:text-fg"
+                    className="flex h-8 items-center gap-1.5 rounded-md bg-surface-2 px-1.5 text-[11px] text-muted hover:text-fg"
                   >
                     <span className="flex">
                       {p.colors.map((c) => (
-                        <span key={c} className="size-3" style={{ background: c }} />
+                        <span key={c} className="size-3 first:rounded-l-full last:rounded-r-full" style={{ background: c }} />
                       ))}
                     </span>
                     <span className="truncate">{p.name}</span>
@@ -198,11 +198,11 @@ export default function MediaPage() {
                     value={c}
                     aria-label={`${t("media.colors")} ${i + 1}`}
                     onChange={(e) => patch({ colors: config.colors.map((x, j) => (j === i ? e.target.value : x)) as LoopConfig["colors"] })}
-                    className="h-9 w-12 cursor-pointer border border-border bg-transparent p-0.5"
+                    className="h-9 w-12 cursor-pointer rounded-md border border-border bg-transparent p-0.5"
                   />
                 ))}
                 <span className="label-tech ml-2">{t("media.bgColor")}</span>
-                <input type="color" value={config.background} aria-label={t("media.bgColor")} onChange={(e) => patch({ background: e.target.value })} className="h-9 w-12 cursor-pointer border border-border bg-transparent p-0.5" />
+                <input type="color" value={config.background} aria-label={t("media.bgColor")} onChange={(e) => patch({ background: e.target.value })} className="h-9 w-12 cursor-pointer rounded-md border border-border bg-transparent p-0.5" />
               </div>
             </div>
             <Slider label={t("media.period")} value={config.period} min={6} max={40} step={1} onChange={(v) => patch({ period: v })} format={(v) => `${v}s`} />
@@ -239,13 +239,13 @@ export default function MediaPage() {
         </div>
         <ul className="max-h-[40%] min-h-0 shrink-0 space-y-1 overflow-y-auto p-2">
           {(loops ?? []).map((l) => (
-            <li key={l.id} className={cn("group flex items-center gap-2 p-1.5", editing?.id === l.id ? "bg-accent/10" : "hover:bg-surface-2")}>
+            <li key={l.id} className={cn("group flex items-center gap-2 rounded-md p-1.5", editing?.id === l.id ? "bg-accent/20" : "hover:bg-surface-2")}>
               <button className="flex min-w-0 flex-1 items-center gap-2 text-left" onClick={() => load(l)}>
-                <span className="block aspect-video w-20 shrink-0 overflow-hidden border border-border">
+                <span className="block aspect-video w-20 shrink-0 overflow-hidden rounded">
                   <LoopCanvas config={l.config} still maxWidth={160} />
                 </span>
                 <span className="min-w-0">
-                  <span className={cn("block truncate text-sm", editing?.id === l.id && "text-accent")}>{l.name}</span>
+                  <span className={cn("block truncate text-sm", editing?.id === l.id && "font-medium")}>{l.name}</span>
                   <span className="block text-[11px] text-muted">{t(`media.preset.${l.config.preset}` as MessageKey)} · {l.config.period}s</span>
                 </span>
               </button>
@@ -289,7 +289,7 @@ export default function MediaPage() {
           }}
         >
           {(media ?? []).length === 0 ? (
-            <button onClick={() => fileRef.current?.click()} className="flex h-full min-h-40 w-full flex-col items-center justify-center gap-2 border border-dashed border-border text-sm text-muted hover:text-fg">
+            <button onClick={() => fileRef.current?.click()} className="flex h-full min-h-40 w-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border text-sm text-muted hover:text-fg">
               <Upload className="size-5" />
               {t("media.upload")}
             </button>
@@ -298,7 +298,7 @@ export default function MediaPage() {
               {(media ?? []).map((m) => (
                 <li key={m.id} className="group">
                   <button
-                    className="relative block aspect-video w-full overflow-hidden border border-border bg-black hover:border-muted"
+                    className="relative block aspect-video w-full overflow-hidden rounded-md bg-black ring-1 ring-white/5 hover:ring-muted"
                     onClick={() => live.setBackground({ kind: "media", id: m.id, name: m.name, mediaType: m.type })}
                     title={t("media.sendLive")}
                   >

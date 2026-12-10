@@ -27,14 +27,14 @@ function Tile({
     <button onClick={onClick} className="group w-40 shrink-0 text-left" aria-pressed={active} title={label}>
       <div
         className={cn(
-          "relative aspect-video overflow-hidden bg-black outline-offset-2",
-          active ? "outline outline-2 outline-accent" : "outline outline-1 outline-border group-hover:outline-muted",
+          "relative aspect-video overflow-hidden rounded-md bg-black outline-offset-2",
+          active ? "outline outline-2 outline-select" : "outline outline-1 outline-white/5 group-hover:outline-muted",
         )}
       >
         {children}
         {badge ? <span className="absolute left-1 top-1">{badge}</span> : null}
       </div>
-      <p className={cn("mt-1 truncate text-[12px]", active ? "text-accent" : "text-muted group-hover:text-fg")}>{label}</p>
+      <p className={cn("mt-1 truncate text-[12px]", active ? "text-fg" : "text-muted group-hover:text-fg")}>{label}</p>
     </button>
   );
 }
@@ -74,7 +74,7 @@ export function MediaBin({ workspaceId }: { workspaceId: string }) {
             onClick={() => setTab(key)}
             aria-pressed={tab === key}
             className={cn(
-              "flex h-7 items-center gap-1.5 px-2.5 text-[12px] font-medium [&_svg]:size-3.5",
+              "flex h-7 items-center gap-1.5 rounded-md px-2.5 text-[12px] font-medium [&_svg]:size-3.5",
               tab === key ? "bg-surface-2 text-fg" : "text-muted hover:text-fg",
             )}
           >
@@ -142,7 +142,7 @@ export function MediaBin({ workspaceId }: { workspaceId: string }) {
                 label={`${d.name} · ${d.slides.length}`}
                 badge={
                   playing ? (
-                    <span className="flex items-center gap-1 bg-live px-1 font-mono text-[9px] font-bold tracking-widest text-white">
+                    <span className="flex items-center gap-1 rounded bg-select px-1 text-[9px] font-bold text-black">
                       <Square className="size-2.5 fill-current" /> {t("ann.playing")}
                     </span>
                   ) : (
@@ -151,7 +151,7 @@ export function MediaBin({ workspaceId }: { workspaceId: string }) {
                 }
               >
                 <div className="flex h-full flex-col items-center justify-center gap-1 bg-[#071a1f] p-2 text-center">
-                  <span className="font-display line-clamp-2 text-[15px] leading-none text-white">{first?.title || d.name}</span>
+                  <span className="font-display line-clamp-2 text-[14px] leading-tight text-white">{first?.title || d.name}</span>
                   {first?.body ? <span className="line-clamp-1 text-[10px] text-white/60">{first.body}</span> : null}
                 </div>
               </Tile>

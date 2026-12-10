@@ -16,7 +16,7 @@ export function Clock() {
   const now = useSyncExternalStore(subscribe, () => Math.floor((tick || Date.now()) / 1000), () => 0);
   const text = now ? new Date(now * 1000).toLocaleTimeString("es", { hour12: false }) : "--:--:--";
   return (
-    <time className="hidden border border-border bg-bg px-2 py-1 font-mono text-[12px] tabular-nums text-fg md:inline" aria-label="Hora">
+    <time className="hidden rounded-md bg-bg px-2.5 py-1 font-mono text-[13px] tabular-nums text-fg md:inline" aria-label="Hora">
       {text}
     </time>
   );

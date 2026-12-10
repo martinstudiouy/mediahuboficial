@@ -49,7 +49,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="flex h-dvh flex-col">
-      <header className="flex h-14 shrink-0 items-center gap-2 border-b border-border bg-surface px-3">
+      <header className="flex h-14 shrink-0 items-center gap-2 border-b border-black/30 bg-surface px-3 shadow-sm">
         <Link href="/app" className="mr-2 flex items-center gap-2" aria-label="Mediahub">
           <LogoMark />
           <span className="font-display hidden text-[19px] leading-none tracking-wide xl:inline">Mediahub</span>
@@ -64,12 +64,11 @@ export function AppShell({ children }: { children: ReactNode }) {
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "relative flex min-w-[60px] flex-col items-center justify-center gap-1 px-2.5 text-[10.5px] font-medium transition-colors [&_svg]:size-[18px]",
-                  active ? "text-accent" : "text-muted hover:text-fg",
+                  "relative my-1.5 flex min-w-[62px] flex-col items-center justify-center gap-1 rounded-md px-2.5 text-[10.5px] font-medium transition-colors [&_svg]:size-[18px]",
+                  active ? "bg-surface-2 text-fg [&_svg]:text-accent" : "text-muted hover:bg-surface-2/60 hover:text-fg",
                 )}
               >
-                {active ? <span className="absolute inset-x-2 bottom-0 h-[2px] bg-accent" aria-hidden /> : null}
-                {item.icon}
+                                {item.icon}
                 <span>{t(item.key)}</span>
               </Link>
             );
@@ -78,7 +77,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
         <div className="ml-auto flex items-center gap-2">
           {trial !== null && trial > 0 ? (
-            <span className="label-tech hidden border border-accent/40 px-2 py-1 !text-accent xl:inline">{t("plan.trial", { days: trial })}</span>
+            <span className="hidden rounded-full bg-accent/15 px-2.5 py-1 text-[11px] font-semibold text-accent xl:inline">{t("plan.trial", { days: trial })}</span>
           ) : null}
           <Clock />
           <SaveStatus />
@@ -86,7 +85,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Search />
             <Kbd className="hidden sm:inline-flex">⌘K</Kbd>
           </Button>
-          <div className="hidden h-10 items-stretch border border-border md:flex">
+          <div className="hidden h-10 items-stretch overflow-hidden rounded-md bg-surface-2 md:flex">
             <button
               onClick={() => void openOutputWindow("/stage")}
               className="flex flex-col items-center justify-center gap-0.5 px-2.5 text-[10px] text-muted hover:bg-surface-2 hover:text-fg [&_svg]:size-4"
@@ -97,7 +96,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             </button>
             <button
               onClick={() => window.open(`/remote?ws=${current?.id ?? ""}`, "mediahub-remote", "popup,width=420,height=800")}
-              className="flex flex-col items-center justify-center gap-0.5 border-l border-border px-2.5 text-[10px] text-muted hover:bg-surface-2 hover:text-fg [&_svg]:size-4"
+              className="flex flex-col items-center justify-center gap-0.5 border-l border-black/20 px-2.5 text-[10px] text-muted hover:bg-surface-2 hover:text-fg [&_svg]:size-4"
               title={t("remote.title")}
             >
               <Smartphone />
@@ -118,9 +117,9 @@ export function AppShell({ children }: { children: ReactNode }) {
             >
               {user?.avatarUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={user.avatarUrl} alt="" className="size-7 grayscale" referrerPolicy="no-referrer" />
+                <img src={user.avatarUrl} alt="" className="size-7 rounded-full" referrerPolicy="no-referrer" />
               ) : (
-                <span className="flex size-7 items-center justify-center border border-border bg-surface-2 font-mono text-xs font-semibold text-accent">
+                <span className="flex size-7 items-center justify-center rounded-full bg-accent text-xs font-semibold text-white">
                   {(current?.name ?? "M").slice(0, 1).toUpperCase()}
                 </span>
               )}

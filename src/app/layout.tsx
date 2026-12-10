@@ -1,5 +1,4 @@
-import "@fontsource-variable/archivo/standard.css";
-import "@fontsource-variable/jetbrains-mono";
+import "@fontsource-variable/inter";
 import type { Metadata, Viewport } from "next";
 import { Providers } from "@/components/providers";
 import { THEME_SCRIPT } from "@/lib/theme";
@@ -14,7 +13,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0a0b0a",
+  themeColor: "#1c1c1e",
   colorScheme: "dark light",
 };
 

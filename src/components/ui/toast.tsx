@@ -33,8 +33,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               exit={{ opacity: 0, y: 8 }}
               transition={{ duration: 0.18, ease: "easeOut" }}
               className={cn(
-                "pointer-events-auto border border-l-4 px-4 py-2 font-mono text-[12px] uppercase tracking-wider shadow-xl",
-                toast.tone === "error" ? "border-live bg-surface text-live" : "border-border border-l-accent bg-surface text-fg",
+                "pointer-events-auto rounded-full border px-4 py-2 text-[13px] font-medium shadow-xl",
+                toast.tone === "error" ? "border-live bg-surface text-live" : "border-border bg-surface-2 text-fg",
               )}
             >
               {toast.text}

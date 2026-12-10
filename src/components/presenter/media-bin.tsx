@@ -27,7 +27,7 @@ function Tile({
     <button onClick={onClick} className="group w-40 shrink-0 text-left" aria-pressed={active} title={label}>
       <div
         className={cn(
-          "relative aspect-video overflow-hidden rounded-md bg-black outline-offset-2",
+          "lift relative aspect-video overflow-hidden rounded-md bg-black outline-offset-2",
           active ? "outline outline-2 outline-select" : "outline outline-1 outline-white/5 group-hover:outline-muted",
         )}
       >

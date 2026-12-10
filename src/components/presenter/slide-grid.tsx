@@ -78,8 +78,8 @@ export function SlideGrid({
               key={slide.id}
               onClick={() => onFire(index)}
               className={cn(
-                "group relative overflow-hidden rounded-lg text-left shadow-md shadow-black/20 outline-offset-2 transition-[outline-color,transform] active:scale-[0.99]",
-                isLive ? "outline outline-[3px] outline-select" : isNext ? "outline outline-2 outline-accent/80" : "outline outline-1 outline-white/5 hover:outline-muted",
+                "lift group relative overflow-hidden rounded-lg text-left shadow-md shadow-black/20 outline-offset-2",
+                isLive ? "air-pulse outline outline-[3px] outline-select" : isNext ? "outline outline-2 outline-accent/80" : "outline outline-1 outline-white/5 hover:outline-muted",
               )}
               aria-label={`${slide.label ?? ""} ${slide.lines.join(" ")}`}
               aria-current={isLive ? "true" : undefined}

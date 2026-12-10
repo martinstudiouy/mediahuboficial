@@ -64,7 +64,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "relative my-1.5 flex min-w-[62px] flex-col items-center justify-center gap-1 rounded-md px-2.5 text-[10.5px] font-medium transition-colors [&_svg]:size-[18px]",
+                  "btn relative my-1.5 flex min-w-[62px] flex-col items-center justify-center gap-1 rounded-md px-2.5 text-[10.5px] font-medium transition-colors [&_svg]:size-[18px]",
                   active ? "bg-surface-2 text-fg [&_svg]:text-accent" : "text-muted hover:bg-surface-2/60 hover:text-fg",
                 )}
               >

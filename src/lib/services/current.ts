@@ -1,0 +1,37 @@
+"use client";
+
+import { useLiveQuery } from "dexie-react-hooks";
+import { useCallback } from "react";
+import { getDB, setMeta } from "@/lib/db/database";
+import { newService, insertRecord, patchRecord } from "@/lib/db/repo";
+import type { Service, ServiceItem } from "@/lib/db/types";
+
+/** Servicio activo del operador (por espacio, guardado en este equipo). */
+export function useCurrentService(workspaceId: string | undefined) {
+  const key = `current-service:${workspaceId ?? "none"}`;
+  const currentId = useLiveQuery(async () => (await getDB().meta.get(key))?.value as string | undefined, [key]);
+  const service = useLiveQuery(async () => (currentId ? getDB().services.get(currentId) : undefined), [currentId]);
+
+  const setCurrent = useCallback((id: string) => void setMeta(key, id), [key]);
+
+  /** Agrega un ítem al servicio activo; si no hay, crea uno para hoy. */
+  const addItem = useCallback(
+    async (item: ServiceItem, defaultTitle: string): Promise<Service> => {
+      if (!workspaceId) throw new Error("Sin espacio");
+      let target = service && !service.deleted_at ? service : undefined;
+      if (!target) {
+        const start = new Date();
+        start.setMinutes(0, 0, 0);
+        target = newService(workspaceId, { title: defaultTitle, starts_at: start.toISOString(), items: [] });
+        await insertRecord("services", target);
+        await setMeta(key, target.id);
+      }
+      const fresh = (await getDB().services.get(target.id)) ?? target;
+      await patchRecord<Service>("services", target.id, { items: [...fresh.items, item] });
+      return fresh;
+    },
+    [service, workspaceId, key],
+  );
+
+  return { currentId, service: service && !service.deleted_at ? service : undefined, setCurrent, addItem };
+}

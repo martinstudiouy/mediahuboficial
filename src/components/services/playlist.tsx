@@ -1,0 +1,171 @@
+"use client";
+
+import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
+import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+import { BookOpen, GripVertical, Music, StickyNote, Type, X } from "lucide-react";
+import { patchRecord } from "@/lib/db/repo";
+import type { Service, ServiceItem, Song } from "@/lib/db/types";
+import { useI18n } from "@/lib/i18n";
+import { cn, formatDuration, parseDuration } from "@/lib/utils";
+
+export function itemLabel(item: ServiceItem, songs: Map<string, Song>, fallback: string): string {
+  switch (item.kind) {
+    case "song":
+      return songs.get(item.song_id)?.title || fallback;
+    case "scripture":
+      return item.reference;
+    case "title":
+      return item.title || fallback;
+    case "note":
+      return item.text.split("\n")[0] || fallback;
+  }
+}
+
+const ICONS: Record<ServiceItem["kind"], React.ReactNode> = {
+  song: <Music />,
+  scripture: <BookOpen />,
+  title: <Type />,
+  note: <StickyNote />,
+};
+
+function Row({
+  item,
+  index,
+  label,
+  startTime,
+  selected,
+  live,
+  editable,
+  onSelect,
+  onRemove,
+  onDuration,
+}: {
+  item: ServiceItem;
+  index: number;
+  label: string;
+  startTime: string | null;
+  selected: boolean;
+  live: boolean;
+  editable: boolean;
+  onSelect: () => void;
+  onRemove: () => void;
+  onDuration: (sec: number) => void;
+}) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: item.id, disabled: !editable });
+  return (
+    <li
+      ref={setNodeRef}
+      style={{ transform: CSS.Transform.toString(transform), transition }}
+      className={cn(
+        "group flex items-center gap-2 rounded-lg border px-2 py-1.5 text-sm transition-colors",
+        selected ? "border-accent/60 bg-accent/10" : "border-transparent hover:bg-surface-2",
+        live && "ring-1 ring-live/70",
+        isDragging && "z-10 bg-surface-2 shadow-xl",
+      )}
+    >
+      {editable ? (
+        <button className="cursor-grab text-muted/60 hover:text-fg active:cursor-grabbing" aria-label="Reordenar" {...attributes} {...listeners}>
+          <GripVertical className="size-4" />
+        </button>
+      ) : null}
+      <span className="w-5 text-right font-mono text-xs text-muted tabular-nums">{index + 1}</span>
+      <button className="flex min-w-0 flex-1 items-center gap-2 text-left [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-muted" onClick={onSelect} onDoubleClick={onSelect}>
+        {ICONS[item.kind]}
+        <span className="truncate">{label}</span>
+        {live ? <span className="ml-1 size-1.5 shrink-0 rounded-full bg-live" aria-label="En vivo" /> : null}
+      </button>
+      {startTime ? <span className="hidden font-mono text-xs text-muted tabular-nums sm:inline">{startTime}</span> : null}
+      {editable ? (
+        <input
+          aria-label="Duración"
+          className="w-14 rounded-md border border-transparent bg-transparent px-1 text-right font-mono text-xs text-muted tabular-nums hover:border-border focus:border-accent focus:outline-none"
+          defaultValue={formatDuration(item.duration_sec)}
+          key={item.duration_sec}
+          onBlur={(e) => {
+            const v = parseDuration(e.target.value);
+            if (v !== null && v !== item.duration_sec) onDuration(v);
+            else e.target.value = formatDuration(item.duration_sec);
+          }}
+        />
+      ) : (
+        <span className="font-mono text-xs text-muted tabular-nums">{formatDuration(item.duration_sec)}</span>
+      )}
+      {editable ? (
+        <button className="text-muted/50 opacity-0 hover:text-live group-hover:opacity-100 focus:opacity-100" onClick={onRemove} aria-label="Quitar">
+          <X className="size-4" />
+        </button>
+      ) : null}
+    </li>
+  );
+}
+
+export function Playlist({
+  service,
+  songs,
+  selectedId,
+  liveItemId,
+  onSelect,
+  editable,
+}: {
+  service: Service;
+  songs: Song[] | undefined;
+  selectedId: string | null;
+  liveItemId?: string | null;
+  onSelect: (item: ServiceItem) => void;
+  editable: boolean;
+}) {
+  const { t, locale } = useI18n();
+  const songMap = new Map((songs ?? []).map((s) => [s.id, s]));
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  );
+
+  const update = (items: ServiceItem[]) => void patchRecord<Service>("services", service.id, { items });
+
+  const onDragEnd = (e: DragEndEvent) => {
+    if (!e.over || e.active.id === e.over.id) return;
+    const from = service.items.findIndex((i) => i.id === e.active.id);
+    const to = service.items.findIndex((i) => i.id === e.over!.id);
+    update(arrayMove(service.items, from, to));
+  };
+
+  const start = service.starts_at ? new Date(service.starts_at).getTime() : null;
+  const offsets = service.items.reduce<number[]>((acc, item, i) => [...acc, i === 0 ? 0 : acc[i - 1] + service.items[i - 1].duration_sec], []);
+  const times = service.items.map((_, i) =>
+    start === null ? null : new Date(start + offsets[i] * 1000).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" }),
+  );
+
+  if (service.items.length === 0) {
+    return <p className="px-3 py-8 text-center text-sm text-muted">{t("services.emptyItems")}</p>;
+  }
+
+  return (
+    <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+      <SortableContext items={service.items.map((i) => i.id)} strategy={verticalListSortingStrategy}>
+        <ol className="space-y-0.5 p-2">
+          {service.items.map((item, index) => (
+            <Row
+              key={item.id}
+              item={item}
+              index={index}
+              label={itemLabel(item, songMap, item.kind === "song" ? t("services.missingSong") : t("common.untitled"))}
+              startTime={times[index]}
+              selected={item.id === selectedId}
+              live={item.id === liveItemId}
+              editable={editable}
+              onSelect={() => onSelect(item)}
+              onRemove={() => update(service.items.filter((i) => i.id !== item.id))}
+              onDuration={(sec) => update(service.items.map((i) => (i.id === item.id ? { ...i, duration_sec: sec } : i)))}
+            />
+          ))}
+        </ol>
+      </SortableContext>
+    </DndContext>
+  );
+}
+
+export function totalDuration(service: Service): number {
+  return service.items.reduce((n, i) => n + i.duration_sec, 0);
+}

@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Levanta un Postgres temporal, aplica la migración y corre las pruebas SQL.
+# Requiere binarios de PostgreSQL 15+ (initdb, pg_ctl, psql) en el PATH.
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+DIR="$(mktemp -d)"
+PORT="${PGPORT_TEST:-5499}"
+initdb -D "$DIR/data" -A trust >/dev/null
+pg_ctl -D "$DIR/data" -o "-p $PORT -k $DIR" -l "$DIR/log" start >/dev/null
+trap 'pg_ctl -D "$DIR/data" stop >/dev/null; rm -rf "$DIR"' EXIT
+psql -h "$DIR" -p "$PORT" -d postgres -v ON_ERROR_STOP=1 -q \
+  -f "$ROOT/supabase/tests/00_stub_supabase.sql" \
+  -f "$ROOT/supabase/migrations/20261210000000_init.sql"
+psql -h "$DIR" -p "$PORT" -d postgres -f "$ROOT/supabase/tests/10_sync_and_limits.sql"

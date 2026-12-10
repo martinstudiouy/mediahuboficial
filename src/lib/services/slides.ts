@@ -1,0 +1,53 @@
+import { loadBible, getPassage, splitPassage } from "@/lib/bible/data";
+import { parseReference } from "@/lib/bible/reference";
+import { versionInfo } from "@/lib/bible/versions";
+import type { ServiceItem, Song } from "@/lib/db/types";
+import type { Slide } from "@/lib/live/types";
+import { songSlides } from "@/lib/songs/slides";
+import type { Locale } from "@/lib/i18n";
+
+export interface SlideOptions {
+  maxLines: number;
+  locale: Locale;
+}
+
+export function songToSlides(song: Song, arrangementId: string | null, opts: SlideOptions, idPrefix = song.id): Slide[] {
+  const credits = [song.author, song.ccli ? `CCLI ${song.ccli}` : ""].filter(Boolean).join(" · ");
+  return songSlides(song, arrangementId, opts.maxLines).map((s, i) => ({
+    id: `${idPrefix}:${i}`,
+    kind: "lyrics" as const,
+    lines: s.lines,
+    label: s.sectionLabel,
+    footer: i === 0 ? credits || undefined : undefined,
+  }));
+}
+
+export async function scriptureToSlides(reference: string, versionId: string, opts: SlideOptions, idPrefix: string): Promise<Slide[]> {
+  const ref = parseReference(reference, opts.locale);
+  if (!ref) return [];
+  const bible = await loadBible(versionId);
+  const verses = getPassage(bible, ref);
+  const abbr = versionInfo(versionId)?.abbreviation ?? versionId.toUpperCase();
+  return splitPassage(verses, ref, opts.locale, abbr).map((s, i) => ({
+    id: `${idPrefix}:${i}`,
+    kind: "scripture" as const,
+    lines: [s.text],
+    footer: s.reference,
+    label: s.reference.split(" · ")[0],
+  }));
+}
+
+export async function itemToSlides(item: ServiceItem, songs: Map<string, Song>, opts: SlideOptions): Promise<Slide[]> {
+  switch (item.kind) {
+    case "song": {
+      const song = songs.get(item.song_id);
+      return song && !song.deleted_at ? songToSlides(song, item.arrangement_id, opts, item.id) : [];
+    }
+    case "scripture":
+      return scriptureToSlides(item.reference, item.version_id, opts, item.id);
+    case "title":
+      return [{ id: `${item.id}:0`, kind: "title", lines: [item.title], subtitle: item.subtitle || undefined, label: item.title }];
+    case "note":
+      return [{ id: `${item.id}:0`, kind: "text", lines: item.text.split("\n").filter(Boolean), label: item.text.slice(0, 24) }];
+  }
+}

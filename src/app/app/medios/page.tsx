@@ -1,32 +1,26 @@
 "use client";
 
-import { CloudUpload, Download, Film, Image as ImageIcon, Plus, Radio, Save, Shuffle, Sparkles, Trash2, Upload } from "lucide-react";
+import { Clapperboard, CloudUpload, Download, Film, Image as ImageIcon, Lock, Plus, Radio, Save, Shuffle, Sparkles, Trash2, Upload, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { UpgradeNotice } from "@/components/app-shell/upgrade-notice";
+import { CineEditor, Slider } from "@/components/media/cine-editor";
 import { LoopCanvas } from "@/components/media/loop-canvas";
 import { Button } from "@/components/ui/button";
-import { Input, Label } from "@/components/ui/input";
+import { Input, Label, Select } from "@/components/ui/input";
+import { useBrandKit } from "@/lib/brand/store";
 import { useToast } from "@/components/ui/toast";
 import type { LoopRecord } from "@/lib/db/types";
 import { useI18n, type MessageKey } from "@/lib/i18n";
 import { useLive } from "@/lib/live/live-provider";
-import { canExportVideo, exportLoopVideo } from "@/lib/loops/export";
+import { applyBrandColors, isCinematic, newLayer, normalizeLoop, DEFAULT_CAMERA, DEFAULT_FINISH } from "@/lib/loops/cine";
+import { canExportVideo, exportLoop, EXPORT_SIZES } from "@/lib/loops/export";
+import { GALLERY, GALLERY_CATEGORIES, type GalleryCategory } from "@/lib/loops/gallery";
+import { hasWebGL2 } from "@/lib/loops/gl-renderer";
 import { DEFAULT_LOOP, PALETTES, PRESETS, type LoopConfig } from "@/lib/loops/presets";
 import { addMediaFile, deleteLoop, deleteMedia, saveLoop, seedLoops, useLoops, useMediaList, useMediaUrl } from "@/lib/media/store";
 import { cn } from "@/lib/utils";
+import { hasFeature } from "@/lib/plans";
 import { useWorkspace } from "@/lib/workspace/workspace-provider";
-
-function Slider({ label, value, min, max, step, onChange, format }: { label: string; value: number; min: number; max: number; step: number; onChange: (v: number) => void; format?: (v: number) => string }) {
-  return (
-    <label className="block">
-      <span className="label-tech flex justify-between">
-        {label}
-        <span className="text-fg/80">{format ? format(value) : value}</span>
-      </span>
-      <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} className="mt-2 w-full accent-[var(--accent)]" />
-    </label>
-  );
-}
 
 function MediaThumb({ id }: { id: string }) {
   const url = useMediaUrl(id, "thumb");
@@ -47,8 +41,22 @@ export default function MediaPage() {
   const [name, setName] = useState("");
   const [lyrics, setLyrics] = useState(true);
   const [exporting, setExporting] = useState<number | null>(null);
+  const [exportSize, setExportSize] = useState<keyof typeof EXPORT_SIZES>("1080p");
+  const [exportFps, setExportFps] = useState<30 | 60>(30);
+  const abortRef = useRef<AbortController | null>(null);
+  const [tab, setTab] = useState<GalleryCategory | "classic">("worship");
+  const [activeLayer, setActiveLayer] = useState(0);
+  const [perfScale, setPerfScale] = useState(1);
+  const [webgl] = useState(() => typeof window === "undefined" || hasWebGL2());
+  const brand = useBrandKit(wsId);
   const [dragOver, setDragOver] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+
+  const canCine = hasFeature(plan, "loops_cinematic");
+  const canLayers = hasFeature(plan, "loops_layers");
+  const can4k = hasFeature(plan, "loop_export_4k");
+  const cine = isCinematic(config) ? (normalizeLoop(config) as LoopConfig & { cine: NonNullable<LoopConfig["cine"]> }) : null;
+  const locked = !!cine && (!canCine || (cine.cine.layers.length > 1 && !canLayers));
 
   useEffect(() => {
     void seedLoops(wsId);
@@ -59,10 +67,13 @@ export default function MediaPage() {
     setEditing(l);
     setConfig(l.config);
     setName(l.name);
+    setActiveLayer(0);
+    if (l.config.cine) setTab((tb) => (tb === "classic" ? "worship" : tb));
   };
+  const loopLabel = (c: LoopConfig) => (c.cine ? t(`cine.style.${normalizeLoop(c).cine!.layers[0].style}` as MessageKey) : t(`media.preset.${c.preset}` as MessageKey));
 
   const save = async (asNew: boolean) => {
-    const rec = await saveLoop(wsId, name.trim() || t(`media.preset.${config.preset}` as MessageKey), config, asNew ? undefined : editing?.id);
+    const rec = await saveLoop(wsId, name.trim() || loopLabel(config), cine ?? config, asNew ? undefined : editing?.id);
     setEditing(rec);
     setName(rec.name);
     toast(t("media.saved"));
@@ -71,23 +82,40 @@ export default function MediaPage() {
 
   const sendLive = async () => {
     const rec = editing ?? (await save(true));
-    live.setBackground({ kind: "loop", id: rec.id, name: rec.name, loop: config });
+    live.setBackground({ kind: "loop", id: rec.id, name: rec.name, loop: cine ?? config });
   };
 
   const exportVideo = async () => {
     if (!canExportVideo()) return toast(t("media.exportUnsupported"));
+    const ctrl = new AbortController();
+    abortRef.current = ctrl;
     setExporting(0);
     try {
-      const blob = await exportLoopVideo(config, setExporting);
+      const { blob, ext } = await exportLoop(config, { ...EXPORT_SIZES[exportSize], fps: exportFps }, setExporting, ctrl.signal);
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
-      a.download = `${(name || config.preset).replace(/[^\w-]+/g, "-")}-loop.${blob.type.includes("mp4") ? "mp4" : "webm"}`;
+      a.download = `${(name || loopLabel(config)).replace(/[^\w-]+/g, "-")}-${exportSize}-${exportFps}fps.${ext}`;
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-      toast(t("media.exported"));
+      toast(t(ext === "mp4" ? "cine.exportedMp4" : "media.exported"));
+    } catch (e) {
+      if ((e as Error).name !== "AbortError") toast(t("cine.exportFailed", { error: (e as Error).message }));
     } finally {
+      abortRef.current = null;
       setExporting(null);
     }
+  };
+
+  const brandColors = () => {
+    setConfig((c) => applyBrandColors(c, brand.palette));
+    toast(t("cine.brandApplied"));
+  };
+
+  const startCine = () => {
+    setEditing(null);
+    setName("");
+    setActiveLayer(0);
+    setConfig({ ...config, period: Math.max(config.period, 12), cine: { version: 1, speed: 1, layers: [newLayer("mesh", config.colors, { seed: Math.floor(Math.random() * 1e6) })], finish: DEFAULT_FINISH, camera: DEFAULT_CAMERA } });
   };
 
   const upload = async (files: FileList | File[]) => {
@@ -109,6 +137,9 @@ export default function MediaPage() {
             <h1 className="font-display text-3xl leading-tight">{t("media.createLoop")}</h1>
             <p className="mt-2 max-w-xl text-sm text-muted">{t("media.subtitle")}</p>
           </div>
+          <Button variant="ghost" onClick={startCine}>
+            <Clapperboard /> {t("cine.new")}
+          </Button>
           <Button
             variant="ghost"
             onClick={() => {
@@ -121,109 +152,181 @@ export default function MediaPage() {
           </Button>
         </header>
 
-        <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_300px]">
-          <div className="space-y-3">
-            <div className="relative aspect-video overflow-hidden rounded-xl bg-black shadow-xl shadow-black/40 [container-type:size]">
-              <LoopCanvas config={config} />
+        <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_330px]">
+          <div className="min-w-0 space-y-3">
+            <div className="relative aspect-video overflow-hidden rounded-xl bg-black shadow-xl shadow-black/40 [container-type:size]" data-testid="loop-preview">
+              <LoopCanvas config={config} onScale={setPerfScale} />
               {lyrics ? (
                 <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center font-semibold text-white [text-shadow:0_0.25cqh_1.2cqh_rgba(0,0,0,.65)]" style={{ fontSize: "8cqh", lineHeight: 1.2 }}>
                   <p>Cuán grande es Él</p>
                   <p>cuán grande es Él</p>
                 </div>
               ) : null}
-              <span className="absolute left-3 top-3 rounded-full bg-black/50 px-2.5 py-0.5 text-[11px] font-medium text-white/85">
-                {config.period}s · loop
+              <span className="absolute left-3 top-3 flex items-center gap-1.5 rounded-full bg-black/50 px-2.5 py-0.5 text-[11px] font-medium text-white/85">
+                {cine ? <Clapperboard className="size-3" /> : null}
+                {config.period}s · loop{cine ? ` · ${t("cine.badge")}` : ""}
               </span>
+              {cine && perfScale < 1 ? (
+                <span className="absolute bottom-3 left-3 rounded-full bg-black/60 px-2.5 py-0.5 text-[11px] text-white/85" role="status">
+                  {t("cine.perf", { pct: Math.round(perfScale * 100) })}
+                </span>
+              ) : null}
             </div>
+            {cine && !webgl ? <p className="text-xs text-muted">{t("cine.noWebgl")}</p> : null}
+            {locked ? (
+              <div className="flex items-start gap-2 rounded-lg border border-accent/30 bg-accent/10 p-3 text-sm" role="note" data-testid="cine-locked">
+                <Lock className="mt-0.5 size-4 shrink-0 text-accent" />
+                <span>
+                  {canCine ? t("cine.layersLocked") : t("cine.locked")} <span className="text-muted">{t("plan.upgradeSoon")}</span>
+                </span>
+              </div>
+            ) : null}
             <div className="flex flex-wrap items-center gap-2">
               <label className="mr-auto flex items-center gap-2 text-sm text-muted">
                 <input type="checkbox" checked={lyrics} onChange={(e) => setLyrics(e.target.checked)} className="accent-[var(--accent)]" />
                 {t("present.clearText")}
               </label>
-              <Button variant="ghost" onClick={() => void exportVideo()} disabled={exporting !== null}>
-                <Download /> {exporting !== null ? t("media.exporting", { pct: exporting }) : t("media.export")}
-              </Button>
+              <Select aria-label={t("cine.resolution")} className="h-9 w-auto" value={exportSize} disabled={exporting !== null} onChange={(e) => setExportSize(e.target.value as keyof typeof EXPORT_SIZES)}>
+                <option value="1080p">1080p</option>
+                <option value="4k" disabled={!can4k}>
+                  4K{can4k ? "" : " · Pro"}
+                </option>
+              </Select>
+              <Select aria-label={t("cine.fps")} className="h-9 w-auto" value={exportFps} disabled={exporting !== null} onChange={(e) => setExportFps(Number(e.target.value) as 30 | 60)}>
+                <option value={30}>30 fps</option>
+                <option value={60}>60 fps</option>
+              </Select>
+              {exporting !== null ? (
+                <Button variant="ghost" onClick={() => abortRef.current?.abort()}>
+                  <X /> {t("media.exporting", { pct: exporting })}
+                </Button>
+              ) : (
+                <Button variant="ghost" onClick={() => void exportVideo()} disabled={locked}>
+                  <Download /> {t("media.export")}
+                </Button>
+              )}
               {canOperate ? (
-                <Button variant="live" onClick={() => void sendLive()}>
+                <Button variant="live" onClick={() => void sendLive()} disabled={locked}>
                   <Radio /> {t("media.sendLive")}
                 </Button>
               ) : null}
             </div>
 
             <div>
-              <Label>{t("media.preset")}</Label>
-              <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-7">
-                {PRESETS.map((p) => (
-                  <button key={p} onClick={() => patch({ preset: p })} className="group text-left" aria-pressed={config.preset === p}>
-                    <div className={cn("aspect-video overflow-hidden rounded-md", config.preset === p ? "outline outline-2 outline-offset-2 outline-accent" : "outline outline-1 outline-white/5 group-hover:outline-muted")}>
-                      <LoopCanvas config={{ ...config, preset: p }} still maxWidth={240} />
-                    </div>
-                    <span className={cn("mt-1 block text-[12px]", config.preset === p ? "text-accent" : "text-muted")}>{t(`media.preset.${p}` as MessageKey)}</span>
+              <div className="mb-2 flex flex-wrap items-center gap-1" role="tablist" aria-label={t("cine.gallery")}>
+                {[...GALLERY_CATEGORIES, "classic" as const].map((c) => (
+                  <button
+                    key={c}
+                    role="tab"
+                    aria-selected={tab === c}
+                    onClick={() => setTab(c)}
+                    className={cn("press rounded-full px-3 py-1 text-[12px] transition-colors", tab === c ? "bg-accent text-white" : "bg-surface-2 text-muted hover:text-fg")}
+                  >
+                    {t(`cine.cat.${c}` as MessageKey)}
                   </button>
                 ))}
               </div>
+              {tab === "classic" ? (
+                <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-7">
+                  {PRESETS.map((p) => (
+                    <button key={p} onClick={() => setConfig((c) => ({ ...c, preset: p, cine: undefined }))} className="group text-left" aria-pressed={!cine && config.preset === p}>
+                      <div className={cn("aspect-video overflow-hidden rounded-md", !cine && config.preset === p ? "outline outline-2 outline-offset-2 outline-accent" : "outline outline-1 outline-white/5 group-hover:outline-muted")}>
+                        <LoopCanvas config={{ ...config, preset: p, cine: undefined }} still maxWidth={240} />
+                      </div>
+                      <span className={cn("mt-1 block text-[12px]", !cine && config.preset === p ? "text-accent" : "text-muted")}>{t(`media.preset.${p}` as MessageKey)}</span>
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-6" data-testid="cine-gallery">
+                  {GALLERY.filter((g) => g.category === tab).map((g) => (
+                    <button
+                      key={g.id}
+                      onClick={() => {
+                        setEditing(null);
+                        setName(t(`cine.p.${g.id}` as MessageKey));
+                        setActiveLayer(0);
+                        setConfig(g.config);
+                      }}
+                      className="group text-left"
+                      data-preset={g.id}
+                    >
+                      <div className="relative aspect-video overflow-hidden rounded-md outline outline-1 outline-white/5 transition group-hover:outline-muted">
+                        <LoopCanvas config={g.config} still maxWidth={280} />
+                        {!canCine ? <Lock className="absolute right-1.5 top-1.5 size-3.5 text-white/80" /> : null}
+                      </div>
+                      <span className="mt-1 block truncate text-[12px] text-muted group-hover:text-fg">{t(`cine.p.${g.id}` as MessageKey)}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
 
-          <div className="space-y-5">
+          <div className="space-y-4">
             <div>
               <Label htmlFor="loop-name">{t("media.name")}</Label>
-              <Input id="loop-name" value={name} onChange={(e) => setName(e.target.value)} placeholder={t(`media.preset.${config.preset}` as MessageKey)} />
+              <Input id="loop-name" value={name} onChange={(e) => setName(e.target.value)} placeholder={loopLabel(config)} />
             </div>
-            <div>
-              <Label>{t("media.palette")}</Label>
-              <div className="grid grid-cols-3 gap-1.5">
-                {PALETTES.map((p) => (
-                  <button
-                    key={p.name}
-                    onClick={() => patch({ colors: p.colors, background: p.background })}
-                    className="flex h-8 items-center gap-1.5 rounded-md bg-surface-2 px-1.5 text-[11px] text-muted hover:text-fg"
-                  >
-                    <span className="flex">
-                      {p.colors.map((c) => (
-                        <span key={c} className="size-3 first:rounded-l-full last:rounded-r-full" style={{ background: c }} />
-                      ))}
-                    </span>
-                    <span className="truncate">{p.name}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-            <div>
-              <Label>{t("media.colors")}</Label>
-              <div className="flex items-center gap-2">
-                {config.colors.map((c, i) => (
-                  <input
-                    key={i}
-                    type="color"
-                    value={c}
-                    aria-label={`${t("media.colors")} ${i + 1}`}
-                    onChange={(e) => patch({ colors: config.colors.map((x, j) => (j === i ? e.target.value : x)) as LoopConfig["colors"] })}
-                    className="h-9 w-12 cursor-pointer rounded-md border border-border bg-transparent p-0.5"
-                  />
-                ))}
-                <span className="label-tech ml-2">{t("media.bgColor")}</span>
-                <input type="color" value={config.background} aria-label={t("media.bgColor")} onChange={(e) => patch({ background: e.target.value })} className="h-9 w-12 cursor-pointer rounded-md border border-border bg-transparent p-0.5" />
-              </div>
-            </div>
-            <Slider label={t("media.period")} value={config.period} min={6} max={40} step={1} onChange={(v) => patch({ period: v })} format={(v) => `${v}s`} />
-            <Slider label={t("media.density")} value={config.density} min={0.3} max={2} step={0.1} onChange={(v) => patch({ density: v })} format={(v) => v.toFixed(1)} />
-            <Slider label={t("media.softness")} value={config.softness} min={0} max={1} step={0.05} onChange={(v) => patch({ softness: v })} format={(v) => `${Math.round(v * 100)}%`} />
-            <div className="flex items-center gap-3">
-              <label className="flex items-center gap-2 text-sm">
-                <input type="checkbox" checked={config.vignette} onChange={(e) => patch({ vignette: e.target.checked })} className="accent-[var(--accent)]" />
-                {t("media.vignette")}
-              </label>
-              <Button size="sm" variant="ghost" className="ml-auto" onClick={() => patch({ seed: Math.floor(Math.random() * 1e6) })}>
-                <Shuffle /> {t("media.shuffle")}
-              </Button>
-            </div>
+            {cine ? (
+              <CineEditor config={cine} onChange={setConfig} active={activeLayer} onActive={setActiveLayer} canLayers={canLayers} onBrandColors={brandColors} />
+            ) : (
+              <>
+                <div>
+                  <Label>{t("media.palette")}</Label>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {PALETTES.map((p) => (
+                      <button key={p.name} onClick={() => patch({ colors: p.colors, background: p.background })} className="flex h-8 items-center gap-1.5 rounded-md bg-surface-2 px-1.5 text-[11px] text-muted hover:text-fg">
+                        <span className="flex">
+                          {p.colors.map((c) => (
+                            <span key={c} className="size-3 first:rounded-l-full last:rounded-r-full" style={{ background: c }} />
+                          ))}
+                        </span>
+                        <span className="truncate">{p.name}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <Button variant="ghost" className="w-full justify-center" onClick={brandColors}>
+                  <Sparkles /> {t("cine.brandColors")}
+                </Button>
+                <div>
+                  <Label>{t("media.colors")}</Label>
+                  <div className="flex items-center gap-2">
+                    {config.colors.map((c, i) => (
+                      <input
+                        key={i}
+                        type="color"
+                        value={c}
+                        aria-label={`${t("media.colors")} ${i + 1}`}
+                        onChange={(e) => patch({ colors: config.colors.map((x, j) => (j === i ? e.target.value : x)) as LoopConfig["colors"] })}
+                        className="h-9 w-12 cursor-pointer rounded-md border border-border bg-transparent p-0.5"
+                      />
+                    ))}
+                    <span className="label-tech ml-2">{t("media.bgColor")}</span>
+                    <input type="color" value={config.background} aria-label={t("media.bgColor")} onChange={(e) => patch({ background: e.target.value })} className="h-9 w-12 cursor-pointer rounded-md border border-border bg-transparent p-0.5" />
+                  </div>
+                </div>
+                <Slider label={t("media.period")} value={config.period} min={6} max={40} step={1} onChange={(v) => patch({ period: v })} format={(v) => `${v}s`} />
+                <Slider label={t("media.density")} value={config.density} min={0.3} max={2} step={0.1} onChange={(v) => patch({ density: v })} format={(v) => v.toFixed(1)} />
+                <Slider label={t("media.softness")} value={config.softness} min={0} max={1} step={0.05} onChange={(v) => patch({ softness: v })} format={(v) => `${Math.round(v * 100)}%`} />
+                <div className="flex items-center gap-3">
+                  <label className="flex items-center gap-2 text-sm">
+                    <input type="checkbox" checked={config.vignette} onChange={(e) => patch({ vignette: e.target.checked })} className="accent-[var(--accent)]" />
+                    {t("media.vignette")}
+                  </label>
+                  <Button size="sm" variant="ghost" className="ml-auto" onClick={() => patch({ seed: Math.floor(Math.random() * 1e6) })}>
+                    <Shuffle /> {t("media.shuffle")}
+                  </Button>
+                </div>
+              </>
+            )}
             <div className="flex gap-2">
-              <Button variant="primary" className="flex-1" onClick={() => void save(false)}>
+              <Button variant="primary" className="flex-1" onClick={() => void save(false)} disabled={locked}>
                 <Save /> {t("media.save")}
               </Button>
               {editing ? (
-                <Button onClick={() => void save(true)} title={t("media.saveAsNew")} aria-label={t("media.saveAsNew")}>
+                <Button onClick={() => void save(true)} title={t("media.saveAsNew")} aria-label={t("media.saveAsNew")} disabled={locked}>
                   <Plus />
                 </Button>
               ) : null}
@@ -247,7 +350,7 @@ export default function MediaPage() {
                 </span>
                 <span className="min-w-0">
                   <span className={cn("block truncate text-sm", editing?.id === l.id && "font-medium")}>{l.name}</span>
-                  <span className="block text-[11px] text-muted">{t(`media.preset.${l.config.preset}` as MessageKey)} · {l.config.period}s</span>
+                  <span className="block text-[11px] text-muted">{loopLabel(l.config)} · {l.config.period}s</span>
                 </span>
               </button>
               <button className="p-1 text-muted opacity-0 hover:text-live group-hover:opacity-100" aria-label={t("common.delete")} onClick={() => void deleteLoop(l.id)}>

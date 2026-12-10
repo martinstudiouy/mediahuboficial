@@ -4,6 +4,8 @@
  * proyectarse ni al exportarse como video.
  */
 
+import type { CineConfig } from "./cine";
+
 export type LoopPreset = "aurora" | "bokeh" | "waves" | "rays" | "particles" | "horizon" | "gradient";
 
 export interface LoopConfig {
@@ -19,6 +21,8 @@ export interface LoopConfig {
   softness: number;
   seed: number;
   vignette: boolean;
+  /** Loop cinematográfico (WebGL2). Si falta, se usa el estilo 2D de `preset`. */
+  cine?: CineConfig;
 }
 
 export const PRESETS: LoopPreset[] = ["aurora", "bokeh", "waves", "rays", "particles", "horizon", "gradient"];

@@ -12,3 +12,5 @@ psql -h "$DIR" -p "$PORT" -d postgres -v ON_ERROR_STOP=1 -q \
   -f "$ROOT/supabase/tests/00_stub_supabase.sql" \
   -f "$ROOT/supabase/migrations/20261210000000_init.sql"
 psql -h "$DIR" -p "$PORT" -d postgres -f "$ROOT/supabase/tests/10_sync_and_limits.sql"
+psql -h "$DIR" -p "$PORT" -d postgres -v ON_ERROR_STOP=1 -q -f "$ROOT/supabase/migrations/20261210180000_library_cloud.sql"
+psql -h "$DIR" -p "$PORT" -d postgres -f "$ROOT/supabase/tests/20_library.sql"

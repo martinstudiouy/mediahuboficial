@@ -1,7 +1,8 @@
 "use client";
 
-import { Download, Film, Image as ImageIcon, Plus, Radio, Save, Shuffle, Sparkles, Trash2, Upload } from "lucide-react";
+import { CloudUpload, Download, Film, Image as ImageIcon, Plus, Radio, Save, Shuffle, Sparkles, Trash2, Upload } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { UpgradeNotice } from "@/components/app-shell/upgrade-notice";
 import { LoopCanvas } from "@/components/media/loop-canvas";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
@@ -37,7 +38,7 @@ export default function MediaPage() {
   const { t } = useI18n();
   const toast = useToast();
   const live = useLive();
-  const { current, canOperate } = useWorkspace();
+  const { current, canOperate, plan } = useWorkspace();
   const wsId = current!.id;
   const loops = useLoops(wsId);
   const media = useMediaList(wsId);
@@ -288,6 +289,7 @@ export default function MediaPage() {
             void upload(e.dataTransfer.files);
           }}
         >
+          {(media ?? []).some((m) => m._syncError?.startsWith("PLAN_LIMIT:storage")) ? <UpgradeNotice kind="storage" plan={plan} className="mb-3" /> : null}
           {(media ?? []).length === 0 ? (
             <button onClick={() => fileRef.current?.click()} className="flex h-full min-h-40 w-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border text-sm text-muted hover:text-fg">
               <Upload className="size-5" />
@@ -304,6 +306,14 @@ export default function MediaPage() {
                   >
                     <MediaThumb id={m.id} />
                     <span className="absolute left-1 top-1 text-white/80">{m.type === "video" ? <Film className="size-3.5" /> : <ImageIcon className="size-3.5" />}</span>
+                    {!current?.is_local && m._needsUpload ? (
+                      <span
+                        className={cn("absolute right-1 top-1 rounded bg-black/60 p-0.5", m._syncError ? "text-live" : "animate-pulse text-white/80")}
+                        title={m._syncError ? t("media.uploadFailed", { error: m._syncError }) : t("media.uploading")}
+                      >
+                        <CloudUpload className="size-3.5" />
+                      </span>
+                    ) : null}
                   </button>
                   <div className="mt-1 flex items-center gap-1">
                     <span className="min-w-0 flex-1 truncate text-[12px] text-muted">{m.name}</span>

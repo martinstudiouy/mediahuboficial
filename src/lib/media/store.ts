@@ -1,12 +1,15 @@
 "use client";
 
 /**
- * Biblioteca de medios local: archivos de imagen/video, loops generativos y
- * anuncios. Todo en IndexedDB de este equipo, disponible sin conexión.
+ * Biblioteca de medios: archivos de imagen/video, loops generativos y anuncios.
+ * Se guarda primero en IndexedDB (funciona sin conexión) y el motor de
+ * sincronización la sube a Supabase cuando hay sesión en la nube.
  */
 import { useLiveQuery } from "dexie-react-hooks";
 import { useEffect, useState } from "react";
 import { getDB } from "@/lib/db/database";
+import { emitWrite } from "@/lib/db/repo";
+import { ensureMediaDownloaded } from "@/lib/sync/library";
 import type { AnnouncementDeck, AnnouncementSlide, LoopRecord, MediaRecord } from "@/lib/db/types";
 import { DEFAULT_LOOP, type LoopConfig } from "@/lib/loops/presets";
 import { uid } from "@/lib/utils";
@@ -15,21 +18,21 @@ export const MAX_MEDIA_BYTES = 300 * 1024 * 1024;
 
 export function useMediaList(workspaceId: string | undefined): MediaRecord[] | undefined {
   return useLiveQuery(
-    async () => (workspaceId ? (await getDB().media.where("workspace_id").equals(workspaceId).toArray()).sort((a, b) => b.created_at.localeCompare(a.created_at)) : []),
+    async () => (workspaceId ? (await getDB().media.where("workspace_id").equals(workspaceId).filter((r) => !r.deleted_at).toArray()).sort((a, b) => b.created_at.localeCompare(a.created_at)) : []),
     [workspaceId],
   );
 }
 
 export function useLoops(workspaceId: string | undefined): LoopRecord[] | undefined {
   return useLiveQuery(
-    async () => (workspaceId ? (await getDB().loops.where("workspace_id").equals(workspaceId).toArray()).sort((a, b) => b.updated_at.localeCompare(a.updated_at)) : []),
+    async () => (workspaceId ? (await getDB().loops.where("workspace_id").equals(workspaceId).filter((r) => !r.deleted_at).toArray()).sort((a, b) => b.updated_at.localeCompare(a.updated_at)) : []),
     [workspaceId],
   );
 }
 
 export function useDecks(workspaceId: string | undefined): AnnouncementDeck[] | undefined {
   return useLiveQuery(
-    async () => (workspaceId ? (await getDB().decks.where("workspace_id").equals(workspaceId).toArray()).sort((a, b) => a.name.localeCompare(b.name)) : []),
+    async () => (workspaceId ? (await getDB().decks.where("workspace_id").equals(workspaceId).filter((r) => !r.deleted_at).toArray()).sort((a, b) => a.name.localeCompare(b.name)) : []),
     [workspaceId],
   );
 }
@@ -39,6 +42,11 @@ export function useMediaUrl(id: string | null | undefined, which: "blob" | "thum
   const record = useLiveQuery(async () => (id ? getDB().media.get(id) : undefined), [id]);
   const [url, setUrl] = useState<string | null>(null);
   const blob = record ? (which === "thumb" ? (record.thumb ?? record.blob) : record.blob) : null;
+  const missing = Boolean(record && !record.deleted_at && !record.blob && (which === "blob" || !record.thumb));
+  useEffect(() => {
+    // Archivo subido desde otro equipo: se descarga una vez y queda guardado aquí.
+    if (missing && id) void ensureMediaDownloaded(id, which);
+  }, [missing, id, which]);
   useEffect(() => {
     if (!blob) return;
     const u = URL.createObjectURL(blob);
@@ -92,6 +100,7 @@ export async function addMediaFile(workspaceId: string, file: File): Promise<Med
   const type = file.type.startsWith("video/") ? "video" : file.type.startsWith("image/") ? "image" : null;
   if (!type) throw new Error("UNSUPPORTED");
   if (file.size > MAX_MEDIA_BYTES) throw new Error("TOO_BIG");
+  const now = new Date().toISOString();
   const record: MediaRecord = {
     id: uid(),
     workspace_id: workspaceId,
@@ -100,15 +109,25 @@ export async function addMediaFile(workspaceId: string, file: File): Promise<Med
     mime: file.type,
     size: file.size,
     blob: file,
-    thumb: await makeThumb(file, type),
-    created_at: new Date().toISOString(),
+    thumb: null,
+    created_at: now,
+    updated_at: now,
+    uploaded: false,
+    _dirty: 1,
+    _needsUpload: 1,
   };
+  record.thumb = await makeThumb(file, type);
+  record.has_thumb = Boolean(record.thumb);
   await getDB().media.put(record);
+  emitWrite();
   return record;
 }
 
+/** Baja lógica: se propaga a los demás equipos y libera el archivo local. */
 export async function deleteMedia(id: string): Promise<void> {
-  await getDB().media.delete(id);
+  const now = new Date().toISOString();
+  await getDB().media.update(id, { deleted_at: now, updated_at: now, blob: null, thumb: null, _dirty: 1, _needsUpload: 0 });
+  emitWrite();
 }
 
 export async function saveLoop(workspaceId: string, name: string, config: LoopConfig, id?: string): Promise<LoopRecord> {
@@ -121,14 +140,26 @@ export async function saveLoop(workspaceId: string, name: string, config: LoopCo
     config,
     created_at: existing?.created_at ?? now,
     updated_at: now,
+    _dirty: 1,
   };
   await getDB().loops.put(record);
+  emitWrite();
   return record;
 }
 
 export async function deleteLoop(id: string): Promise<void> {
-  await getDB().loops.delete(id);
+  const now = new Date().toISOString();
+  await getDB().loops.update(id, { deleted_at: now, updated_at: now, _dirty: 1 });
+  emitWrite();
 }
+
+/** Id fijo por espacio para los loops de ejemplo: así no se duplican entre equipos. */
+function seedId(workspaceId: string, index: number): string {
+  return `${workspaceId.slice(0, 24)}${(0xa000 + index).toString(16).padStart(12, "0")}`;
+}
+
+/** Fecha antigua para los ejemplos: cualquier edición o baja real les gana. */
+const SEED_DATE = "2000-01-01T00:00:00.000Z";
 
 /** Loops de ejemplo para que la bandeja no arranque vacía. */
 export async function seedLoops(workspaceId: string): Promise<void> {
@@ -143,7 +174,20 @@ export async function seedLoops(workspaceId: string): Promise<void> {
     ["Rayos", { preset: "rays", colors: ["#fff3d6", "#ffc857", "#d9b26a"], background: "#070604" }],
     ["Polvo de luz", { preset: "particles", colors: ["#9b6bff", "#ff3d71", "#e9ede6"], background: "#07040d" }],
   ];
-  for (const [name, patch] of samples) await saveLoop(workspaceId, name, { ...DEFAULT_LOOP, ...patch, seed: Math.floor(Math.random() * 1e6) });
+  for (const [i, [name, patch]] of samples.entries()) {
+    const id = seedId(workspaceId, i);
+    if (await db.loops.get(id)) continue;
+    await db.loops.put({
+      id,
+      workspace_id: workspaceId,
+      name,
+      config: { ...DEFAULT_LOOP, ...patch, seed: 1000 + i * 7919 },
+      created_at: SEED_DATE,
+      updated_at: SEED_DATE,
+      _dirty: 1,
+    });
+  }
+  emitWrite();
 }
 
 export function newAnnouncementSlide(): AnnouncementSlide {
@@ -160,17 +204,22 @@ export async function createDeck(workspaceId: string, name: string): Promise<Ann
     slides: [newAnnouncementSlide()],
     created_at: now,
     updated_at: now,
+    _dirty: 1,
   };
   await getDB().decks.put(deck);
+  emitWrite();
   return deck;
 }
 
 export async function updateDeck(id: string, patch: Partial<AnnouncementDeck>): Promise<void> {
-  await getDB().decks.update(id, { ...patch, updated_at: new Date().toISOString() });
+  await getDB().decks.update(id, { ...patch, updated_at: new Date().toISOString(), _dirty: 1 });
+  emitWrite();
 }
 
 export async function deleteDeck(id: string): Promise<void> {
-  await getDB().decks.delete(id);
+  const now = new Date().toISOString();
+  await getDB().decks.update(id, { deleted_at: now, updated_at: now, _dirty: 1 });
+  emitWrite();
 }
 
 export function deckToSlides(deck: AnnouncementDeck) {

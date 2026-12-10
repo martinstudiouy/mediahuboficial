@@ -115,7 +115,7 @@ export function hasFeature(plan: PlanId, feature: Feature): boolean {
   return PLANS[plan].features.includes(feature);
 }
 
-export type LimitKind = "songs" | "members" | "workspaces" | "bible_versions";
+export type LimitKind = "songs" | "members" | "workspaces" | "bible_versions" | "storage";
 
 export function canAdd(plan: PlanId, kind: LimitKind, currentCount: number): boolean {
   const p = PLANS[plan];
@@ -123,12 +123,13 @@ export function canAdd(plan: PlanId, kind: LimitKind, currentCount: number): boo
     kind === "songs" ? p.maxSongs
     : kind === "members" ? p.maxMembers
     : kind === "workspaces" ? p.maxWorkspacesPerOwner
+    : kind === "storage" ? null // se controla en el servidor por bytes, no por cantidad
     : p.maxBibleVersions;
   return limit === null || currentCount < limit;
 }
 
 /** Traduce un error del servidor `PLAN_LIMIT:<tipo>` al tipo de límite. */
 export function parsePlanLimitError(message: string | undefined | null): LimitKind | null {
-  const match = message?.match(/PLAN_LIMIT:(songs|members|workspaces|bible_versions)/);
+  const match = message?.match(/PLAN_LIMIT:(songs|members|workspaces|bible_versions|storage)/);
   return (match?.[1] as LimitKind | undefined) ?? null;
 }

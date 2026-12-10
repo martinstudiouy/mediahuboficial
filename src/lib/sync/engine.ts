@@ -9,6 +9,7 @@ import { getDB, getMeta, setMeta } from "@/lib/db/database";
 import { onLocalWrite } from "@/lib/db/repo";
 import type { SyncRecord, SyncTable } from "@/lib/db/types";
 import { parsePlanLimitError } from "@/lib/plans";
+import { LIBRARY_TABLES, REMOTE_TABLE, countLibraryPending, pullLibrary, pushLibrary } from "./library";
 import { fromRemote, mergeByField, toRemote } from "./merge";
 import { setSyncSnapshot } from "./status";
 
@@ -34,7 +35,7 @@ async function countPending(workspaceId: string): Promise<number> {
   for (const name of TABLES) {
     total += await tableOf(name).where({ workspace_id: workspaceId, _dirty: 1 }).count();
   }
-  return total;
+  return total + (await countLibraryPending(workspaceId));
 }
 
 export class SyncEngine {
@@ -68,11 +69,12 @@ export class SyncEngine {
 
     if (this.supabase) {
       this.timer = setInterval(() => void this.syncNow(), INTERVAL_MS);
-      this.channel = this.supabase
-        .channel(`ws-${this.workspaceId}`)
-        .on("postgres_changes", { event: "*", schema: "public", table: "songs", filter: `workspace_id=eq.${this.workspaceId}` }, () => void this.syncNow())
-        .on("postgres_changes", { event: "*", schema: "public", table: "services", filter: `workspace_id=eq.${this.workspaceId}` }, () => void this.syncNow())
-        .subscribe();
+      let channel = this.supabase.channel(`ws-${this.workspaceId}`);
+      const remoteTables = [...TABLES, ...LIBRARY_TABLES.map((t) => REMOTE_TABLE[t])];
+      for (const table of remoteTables) {
+        channel = channel.on("postgres_changes", { event: "*", schema: "public", table, filter: `workspace_id=eq.${this.workspaceId}` }, () => void this.syncNow());
+      }
+      this.channel = channel.subscribe();
     }
     void this.syncNow();
   }
@@ -104,6 +106,8 @@ export class SyncEngine {
       setSyncSnapshot({ save: "syncing" });
       for (const name of TABLES) await this.push(name);
       for (const name of TABLES) await this.pull(name);
+      await pushLibrary(this.supabase, this.workspaceId, isNetworkError);
+      await pullLibrary(this.supabase, this.workspaceId);
       setSyncSnapshot({ lastSyncedAt: Date.now(), error: null });
     } catch (error) {
       setSyncSnapshot({ error: isNetworkError(error) ? null : String((error as Error)?.message ?? error) });

@@ -8,7 +8,11 @@ import { cn } from "@/lib/utils";
 /** Aviso amable en el punto exacto donde se alcanza un límite del plan. */
 export function UpgradeNotice({ kind, plan, className }: { kind: LimitKind; plan: PlanId; className?: string }) {
   const { t } = useI18n();
-  const limit = kind === "songs" ? PLANS[plan].maxSongs : kind === "members" ? PLANS[plan].maxMembers : null;
+  const limit =
+    kind === "songs" ? PLANS[plan].maxSongs
+    : kind === "members" ? PLANS[plan].maxMembers
+    : kind === "storage" ? `${Math.round(PLANS[plan].storageMb / 1024) || PLANS[plan].storageMb / 1000} GB`
+    : null;
   return (
     <div className={cn("flex items-start gap-3 rounded-lg border border-accent/30 bg-accent/10 p-3 text-sm", className)} role="note">
       <Sparkles className="mt-0.5 size-4 shrink-0 text-accent" />

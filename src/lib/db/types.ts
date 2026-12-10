@@ -95,29 +95,46 @@ export type SyncTable = "songs" | "services";
 export type SyncRecord = Song | Service;
 
 /**
- * Medios, loops y anuncios viven en este equipo (IndexedDB). Los archivos pesan
- * demasiado para la sincronización por campo; subirlos a Supabase Storage es Fase 3.
+ * Biblioteca (medios, loops y anuncios). Se guarda en IndexedDB y, con sesión en la nube,
+ * se sincroniza con Supabase: gana el registro con `updated_at` más nuevo y las bajas son lógicas.
+ * Los archivos viajan aparte, por Supabase Storage.
  */
-export interface MediaRecord {
+export interface LibraryMeta {
+  updated_at: string;
+  deleted_at?: string | null;
+  server_updated_at?: string | null;
+  /** 1 si hay cambios locales sin subir. */
+  _dirty?: 0 | 1;
+  _syncError?: string | null;
+}
+
+export type LibraryTable = "loops" | "decks" | "media";
+
+export interface MediaRecord extends LibraryMeta {
   id: string;
   workspace_id: string;
   name: string;
   type: "image" | "video";
   mime: string;
   size: number;
-  blob: Blob;
+  /** null mientras el archivo de otro equipo no se descargó. */
+  blob: Blob | null;
   /** Miniatura JPEG pequeña para la bandeja de medios. */
   thumb: Blob | null;
+  has_thumb?: boolean;
+  /** true cuando el archivo ya está en Storage. */
+  uploaded?: boolean;
+  /** 1 si el archivo de este equipo falta subir a Storage. */
+  _needsUpload?: 0 | 1;
   created_at: string;
 }
 
-export interface LoopRecord {
+export interface LoopRecord extends LibraryMeta {
   id: string;
   workspace_id: string;
   name: string;
   config: LoopConfig;
   created_at: string;
-  updated_at: string;
 }
 
 export interface AnnouncementSlide {
@@ -130,12 +147,11 @@ export interface AnnouncementSlide {
   background: Background | null;
 }
 
-export interface AnnouncementDeck {
+export interface AnnouncementDeck extends LibraryMeta {
   id: string;
   workspace_id: string;
   name: string;
   interval_sec: number;
   slides: AnnouncementSlide[];
   created_at: string;
-  updated_at: string;
 }

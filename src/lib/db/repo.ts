@@ -15,7 +15,7 @@ export function onLocalWrite(listener: Listener): () => void {
   return () => writeListeners.delete(listener);
 }
 
-function emitWrite(): void {
+export function emitWrite(): void {
   for (const l of writeListeners) l();
 }
 

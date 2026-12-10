@@ -3,7 +3,7 @@
 import { motion } from "framer-motion";
 import { BookOpen, MonitorPlay, Music, Sparkles, WifiOff } from "lucide-react";
 import Link from "next/link";
-import { LogoMark } from "@/components/brand";
+import { Wordmark } from "@/components/brand";
 import { SlideRenderer } from "@/components/presenter/slide-renderer";
 import { Button } from "@/components/ui/button";
 import { useI18n, type MessageKey } from "@/lib/i18n";
@@ -18,7 +18,7 @@ const FEATURES: Array<{ icon: React.ReactNode; key: MessageKey }> = [
   { icon: <WifiOff />, key: "landing.f4" },
 ];
 
-const BG: Background = { kind: "loop", id: "demo", name: "Aurora", loop: { ...DEFAULT_LOOP, colors: ["#0a84ff", "#bf5af2", "#ff375f"], background: "#07060d" } };
+const BG: Background = { kind: "loop", id: "demo", name: "Aurora", loop: { ...DEFAULT_LOOP, colors: ["#6e4bff", "#a35bff", "#ff7a59"], background: "#0b0a10" } };
 
 const DEMO: Slide[] = [
   { id: "d1", kind: "lyrics", lines: ["Señor mi Dios", "al contemplar los cielos"], label: "Verso 1", group: "verse" },
@@ -35,10 +35,7 @@ export default function Home() {
     <div className="relative min-h-dvh overflow-hidden bg-bg">
       <div className="pointer-events-none absolute -top-40 left-1/2 h-[520px] w-[900px] -translate-x-1/2 rounded-full bg-accent/20 blur-[140px]" aria-hidden />
       <header className="relative mx-auto flex max-w-7xl items-center justify-between px-6 py-5">
-        <div className="flex items-center gap-2">
-          <LogoMark />
-          <span className="font-display text-xl leading-none">Mediahub</span>
-        </div>
+        <Wordmark />
         <Button asChild variant="secondary" size="sm">
           <Link href="/login">{t("auth.signInGoogle")}</Link>
         </Button>
@@ -52,7 +49,7 @@ export default function Home() {
           <h1 className="font-display mt-6 text-balance text-5xl leading-[1.02] sm:text-7xl">Proyectá el culto con calma.</h1>
           <p className="mx-auto mt-5 max-w-xl text-lg text-muted">{t("app.tagline")}</p>
           <div className="mt-8 flex justify-center gap-3">
-            <Button asChild variant="primary" size="lg" className="rounded-full px-7">
+            <Button asChild variant="brand" size="lg" className="rounded-full px-7">
               <Link href="/app">{t("landing.cta")}</Link>
             </Button>
           </div>
@@ -74,7 +71,7 @@ export default function Home() {
             <ul className="space-y-0.5 border-r border-black/30 p-2 text-[12px] max-md:hidden">
               <li className="rounded-md px-2 py-1 font-semibold uppercase tracking-wide" style={{ background: "color-mix(in oklab, #30d158 22%, transparent)" }}>Antes del culto</li>
               <li className="px-2 py-1 text-fg/80">Anuncios</li>
-              <li className="rounded-md px-2 py-1 font-semibold uppercase tracking-wide" style={{ background: "color-mix(in oklab, #0a84ff 22%, transparent)" }}>Alabanza</li>
+              <li className="rounded-md px-2 py-1 font-semibold uppercase tracking-wide" style={{ background: "color-mix(in oklab, #6e4bff 30%, transparent)" }}>Alabanza</li>
               <li className="rounded-md bg-accent px-2 py-1 text-white">Cuán grande es Él</li>
               <li className="px-2 py-1 text-fg/80">Sublime gracia</li>
               <li className="rounded-md px-2 py-1 font-semibold uppercase tracking-wide" style={{ background: "color-mix(in oklab, #bf5af2 22%, transparent)" }}>Mensaje</li>

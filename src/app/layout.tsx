@@ -1,4 +1,3 @@
-import "@fontsource-variable/inter";
 import type { Metadata, Viewport } from "next";
 import { Providers } from "@/components/providers";
 import { THEME_SCRIPT } from "@/lib/theme";
@@ -13,7 +12,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#1c1c1e",
+  themeColor: "#0b0a10",
   colorScheme: "dark light",
 };
 

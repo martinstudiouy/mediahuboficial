@@ -5,12 +5,13 @@ import type { ButtonHTMLAttributes } from "react";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "btn relative inline-flex items-center justify-center gap-2 overflow-hidden whitespace-nowrap rounded-md text-[13px] font-medium disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0",
+  "btn relative inline-flex items-center justify-center gap-2 overflow-hidden whitespace-nowrap rounded-full text-[13px] font-medium disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0",
   {
     variants: {
       variant: {
-        primary: "btn-primary bg-accent text-accent-fg hover:brightness-110",
-        secondary: "btn-secondary bg-surface-2 text-fg border border-white/[0.06] hover:bg-[color-mix(in_oklab,var(--surface-2)_85%,white)]",
+        primary: "btn-primary bg-accent text-accent-fg hover:bg-accent-2",
+        brand: "btn-primary btn-brand",
+        secondary: "btn-secondary bg-surface-2 text-fg border border-border hover:bg-[color-mix(in_oklab,var(--surface-2)_85%,white)]",
         ghost: "text-muted hover:text-fg hover:bg-surface-2",
         danger: "btn-danger bg-live/10 text-live border border-live/30 hover:bg-live/20",
         live: "btn-live bg-live text-white hover:brightness-110",

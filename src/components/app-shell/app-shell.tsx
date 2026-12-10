@@ -12,7 +12,7 @@ import { openOutputWindow } from "@/lib/live/output-window";
 import { trialDaysLeft } from "@/lib/plans";
 import { useWorkspace } from "@/lib/workspace/workspace-provider";
 import { cn } from "@/lib/utils";
-import { LogoMark } from "@/components/brand";
+import { LogoMark, WordmarkText } from "@/components/brand";
 import { CommandPalette } from "./command-palette";
 import { Clock } from "./clock";
 import { SaveStatus } from "./save-status";
@@ -52,7 +52,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <header className="flex h-14 shrink-0 items-center gap-2 border-b border-black/30 bg-surface px-3 shadow-sm">
         <Link href="/app" className="mr-2 flex items-center gap-2" aria-label="Mediahub">
           <LogoMark />
-          <span className="font-display hidden text-[19px] leading-none tracking-wide xl:inline">Mediahub</span>
+          <WordmarkText className="hidden xl:inline" />
         </Link>
 
         <nav className="flex h-full items-stretch overflow-x-auto" aria-label="Principal">
@@ -112,7 +112,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           >
             <CircleHelp />
           </Button>
-          <Button variant="primary" size="sm" className="h-10" onClick={() => void openOutputWindow()} title={t("present.outputHint")} data-tour="open-output">
+          <Button variant="brand" size="sm" className="h-10" onClick={() => void openOutputWindow()} title={t("present.outputHint")} data-tour="open-output">
             <Monitor />
             <span className="hidden sm:inline">{t("present.openOutput")}</span>
           </Button>

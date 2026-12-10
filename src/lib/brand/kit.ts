@@ -93,7 +93,7 @@ const base = (o: Partial<TextStyle>): TextStyle => ({
 });
 
 export const DEFAULT_KIT: BrandKitData = {
-  palette: { primary: "#0a84ff", secondary: "#ff9f0a", accents: ["#30d158", "#bf5af2"], background: "#000000", text: "#ffffff" },
+  palette: { primary: "#6e4bff", secondary: "#ff7a59", accents: ["#a996ff", "#30d158"], background: "#000000", text: "#ffffff" },
   fonts: { heading: { family: "Inter", source: "google" }, body: { family: "Inter", source: "google" } },
   logos: { light: null, dark: null, watermark: null },
   styles: {

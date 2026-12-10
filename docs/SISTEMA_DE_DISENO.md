@@ -1,4 +1,7 @@
 # Mediahub · Sistema de diseño
+> **Vigente desde el 2026-12-10: identidad compartida con Creatorloops.** Fondo noche violeta #0B0A10, superficies #15141E/#1E1C2A, texto crema #F3F1EC, acento violeta #6E4BFF (hover #8063FF), violeta claro #A996FF, naranja #FF7A59 (al aire y avisos) y la píldora degradé #6E4BFF → #A35BFF → #FF7A59 (variante `brand` de Button).
+> Tipografías: Open Sauce One (interfaz) y Raleway (palabra de marca y etiquetas espaciadas). Logo: los dos anillos de Creatorloops con la palabra MEDIA**HUB** (componentes `LogoMark` y `WordmarkText` en `src/components/brand.tsx`). Botones en píldora y esquinas de 8 a 16 px. Lo que sigue más abajo describe la versión anterior ("Escritorio moderno") y queda como referencia de estructura.
+
 
 > **Dirección vigente: "Escritorio moderno"** (10/12/2026, pedido de Martin: "algo moderno similar a ProPresenter"). Toma el patrón de las apps de proyección de escritorio sin copiar marca ni recursos. La dirección "Sala de control" queda abajo como referencia.
 

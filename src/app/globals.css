@@ -2,37 +2,54 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+@font-face { font-family: 'Open Sauce One'; font-weight: 400; font-style: normal; font-display: swap; src: url('./fonts/open-sauce-one-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Open Sauce One'; font-weight: 500; font-style: normal; font-display: swap; src: url('./fonts/open-sauce-one-latin-500-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Open Sauce One'; font-weight: 700; font-style: normal; font-display: swap; src: url('./fonts/open-sauce-one-latin-700-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Open Sauce One'; font-weight: 800; font-style: normal; font-display: swap; src: url('./fonts/open-sauce-one-latin-800-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Raleway'; font-weight: 400; font-style: normal; font-display: swap; src: url('./fonts/raleway-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Raleway'; font-weight: 500; font-style: normal; font-display: swap; src: url('./fonts/raleway-latin-500-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Raleway'; font-weight: 700; font-style: normal; font-display: swap; src: url('./fonts/raleway-latin-700-normal.woff2') format('woff2'); }
+
+/* Identidad compartida con Creatorloops: noche violeta, crema, violeta y naranja. */
 :root {
-  /* Claro: gris neutro estilo escritorio, acento azul de sistema */
-  --bg: #ececec;
-  --surface: #f6f6f6;
-  --surface-2: #e2e2e2;
-  --border: #d1d1d1;
-  --fg: #1d1d1f;
-  --muted: #6e6e73;
-  --accent: #007aff;
+  /* Claro: crema de Creatorloops con tinta casi negra */
+  --bg: #f3f1ec;
+  --surface: #fbfaf7;
+  --surface-2: #e9e6df;
+  --border: #dcd8cf;
+  --fg: #0b0a10;
+  --muted: #68656f;
+  --accent: #6e4bff;
+  --accent-2: #8063ff;
   --accent-fg: #ffffff;
-  --live: #ff3b30;
-  --select: #ff9500;
+  --sand: #6e4bff;
+  --orange: #ff7a59;
+  --live: #ff453a;
+  --select: #ff7a59;
   --ok: #28a745;
-  --warn: #ff9500;
+  --warn: #ff7a59;
+  --pill: linear-gradient(90deg, #6e4bff 0%, #a35bff 45%, #ff7a59 100%);
   color-scheme: light;
 }
 
 .dark {
-  /* Oscuro (predeterminado): grises neutros de app de escritorio, paneles suaves */
-  --bg: #1c1c1e;
-  --surface: #252527;
-  --surface-2: #323235;
-  --border: #3a3a3d;
-  --fg: #f2f2f7;
-  --muted: #98989f;
-  --accent: #0a84ff;
+  /* Oscuro (predeterminado): la noche violeta de Creatorloops */
+  --bg: #0b0a10;
+  --surface: #15141e;
+  --surface-2: #1e1c2a;
+  --border: #2a2836;
+  --fg: #f3f1ec;
+  --muted: #a8a5b0;
+  --accent: #6e4bff;
+  --accent-2: #8063ff;
   --accent-fg: #ffffff;
+  --sand: #a996ff;
+  --orange: #ff7a59;
   --live: #ff453a;
-  --select: #ff9f0a;
+  --select: #ff7a59;
   --ok: #30d158;
-  --warn: #ff9f0a;
+  --warn: #ff7a59;
+  --pill: linear-gradient(90deg, #6e4bff 0%, #a35bff 45%, #ff7a59 100%);
   color-scheme: dark;
 }
 
@@ -45,18 +62,22 @@
   --color-muted: var(--muted);
   --color-accent: var(--accent);
   --color-accent-fg: var(--accent-fg);
+  --color-accent-2: var(--accent-2);
+  --color-sand: var(--sand);
+  --color-orange: var(--orange);
   --color-live: var(--live);
   --color-select: var(--select);
   --color-ok: var(--ok);
   --color-warn: var(--warn);
-  --font-sans: "Inter Variable", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+  --font-sans: "Open Sauce One", "Helvetica Neue", Arial, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+  --font-word: "Raleway", "Helvetica Neue", Arial, sans-serif;
   --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, monospace;
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: 8px;
-  --radius-xl: 10px;
-  --radius-2xl: 14px;
-  --radius-panel: 10px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 12px;
+  --radius-2xl: 16px;
+  --radius-panel: 12px;
 }
 
 html,
@@ -74,16 +95,37 @@ body {
 /* Titulares: sans limpia, firme y compacta */
 .font-display {
   font-family: var(--font-sans);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+/* Palabra de marca: Raleway espaciada, "HUB" en negrita y violeta claro (como Creatorloops) */
+.wordmark {
+  font-family: var(--font-word);
+  font-weight: 400;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+}
+.wordmark b {
   font-weight: 700;
-  letter-spacing: -0.022em;
+  color: var(--sand);
+}
+
+/* Botón de marca: la píldora degradé violeta → naranja */
+.btn-brand {
+  background: var(--pill);
+  color: #fff;
+}
+.btn-brand:not(:disabled):hover {
+  filter: brightness(1.1);
 }
 
 /* Etiqueta de sección de panel: pequeña, en mayúsculas suaves */
 .label-tech {
-  font-family: var(--font-sans);
+  font-family: var(--font-word);
   font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
+  font-weight: 500;
+  letter-spacing: 0.18em;
   text-transform: uppercase;
   color: var(--muted);
 }

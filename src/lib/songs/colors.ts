@@ -5,7 +5,7 @@ import type { SlideGroup } from "@/lib/live/types";
  * para que el ojo encuentre "el coro" sin leer.
  */
 export const GROUP_COLORS: Record<SlideGroup, string> = {
-  verse: "#0a84ff",
+  verse: "#7b5cff",
   prechorus: "#5e5ce6",
   chorus: "#ff375f",
   bridge: "#bf5af2",

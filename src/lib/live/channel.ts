@@ -32,9 +32,10 @@ export function createLiveChannel(onMessage: (msg: LiveMessage) => void): LiveBu
 export function createRemoteChannel(workspaceId: string, onMessage: (msg: LiveMessage) => void): LiveBus | null {
   const supabase = getSupabase();
   if (!supabase || !workspaceId) return null;
-  const channel = supabase.channel(`live:${workspaceId}`, { config: { broadcast: { self: false } } });
+  // Canal privado: Realtime valida con RLS (realtime.messages) que el usuario sea miembro del espacio.
+  const channel = supabase.channel(`live:${workspaceId}`, { config: { private: true, broadcast: { self: false } } });
   channel.on("broadcast", { event: "live" }, ({ payload }) => onMessage(payload as LiveMessage));
-  channel.subscribe();
+  void supabase.realtime.setAuth().then(() => channel.subscribe());
   return {
     post: (msg) => void channel.send({ type: "broadcast", event: "live", payload: msg }),
     close: () => void supabase.removeChannel(channel),

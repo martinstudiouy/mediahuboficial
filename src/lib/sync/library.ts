@@ -28,7 +28,7 @@ const FIELDS: Record<LibraryTable, string[]> = {
   folders: ["id", "workspace_id", "parent_id", "name", "color", "sort", "created_at", "updated_at", "deleted_at"],
   loops: ["id", "workspace_id", "name", "config", "folder_id", "created_at", "updated_at", "deleted_at"],
   decks: ["id", "workspace_id", "name", "interval_sec", "slides", "folder_id", "created_at", "updated_at", "deleted_at"],
-  brand: ["id", "workspace_id", "palette", "fonts", "logos", "styles", "transition", "created_at", "updated_at", "deleted_at"],
+  brand: ["id", "workspace_id", "palette", "fonts", "logos", "styles", "transition", "church", "created_at", "updated_at", "deleted_at"],
   media: ["id", "workspace_id", "name", "type", "mime", "size", "has_thumb", "uploaded", "folder_id", "created_at", "updated_at", "deleted_at"],
 };
 

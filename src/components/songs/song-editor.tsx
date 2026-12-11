@@ -162,12 +162,12 @@ export function SongEditor({
     setArrangements(draft.arrangements.map((a) => ({ ...a, order: a.order.filter((x) => x !== id) })));
   };
 
+  const brand = useBrandKit(song.workspace_id);
   const slides = useMemo(
-    () => songToSlides(draft, arrangement?.id ?? null, { maxLines: linesPerSlide, locale }),
-    [draft, arrangement?.id, linesPerSlide, locale],
+    () => songToSlides(draft, arrangement?.id ?? null, { maxLines: linesPerSlide, locale, ccliLicense: brand.church.showLicense ? brand.church.ccliLicense : "" }),
+    [draft, arrangement?.id, linesPerSlide, locale, brand.church],
   );
 
-  const brand = useBrandKit(song.workspace_id);
   const [sel, setSel] = useState(initialSlide);
   const [scope, setScope] = useState<StyleScope>(initialSlide ? "slide" : "song");
   const [editing, setEditing] = useState<string | null>(null);

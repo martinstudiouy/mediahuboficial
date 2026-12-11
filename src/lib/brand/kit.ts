@@ -56,6 +56,15 @@ export interface BrandKitData {
   logos: BrandLogos;
   styles: Record<TextRole, TextStyle>;
   transition: TransitionSpec;
+  /** Datos de la iglesia: licencia CCLI (la responsabilidad de la licencia es de la iglesia). */
+  church: ChurchInfo;
+}
+
+export interface ChurchInfo {
+  /** Número de licencia CCLI de la iglesia (CCLI Copyright License / Streaming). */
+  ccliLicense: string;
+  /** Mostrarla en la última diapositiva de cada canción. */
+  showLicense: boolean;
 }
 
 /** Catálogo curado de Google Fonts (licencia OFL), probado para proyección. */
@@ -104,6 +113,7 @@ export const DEFAULT_KIT: BrandKitData = {
     announcement: base({ font: "heading", weight: 700, lineHeight: 0.95 }),
   },
   transition: DEFAULT_TRANSITION,
+  church: { ccliLicense: "", showLicense: true },
 };
 
 const HEX = /^#[0-9a-f]{6}$/i;
@@ -157,6 +167,10 @@ export function normalizeKit(raw: Partial<BrandKitData> | null | undefined): Bra
     },
     styles: Object.fromEntries(TEXT_ROLES.map((r) => [r, normStyle(k.styles?.[r], d.styles[r])])) as Record<TextRole, TextStyle>,
     transition: mergeTransition(k.transition),
+    church: {
+      ccliLicense: typeof k.church?.ccliLicense === "string" ? k.church.ccliLicense.replace(/[^\d]/g, "").slice(0, 12) : "",
+      showLicense: k.church?.showLicense !== false,
+    },
   };
 }
 

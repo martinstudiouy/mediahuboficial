@@ -1,6 +1,8 @@
 "use client";
 
-import { FileUp, Music, Plus, Search, CloudOff } from "lucide-react";
+import { FileUp, Globe, Music, Plus, Search, CloudOff } from "lucide-react";
+import { LyricsFinder, type FoundLyrics } from "@/components/songs/lyrics-finder";
+import { useBrandKit } from "@/lib/brand/store";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { UpgradeNotice } from "@/components/app-shell/upgrade-notice";
@@ -28,6 +30,9 @@ function SongsInner() {
   const [prefs] = usePrefs(wsId);
   const [query, setQuery] = useState("");
   const [importOpen, setImportOpen] = useState(false);
+  const [finderOpen, setFinderOpen] = useState(false);
+  const [found, setFound] = useState<{ key: number; data: FoundLyrics } | null>(null);
+  const brand = useBrandKit(wsId);
   const [limitHit, setLimitHit] = useState(false);
   const selectedId = params.get("id");
 
@@ -71,6 +76,9 @@ function SongsInner() {
           </div>
           {canEdit ? (
             <>
+              <Button size="icon" variant="ghost" onClick={() => setFinderOpen(true)} aria-label={t("finder.title")} title={t("finder.title")}>
+                <Globe />
+              </Button>
               <Button size="icon" variant="ghost" onClick={() => setImportOpen(true)} aria-label={t("songs.import")} title={t("songs.import")}>
                 <FileUp />
               </Button>
@@ -138,13 +146,26 @@ function SongsInner() {
         )}
       </Panel>
 
+      <LyricsFinder
+        open={finderOpen}
+        onOpenChange={setFinderOpen}
+        license={brand.church.ccliLicense}
+        onAdd={(data) => {
+          setFinderOpen(false);
+          setFound({ key: Date.now(), data });
+          setImportOpen(true);
+        }}
+      />
       <ImportDialog
+        key={found?.key ?? 0}
+        initial={found?.data}
         open={importOpen}
         onOpenChange={setImportOpen}
         workspaceId={wsId}
         plan={plan}
         songCount={songs?.length ?? 0}
         onImported={(first, count) => {
+          setFound(null);
           toast(t("songs.importDone", { count }));
           if (first) select(first);
         }}

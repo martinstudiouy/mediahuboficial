@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, ImagePlus, Lock, Palette, Plus, Type, Upload, X } from "lucide-react";
+import { ArrowLeft, ImagePlus, Lock, Palette, Plus, ShieldCheck, Type, Upload, X } from "lucide-react";
 import Link from "next/link";
 import { MediaImage } from "@/components/media/background-layer";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -462,6 +462,35 @@ export default function BrandPage() {
                 advanced={advanced}
                 onChange={(o) => update((k) => ({ ...k, transition: mergeTransition(k.transition, o) }))}
               />
+            </div>
+          </Panel>
+
+          {/* Licencia CCLI de la iglesia */}
+          <Panel title={t("ccli.title")} icon={<ShieldCheck />}>
+            <p className="text-[12px] text-muted">{t("ccli.hint")}</p>
+            <div className="flex flex-wrap items-center gap-3">
+              <label className="flex items-center gap-2 text-sm">
+                <span className="label-tech">{t("ccli.license")}</span>
+                <input
+                  value={kit.church.ccliLicense}
+                  inputMode="numeric"
+                  placeholder="1234567"
+                  aria-label={t("ccli.license")}
+                  disabled={!canEdit}
+                  onChange={(e) => update((k) => ({ ...k, church: { ...k.church, ccliLicense: e.target.value.replace(/\D/g, "").slice(0, 12) } }))}
+                  className="h-9 w-40 rounded-lg border border-border bg-bg px-3 tabular-nums focus:border-accent focus:outline-none"
+                />
+              </label>
+              <label className="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={kit.church.showLicense}
+                  disabled={!canEdit}
+                  onChange={(e) => update((k) => ({ ...k, church: { ...k.church, showLicense: e.target.checked } }))}
+                  className="accent-[var(--accent)]"
+                />
+                {t("ccli.show")}
+              </label>
             </div>
           </Panel>
         </div>

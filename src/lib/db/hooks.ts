@@ -59,24 +59,24 @@ export function usePrefs(workspaceId: string | undefined): [WorkspacePrefs, (pat
 }
 
 /** Diapositivas de un ítem del servicio (las de Biblia cargan la versión de forma asíncrona). */
-export function useItemSlides(item: ServiceItem | null | undefined, songs: Song[] | undefined, maxLines: number): Slide[] {
+export function useItemSlides(item: ServiceItem | null | undefined, songs: Song[] | undefined, maxLines: number, ccliLicense = ""): Slide[] {
   const { locale } = useI18n();
   const [result, setResult] = useState<{ key: string; slides: Slide[] }>({ key: "", slides: [] });
   const songMap = useMemo(() => new Map((songs ?? []).map((s) => [s.id, s])), [songs]);
   const song = item?.kind === "song" ? songMap.get(item.song_id) : undefined;
-  const key = item ? `${item.id}:${maxLines}:${locale}` : "";
+  const key = item ? `${item.id}:${maxLines}:${locale}:${ccliLicense}` : "";
 
   useEffect(() => {
     if (!item) return;
     let cancelled = false;
-    void itemToSlides(item, songMap, { maxLines, locale }).then((s) => {
-      if (!cancelled) setResult({ key: `${item.id}:${maxLines}:${locale}`, slides: s });
+    void itemToSlides(item, songMap, { maxLines, locale, ccliLicense }).then((s) => {
+      if (!cancelled) setResult({ key: `${item.id}:${maxLines}:${locale}:${ccliLicense}`, slides: s });
     });
     return () => {
       cancelled = true;
     };
     // `song` cambia cuando se edita la letra: recalcula.
-  }, [item, song, songMap, maxLines, locale]);
+  }, [item, song, songMap, maxLines, locale, ccliLicense]);
 
   return item && result.key === key ? result.slides : EMPTY_SLIDES;
 }

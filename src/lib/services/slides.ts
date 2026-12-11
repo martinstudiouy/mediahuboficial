@@ -12,17 +12,29 @@ import type { Locale } from "@/lib/i18n";
 export interface SlideOptions {
   maxLines: number;
   locale: Locale;
+  /** Licencia CCLI de la iglesia: se muestra en la última diapositiva de cada canción. */
+  ccliLicense?: string;
+}
+
+/** Créditos en la primera diapositiva; licencia CCLI en la última. */
+function footerFor(i: number, last: number, credits: string, license: string, author: string): string | undefined {
+  if (i === last && license) return (i === 0 && author ? `${author} · ${license}` : license) || undefined;
+  if (i === 0) return credits || undefined;
+  return undefined;
 }
 
 export function songToSlides(song: Song, arrangementId: string | null, opts: SlideOptions, idPrefix = song.id): Slide[] {
   const credits = [song.author, song.ccli ? `CCLI ${song.ccli}` : ""].filter(Boolean).join(" · ");
-  return songSlides(song, arrangementId, opts.maxLines).map((s, i) => ({
+  const lyricSlides = songSlides(song, arrangementId, opts.maxLines);
+  const last = lyricSlides.length - 1;
+  const license = opts.ccliLicense ? `${song.ccli ? `CCLI ${song.ccli} · ` : ""}${opts.locale === "en" ? "CCLI License" : opts.locale === "pt" ? "Licença CCLI" : "Licencia CCLI"} ${opts.ccliLicense}` : "";
+  return lyricSlides.map((s, i) => ({
     id: `${idPrefix}:${i}`,
     kind: "lyrics" as const,
     lines: s.lines,
     label: s.sectionLabel,
     group: s.sectionType,
-    footer: i === 0 ? credits || undefined : undefined,
+    footer: footerFor(i, last, credits, license, song.author),
     style: slideStyle(song, s.section, s.index),
     ref: { sectionId: s.sectionId, index: s.index },
   }));

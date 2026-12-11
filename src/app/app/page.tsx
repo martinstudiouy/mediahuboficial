@@ -25,6 +25,7 @@ import { useLive } from "@/lib/live/live-provider";
 import type { RemoteCommand } from "@/lib/live/types";
 import { seedSampleService } from "@/lib/onboarding/sample";
 import { useCurrentService } from "@/lib/services/current";
+import { useBrandKit } from "@/lib/brand/store";
 import { HEADER_COLORS } from "@/lib/songs/colors";
 import { cn, formatDuration, isEditableTarget, uid } from "@/lib/utils";
 import { useWorkspace } from "@/lib/workspace/workspace-provider";
@@ -77,7 +78,8 @@ export default function OperatorPage() {
   const items = useMemo(() => service?.items ?? [], [service]);
   const playable = useMemo(() => items.filter((i) => i.kind !== "header"), [items]);
   const selectedItem: ServiceItem | null = playable.find((i) => i.id === selectedId) ?? playable[0] ?? null;
-  const slides = useItemSlides(selectedItem, songs, prefs.linesPerSlide);
+  const brandKit = useBrandKit(wsId);
+  const slides = useItemSlides(selectedItem, songs, prefs.linesPerSlide, brandKit.church.showLicense ? brandKit.church.ccliLicense : "");
   const songMap = useMemo(() => new Map((songs ?? []).map((s) => [s.id, s])), [songs]);
   const itemTitle = selectedItem ? itemLabel(selectedItem, songMap, t("common.untitled")) : "";
   const pointerOnSelected = live.pointer.itemId !== null && live.pointer.itemId === selectedItem?.id;

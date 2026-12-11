@@ -28,3 +28,5 @@ Precios en `src/lib/billing/prices.ts`. `MERCADOPAGO_CURRENCY=USD` cambia a USD 
 Sin las tres primeras, las rutas responden 503 y la app muestra "Los pagos todavía no están activados".
 
 Webhook en el panel de Mercado Pago: `https://mediahub-iglesias.netlify.app/api/billing/mercadopago/webhook`, eventos **Pagos** y **Planes y suscripciones**.
+
+Estado 2026-12-11: las tres variables secretas están cargadas en Netlify (Production, branch deploys y previews).

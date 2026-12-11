@@ -1,0 +1,11 @@
+[File]
+Type=SongSelect Import File
+Version=3.0
+[S A7777777]
+Title=Usr Song
+Author=Autor A | Autor B
+Copyright=Public Domain
+Admin=
+Keys=E
+Fields=Verse 1/tChorus
+Words=Línea uno/nLínea dos/tCoro uno/nCoro dos

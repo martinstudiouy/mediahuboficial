@@ -164,7 +164,9 @@ export function rtfToText(rtf: string): string {
   let text = rtf
     .replace(/\\u(-?\d+)\??/g, (_, n: string) => String.fromCharCode(Number(n) < 0 ? Number(n) + 65536 : Number(n)))
     .replace(/\\'([0-9a-f]{2})/gi, (_, h: string) => new TextDecoder("windows-1252").decode(new Uint8Array([parseInt(h, 16)])))
-    .replace(/\\(par|line)\b ?/g, "\n");
+    .replace(/\\(par|line)\b ?/g, "\n")
+    // Salto de línea de Cocoa RTF (ProPresenter 7): barra invertida + fin de línea.
+    .replace(/\\\r?\n/g, "\n");
   // Quita grupos de tablas de fuentes y colores.
   text = text.replace(/\{\\(fonttbl|colortbl|\*\\expandedcolortbl|stylesheet)[^{}]*(\{[^{}]*\}[^{}]*)*\}/g, "");
   text = text.replace(/\\[a-z]+-?\d* ?/gi, "").replace(/[{}]/g, "");

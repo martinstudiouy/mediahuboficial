@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RVPresentationDocument CCLISongTitle="Canción Seis" CCLIAuthor="Autora Seis" CCLISongNumber="7654321" versionNumber="600">
+  <array rvXMLIvarName="groups">
+    <RVSlideGrouping name="Verso 1"><array rvXMLIvarName="slides"><RVDisplaySlide><array rvXMLIvarName="displayElements">
+      <RVTextElement PlainText="UHJpbWVyYSBsw61uZWEgc2VpcwpTZWd1bmRhIGzDrW5lYSBzZWlz"/></array></RVDisplaySlide></array></RVSlideGrouping>
+    <RVSlideGrouping name="Coro"><array rvXMLIvarName="slides"><RVDisplaySlide><array rvXMLIvarName="displayElements">
+      <RVTextElement PlainText="Q29ybyBzZWlzCkFsZWx1eWE="/></array></RVDisplaySlide></array></RVSlideGrouping>
+  </array>
+</RVPresentationDocument>

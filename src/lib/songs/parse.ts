@@ -1,3 +1,4 @@
+import type { LyricStyle } from "./style";
 import type { Arrangement, SectionType, SongSection } from "@/lib/db/types";
 import { uid } from "@/lib/utils";
 import { parseSectionHeader, SECTION_LABELS } from "./sections";
@@ -11,6 +12,8 @@ export interface ParsedSong {
   tags: string[];
   sections: SongSection[];
   arrangements: Arrangement[];
+  /** Estilo detectado en el archivo de origen (tipografía, negrita…). */
+  style?: LyricStyle;
 }
 
 export const emptyParsed = (): ParsedSong => ({

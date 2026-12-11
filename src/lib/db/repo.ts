@@ -52,7 +52,7 @@ export function newSong(workspaceId: string, partial: Partial<Song> = {}): Song 
   };
   // En un alta, todos los campos nacen con versión.
   const versions: Record<string, number> = {};
-  for (const key of ["title", "author", "key", "bpm", "ccli", "tags", "sections", "arrangements", "notes", "deleted_at"]) {
+  for (const key of ["title", "author", "key", "bpm", "ccli", "tags", "sections", "arrangements", "notes", "style", "deleted_at"]) {
     versions[key] = now;
   }
   song.field_versions = versions;

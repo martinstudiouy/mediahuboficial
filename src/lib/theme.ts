@@ -3,10 +3,12 @@
 import { useCallback, useSyncExternalStore } from "react";
 
 export type Theme = "dark" | "light";
-const KEY = "mediahub-theme";
+// v2: desde 2026-12-11 el oscuro es el predeterminado para todos; una elección
+// "claro" guardada con la clave vieja no se arrastra.
+const KEY = "mediahub-theme-v2";
 
 /** Script que se ejecuta antes de pintar para evitar el destello de tema. */
-export const THEME_SCRIPT = `(function(){try{var t=localStorage.getItem('${KEY}');if(t!=='light'){document.documentElement.classList.add('dark')}}catch(e){document.documentElement.classList.add('dark')}})()`;
+export const THEME_SCRIPT = `(function(){var d=document.documentElement;try{localStorage.removeItem('mediahub-theme');if(localStorage.getItem('${KEY}')==='light'){d.style.colorScheme='light';d.style.background='#f3f1ec';return}}catch(e){}d.classList.add('dark')})()`;
 
 const listeners = new Set<() => void>();
 
@@ -15,7 +17,11 @@ function read(): Theme {
 }
 
 export function setTheme(theme: Theme): void {
-  document.documentElement.classList.toggle("dark", theme === "dark");
+  const d = document.documentElement;
+  d.classList.toggle("dark", theme === "dark");
+  // El fondo y el esquema iniciales van en línea (antes del CSS); al cambiar, manda la hoja de estilos.
+  d.style.background = "";
+  d.style.colorScheme = "";
   localStorage.setItem(KEY, theme);
   for (const l of listeners) l();
 }

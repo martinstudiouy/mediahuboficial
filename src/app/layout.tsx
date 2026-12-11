@@ -14,12 +14,12 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: "#0b0a10",
-  colorScheme: "dark light",
+  colorScheme: "dark",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="es" className="h-full" suppressHydrationWarning>
+    <html lang="es" className="h-full" style={{ background: "#0b0a10" }} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
         <link rel="preload" href="/fonts/brand/open-sauce-one-latin-400-normal.woff2" as="font" type="font/woff2" crossOrigin="" />

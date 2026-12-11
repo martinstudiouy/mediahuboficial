@@ -4,6 +4,7 @@ import { Check } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { GoogleCta } from "./google-cta";
+import { RollingNumber } from "./rolling-number";
 
 type Tier = {
   id: "free" | "premium" | "pro";
@@ -26,7 +27,7 @@ const TIERS: Tier[] = [
     features: [
       "1 operador",
       "Hasta 50 canciones",
-      "2 versiones de la Biblia",
+      "2 versiones de la Biblia (una puede ser importada)",
       "Servicios con secciones y carpetas",
       "Transiciones básicas y kit de marca",
       "Funciona sin internet",
@@ -43,7 +44,7 @@ const TIERS: Tier[] = [
     features: [
       "Hasta 5 miembros del equipo",
       "Canciones ilimitadas",
-      "Todas las Biblias incluidas",
+      "Todas las Biblias, también las que importes",
       "Anuncios en rotación",
       "Loops cinematográficos",
       "Pantalla de escenario y control remoto",
@@ -120,7 +121,7 @@ export function Pricing() {
               <h3 className="text-lg font-bold">{t.name}</h3>
               <p className="mt-1 text-sm text-muted">{t.pitch}</p>
               <p className="mt-6 flex items-end gap-1.5">
-                <span className="font-display text-5xl" data-testid={`price-${t.id}`}>USD {money(price)}</span>
+                <RollingNumber value={`USD ${money(price)}`} className="font-display text-5xl" testId={`price-${t.id}`} />
                 <span className="pb-1.5 text-sm text-muted">{price === 0 ? "para siempre" : yearly ? "/ año" : "/ mes"}</span>
               </p>
               <p className="mt-1 h-5 text-[13px] text-muted">

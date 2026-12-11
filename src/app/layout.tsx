@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Providers } from "@/components/providers";
+import { ServiceWorkerRegister } from "@/components/sw-register";
 import { THEME_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
@@ -27,7 +27,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <link rel="preload" href="/fonts/brand/raleway-latin-400-normal.woff2" as="font" type="font/woff2" crossOrigin="" />
       </head>
       <body className="min-h-full antialiased">
-        <Providers>{children}</Providers>
+        {children}
+        <ServiceWorkerRegister />
       </body>
     </html>
   );

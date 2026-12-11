@@ -18,8 +18,12 @@ import Image from "next/image";
 import Link from "next/link";
 import { LogoMark, Wordmark } from "@/components/brand";
 import { GoogleCta } from "@/components/landing/google-cta";
+import { CountUp } from "@/components/landing/count-up";
+import { CaptureButton, CaptureGallery } from "@/components/landing/gallery";
 import { HeroCabin } from "@/components/landing/hero-cabin";
+import { HeroSpotlight, Magnetic } from "@/components/landing/hero-fx";
 import { Pricing } from "@/components/landing/pricing";
+import { cn } from "@/lib/utils";
 
 const TITLE = "Mediahub: software de proyección para iglesias";
 const DESCRIPTION =
@@ -89,7 +93,7 @@ const MODULES: Module[] = [
     eyebrow: "Biblia",
     title: "El pasaje en pantalla antes de que termine de citarlo",
     text: "Escribí la referencia o una palabra, compará versiones y proyectá o sumá el pasaje al servicio. Mediahub lo reparte en diapositivas legibles.",
-    points: ["Reina-Valera 1909, KJV y Bíblia Livre incluidas", "Búsqueda por referencia o por texto", "Disponible sin conexión"],
+    points: ["Reina-Valera 1909, KJV y Bíblia Livre incluidas", "Importá otras versiones: Zefania, OSIS, USFM y más", "Búsqueda por referencia o por texto, también sin conexión"],
     img: { src: "/landing/biblia.webp", w: 2880, h: 1800, alt: "Cabina con Juan 3:16-17 al aire sobre un fondo en movimiento y la pestaña Biblia abierta" },
   },
   {
@@ -151,6 +155,18 @@ const MODULES: Module[] = [
   },
 ];
 
+const SHOTS = MODULES.map((m) => ({ src: m.img.src, w: m.img.w, h: m.img.h, alt: m.img.alt, title: m.eyebrow }));
+
+const WHERE = ["Windows", "Mac", "Chromebook", "Tablet y celular", "Sin conexión", "Español · English · Português", "Salida, escenario y control remoto", "Kit de marca", "Loops cinematográficos", "Transiciones", "Licencia CCLI"];
+const FORMATS = ["ProPresenter 6 y 7", "EasyWorship", "OpenLyrics", "OpenSong", "ChordPro", "FreeShow", "Holyrics", "SongSelect", "Zefania XML", "OSIS", "USFM y USX", "CSV y JSON"];
+
+const STATS = [
+  { value: 1900, suffix: "+", label: "tipografías de Google" },
+  { value: 12, suffix: "", label: "estilos de loops cinematográficos" },
+  { value: 3, suffix: "", label: "Biblias incluidas, y podés importar más" },
+  { value: 10, suffix: "", label: "formatos de canciones para importar" },
+];
+
 const FAQ = [
   {
     q: "¿Tengo que instalar algo?",
@@ -163,6 +179,10 @@ const FAQ = [
   {
     q: "¿Puedo traer mis canciones de ProPresenter o EasyWorship?",
     a: "Sí. El importador lee archivos de ProPresenter 6 y 7, bases de EasyWorship, OpenLyrics, OpenSong, ChordPro, FreeShow, Holyrics y texto copiado de SongSelect. Antes de guardar ves una vista previa de cada canción.",
+  },
+  {
+    q: "¿Puedo usar otra versión de la Biblia?",
+    a: "Sí. Además de Reina-Valera 1909, KJV y Bíblia Livre, podés importar versiones en Zefania, OSIS, USFM/USX, OpenSong, JSON o CSV. Antes de guardar ves cuántos libros y versículos trae. Usá solo versiones que tu iglesia tenga derecho a proyectar.",
   },
   {
     q: "¿Cómo conecto el proyector?",
@@ -244,23 +264,25 @@ function SectionHead({ eyebrow, title, text, id }: { eyebrow: string; title: str
   );
 }
 
-function ModuleRow({ m, flip }: { m: Module; flip: boolean }) {
+function ModuleRow({ m, index, flip }: { m: Module; index: number; flip: boolean }) {
   const Icon = m.icon;
-  const tall = m.layout === "portrait";
+  const image = (className: string, sizes: string) => <Image src={m.img.src} width={m.img.w} height={m.img.h} alt={m.img.alt} sizes={sizes} quality={85} className={className} />;
   return (
-    <article id={m.id} aria-labelledby={`${m.id}-t`} className="reveal grid items-center gap-10 lg:grid-cols-12">
-      <div className={flip ? "lg:order-2 lg:col-span-5" : "lg:col-span-5"}>
-        <p className="flex items-center gap-2 text-sm font-semibold text-sand">
+    <article id={m.id} aria-labelledby={`${m.id}-t`} className="grid scroll-mt-24 items-center gap-10 lg:grid-cols-12">
+      <div className={cn("stagger", flip ? "lg:order-2 lg:col-span-5" : "lg:col-span-5")}>
+        <p className="flex items-center gap-2 text-sm font-semibold text-sand" style={{ ["--i" as string]: 0 }}>
           <span className="flex size-8 items-center justify-center rounded-full bg-accent/15 text-accent">
             <Icon className="size-4" aria-hidden />
           </span>
           {m.eyebrow}
         </p>
-        <h3 id={`${m.id}-t`} className="font-display mt-4 text-balance text-3xl leading-tight sm:text-4xl">
+        <h3 id={`${m.id}-t`} className="font-display mt-4 text-balance text-3xl leading-tight sm:text-4xl" style={{ ["--i" as string]: 1 }}>
           {m.title}
         </h3>
-        <p className="mt-4 text-pretty text-muted">{m.text}</p>
-        <ul className="mt-6 space-y-2 text-sm">
+        <p className="mt-4 text-pretty text-muted" style={{ ["--i" as string]: 2 }}>
+          {m.text}
+        </p>
+        <ul className="mt-6 space-y-2 text-sm" style={{ ["--i" as string]: 3 }}>
           {m.points.map((p) => (
             <li key={p} className="flex items-center gap-2.5">
               <span className="size-1.5 rounded-full bg-orange" aria-hidden />
@@ -269,51 +291,70 @@ function ModuleRow({ m, flip }: { m: Module; flip: boolean }) {
           ))}
         </ul>
       </div>
-      <div className={flip ? "lg:order-1 lg:col-span-7" : "lg:col-span-7"}>
-        {tall ? (
-          <div className="relative flex justify-center overflow-hidden rounded-3xl border border-border bg-[radial-gradient(120%_90%_at_50%_0%,color-mix(in_oklab,var(--accent)_28%,transparent),transparent_70%)] px-6 pt-10">
-            <Image
-              src={m.img.src}
-              width={m.img.w}
-              height={m.img.h}
-              alt={m.img.alt}
-              sizes="(max-width: 1024px) 80vw, 380px"
-              className="h-[460px] w-auto rounded-t-xl border border-b-0 border-white/10 object-cover object-top shadow-2xl"
-            />
-          </div>
-        ) : m.layout === "phone" ? (
-          <div className="flex justify-center rounded-3xl border border-border bg-[radial-gradient(120%_90%_at_50%_0%,color-mix(in_oklab,var(--accent)_28%,transparent),transparent_70%)] py-10">
-            <div className="relative rounded-[2.6rem] bg-[linear-gradient(160deg,#3a3650,#15141e)] p-[9px] shadow-[0_40px_80px_-30px_rgb(0_0_0/0.95)] ring-1 ring-white/10">
-              <div className="overflow-hidden rounded-[2.05rem] bg-[#0b0a10] pt-8">
-                <span className="absolute left-1/2 top-[17px] h-[20px] w-[78px] -translate-x-1/2 rounded-full bg-black ring-1 ring-white/5" aria-hidden />
-                <Image src={m.img.src} width={m.img.w} height={m.img.h} alt={m.img.alt} sizes="260px" className="h-[520px] w-auto" />
+      <div className={cn("reveal-media", flip ? "lg:order-1 lg:col-span-7" : "lg:col-span-7")}>
+        <CaptureButton index={index} label={m.img.alt}>
+          {m.layout === "portrait" ? (
+            <div className="relative flex justify-center overflow-hidden rounded-3xl border border-border bg-[radial-gradient(120%_90%_at_50%_0%,color-mix(in_oklab,var(--accent)_28%,transparent),transparent_70%)] px-6 pt-10">
+              {image("h-[460px] w-auto rounded-t-xl border border-b-0 border-white/10 object-cover object-top shadow-2xl", "(max-width: 1024px) 80vw, 380px")}
+            </div>
+          ) : m.layout === "phone" ? (
+            <div className="flex justify-center rounded-3xl border border-border bg-[radial-gradient(120%_90%_at_50%_0%,color-mix(in_oklab,var(--accent)_28%,transparent),transparent_70%)] py-10">
+              <div className="relative rounded-[2.6rem] bg-[linear-gradient(160deg,#3a3650,#15141e)] p-[9px] shadow-[0_40px_80px_-30px_rgb(0_0_0/0.95)] ring-1 ring-white/10">
+                <div className="overflow-hidden rounded-[2.05rem] bg-[#0b0a10] pt-8">
+                  <span className="absolute left-1/2 top-[17px] h-[20px] w-[78px] -translate-x-1/2 rounded-full bg-black ring-1 ring-white/5" aria-hidden />
+                  {image("h-[520px] w-auto", "260px")}
+                </div>
               </div>
             </div>
-          </div>
-        ) : m.layout === "monitor" ? (
-          <figure className="mx-auto max-w-[680px]">
-            <div className="rounded-[18px] border border-white/10 bg-[linear-gradient(180deg,#2a2836,#15141e)] p-2.5 shadow-[0_40px_90px_-40px_rgb(0_0_0/0.95)]">
-              <div className="overflow-hidden rounded-[10px] ring-1 ring-black/60">
-                <Image src={m.img.src} width={m.img.w} height={m.img.h} alt={m.img.alt} sizes="(max-width: 1024px) 92vw, 660px" className="h-auto w-full" />
+          ) : m.layout === "monitor" ? (
+            <div className="mx-auto max-w-[680px]">
+              <div className="rounded-[18px] border border-white/10 bg-[linear-gradient(180deg,#2a2836,#15141e)] p-2.5 shadow-[0_40px_90px_-40px_rgb(0_0_0/0.95)]">
+                <div className="overflow-hidden rounded-[10px] ring-1 ring-black/60">{image("h-auto w-full", "(max-width: 1024px) 92vw, 660px")}</div>
               </div>
+              <div className="mx-auto h-10 w-24 bg-[linear-gradient(180deg,#1e1c2a,#15141e)] [clip-path:polygon(18%_0,82%_0,100%_100%,0_100%)]" aria-hidden />
+              <div className="mx-auto h-2 w-56 rounded-full bg-[#1e1c2a] shadow-[0_10px_30px_-8px_rgb(0_0_0/0.9)]" aria-hidden />
             </div>
-            <div className="mx-auto h-10 w-24 bg-[linear-gradient(180deg,#1e1c2a,#15141e)] [clip-path:polygon(18%_0,82%_0,100%_100%,0_100%)]" aria-hidden />
-            <div className="mx-auto h-2 w-56 rounded-full bg-[#1e1c2a] shadow-[0_10px_30px_-8px_rgb(0_0_0/0.9)]" aria-hidden />
-          </figure>
-        ) : (
-          <div className="overflow-hidden rounded-2xl border border-white/10 bg-surface shadow-[0_30px_80px_-40px_rgb(0_0_0/0.9)]">
-            <Image
-              src={m.img.src}
-              width={m.img.w}
-              height={m.img.h}
-              alt={m.img.alt}
-              sizes="(max-width: 1024px) 100vw, 720px"
-              className="h-auto w-full"
-            />
-          </div>
-        )}
+          ) : (
+            <div className="overflow-hidden rounded-2xl border border-white/10 bg-surface shadow-[0_30px_80px_-40px_rgb(0_0_0/0.9)]">
+              {image("h-auto w-full", "(max-width: 1024px) 100vw, 720px")}
+            </div>
+          )}
+        </CaptureButton>
       </div>
     </article>
+  );
+}
+
+/** Título de la portada: aparece palabra por palabra. */
+function HeroTitle() {
+  const words = [
+    ...["El", "culto", "en", "pantalla,"].map((w) => ({ w, accent: false })),
+    ...["sin", "estrés."].map((w) => ({ w, accent: true })),
+  ];
+  // El espacio va entre las palabras (dentro de un inline-block se perdería).
+  return words.flatMap(({ w, accent }, i) => [
+    i > 0 ? " " : null,
+    <span key={w} className={cn("word-in", accent && "text-gradient")} style={{ ["--i" as string]: i }}>
+      {w}
+    </span>,
+  ]);
+}
+
+function Marquee({ items, duration, reverse }: { items: string[]; duration: number; reverse?: boolean }) {
+  const row = (hidden: boolean) =>
+    items.map((t) => (
+      <li key={`${hidden ? "b" : "a"}-${t}`} aria-hidden={hidden || undefined} className="flex shrink-0 items-center gap-3 pr-10">
+        <span className="size-1.5 rounded-full bg-accent/70" aria-hidden />
+        {t}
+      </li>
+    ));
+  return (
+    <div className="marquee overflow-hidden">
+      <ul className={cn("marquee-track", reverse && "reverse")} style={{ ["--dur" as string]: `${duration}s` }}>
+        {row(false)}
+        {row(true)}
+      </ul>
+    </div>
   );
 }
 
@@ -347,22 +388,26 @@ export default function Home() {
       </header>
 
       <main id="contenido">
+        <CaptureGallery shots={SHOTS}>
         {/* Portada */}
         <section aria-labelledby="hero-t" className="relative">
           <div className="hero-glow pointer-events-none absolute -top-48 left-1/2 h-[640px] w-[1100px] -translate-x-1/2 rounded-full" aria-hidden />
+          <HeroSpotlight />
           <div className="relative mx-auto max-w-7xl px-6 pb-20 pt-16 sm:pt-24">
             <div className="hero-in mx-auto max-w-3xl text-center">
               <p className="inline-flex items-center gap-2 rounded-full border border-border bg-surface/70 px-3 py-1 text-[12px] font-medium text-muted">
                 <LogoMark className="size-4" /> Proyección para iglesias · en el navegador
               </p>
               <h1 id="hero-t" className="font-display mt-6 text-balance text-5xl leading-[1.02] sm:text-7xl">
-                El culto en pantalla, <span className="text-gradient">sin estrés</span>.
+                <HeroTitle />
               </h1>
               <p className="mx-auto mt-6 max-w-2xl text-pretty text-lg text-muted sm:text-xl">
                 Letras, Biblia, anuncios y fondos en movimiento en una sola cabina. Funciona sin internet y tu equipo la aprende en una tarde.
               </p>
               <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
-                <GoogleCta className="px-7" />
+                <Magnetic>
+                  <GoogleCta className="cta-shine px-7" />
+                </Magnetic>
                 <Link
                   href="#como-funciona"
                   className="press inline-flex h-12 items-center rounded-full border border-border px-6 text-base text-fg transition-colors hover:bg-surface-2"
@@ -372,22 +417,18 @@ export default function Home() {
               </div>
               <p className="mt-4 text-[13px] text-muted">Gratis para siempre · sin tarjeta · en español</p>
             </div>
-            <div className="hero-in-late mx-auto mt-16 max-w-6xl">
-              <HeroCabin />
+            <div className="hero-in-late hero-tilt mx-auto mt-16 max-w-6xl">
+              <div className="hero-tilt-card">
+                <HeroCabin />
+              </div>
             </div>
           </div>
         </section>
 
-        {/* Franja de confianza */}
-        <section aria-label="Dónde funciona" className="border-y border-border bg-surface/40">
-          <ul className="mx-auto flex max-w-7xl flex-wrap items-center justify-center gap-x-10 gap-y-3 px-6 py-6 text-sm text-muted">
-            <li>Windows</li>
-            <li>Mac</li>
-            <li>Chromebook</li>
-            <li>Tablet y celular</li>
-            <li className="flex items-center gap-2"><CloudOff className="size-4" aria-hidden /> Sin conexión</li>
-            <li>Español · English · Português</li>
-          </ul>
+        {/* Cinta de funciones y formatos */}
+        <section aria-label="Dónde funciona y qué formatos lee" className="space-y-3 border-y border-border bg-surface/40 py-5 text-sm text-muted">
+          <Marquee items={WHERE} duration={46} />
+          <Marquee items={FORMATS} duration={56} reverse />
         </section>
 
         {/* Cómo funciona */}
@@ -417,8 +458,23 @@ export default function Home() {
           </div>
         </section>
 
+        {/* En números */}
+        <section aria-label="Mediahub en números" className="section-line cv-auto px-6 pb-24 pt-16 sm:pb-32">
+          <dl className="mx-auto grid max-w-6xl grid-cols-2 gap-px overflow-hidden rounded-3xl border border-border bg-border lg:grid-cols-4">
+            {STATS.map((st, i) => (
+              <div key={st.label} className="stagger bg-surface px-6 py-9 text-center" style={{ ["--i" as string]: i }}>
+                <dt className="sr-only">{st.label}</dt>
+                <dd className="font-display text-5xl text-gradient sm:text-6xl">
+                  <CountUp value={st.value} suffix={st.suffix} />
+                </dd>
+                <dd className="mt-2 text-sm text-muted">{st.label}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+
         {/* Funciones */}
-        <section id="funciones" aria-labelledby="funciones-t" className="scroll-mt-20 border-t border-border py-24 sm:py-32">
+        <section id="funciones" aria-labelledby="funciones-t" className="section-line section-tint scroll-mt-20 py-24 sm:py-32">
           <div className="mx-auto max-w-7xl px-6">
             <SectionHead id="funciones-t" eyebrow="Funciones" title="Todo lo que se proyecta, en un solo lugar" text="Capturas reales de Mediahub, tal como lo vas a usar." />
             <nav aria-label="Funciones" className="mt-10 flex flex-wrap justify-center gap-2">
@@ -430,7 +486,9 @@ export default function Home() {
             </nav>
             <div className="mt-20 space-y-28">
               {MODULES.map((m, i) => (
-                <ModuleRow key={m.id} m={m} flip={i % 2 === 1} />
+                <div key={m.id} className="cv-auto [contain-intrinsic-size:auto_640px]">
+                  <ModuleRow m={m} index={i} flip={i % 2 === 1} />
+                </div>
               ))}
             </div>
 
@@ -478,7 +536,7 @@ export default function Home() {
         </section>
 
         {/* Precios */}
-        <section id="precios" aria-labelledby="precios-t" className="scroll-mt-20 border-t border-border py-24 sm:py-32">
+        <section id="precios" aria-labelledby="precios-t" className="scroll-mt-20 section-line cv-auto py-24 sm:py-32">
           <div className="mx-auto max-w-6xl px-6">
             <SectionHead id="precios-t" eyebrow="Precios" title="Empezá gratis y crecé cuando lo necesites" text="Un precio por iglesia, no por pantalla ni por computadora." />
             <div className="reveal mt-12">
@@ -491,7 +549,7 @@ export default function Home() {
         </section>
 
         {/* Testimonios */}
-        <section aria-labelledby="testimonios-t" className="border-t border-border py-24 sm:py-32">
+        <section aria-labelledby="testimonios-t" className="section-line cv-auto py-24 sm:py-32">
           <div className="mx-auto max-w-7xl px-6">
             <SectionHead id="testimonios-t" eyebrow="Testimonios de ejemplo" title="Lo que buscamos que digan los equipos" text="Estos testimonios son ilustrativos: los vamos a reemplazar por los de las primeras iglesias que usen Mediahub." />
             <ul className="mt-14 grid gap-5 md:grid-cols-3">
@@ -510,7 +568,7 @@ export default function Home() {
         </section>
 
         {/* Preguntas */}
-        <section id="preguntas" aria-labelledby="preguntas-t" className="scroll-mt-20 border-t border-border py-24 sm:py-32">
+        <section id="preguntas" aria-labelledby="preguntas-t" className="scroll-mt-20 section-line cv-auto py-24 sm:py-32">
           <div className="mx-auto max-w-3xl px-6">
             <SectionHead id="preguntas-t" eyebrow="Preguntas frecuentes" title="Lo que todos preguntan antes de empezar" />
             <div className="mt-12 divide-y divide-border rounded-2xl border border-border bg-surface">
@@ -528,7 +586,7 @@ export default function Home() {
         </section>
 
         {/* Llamado final */}
-        <section aria-labelledby="final-t" className="px-6 pb-24">
+        <section aria-labelledby="final-t" className="cv-auto px-6 pb-24">
           <div className="reveal relative mx-auto max-w-6xl overflow-hidden rounded-[2rem] border border-accent/40 px-8 py-16 text-center sm:py-20">
             <div className="hero-glow pointer-events-none absolute inset-0 opacity-70" aria-hidden />
             <div className="relative">
@@ -538,11 +596,14 @@ export default function Home() {
               </h2>
               <p className="mx-auto mt-4 max-w-xl text-lg text-muted">Creá tu espacio en un minuto. Tenés un servicio de ejemplo esperándote.</p>
               <div className="mt-8 flex justify-center">
-                <GoogleCta className="px-7" />
+                <Magnetic>
+                  <GoogleCta className="cta-shine px-7" />
+                </Magnetic>
               </div>
             </div>
           </div>
         </section>
+        </CaptureGallery>
       </main>
 
       <footer className="border-t border-border">

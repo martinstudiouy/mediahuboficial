@@ -19,12 +19,12 @@ test("portada pública: secciones, precios mensual/anual, preguntas y llamado a 
 
   // Precios: mensual por defecto, anual con el total del año.
   await page.locator("#precios").scrollIntoViewIfNeeded();
-  await expect(page.getByTestId("price-premium")).toHaveText("USD 8");
-  await expect(page.getByTestId("price-pro")).toHaveText("USD 20");
+  await expect(page.getByTestId("price-premium").locator("[data-value]")).toHaveText("USD 8");
+  await expect(page.getByTestId("price-pro").locator("[data-value]")).toHaveText("USD 20");
   await page.getByRole("button", { name: /Anual/ }).click();
-  await expect(page.getByTestId("price-premium")).toHaveText("USD 80");
-  await expect(page.getByTestId("price-pro")).toHaveText("USD 200");
-  await expect(page.getByTestId("price-free")).toHaveText("USD 0");
+  await expect(page.getByTestId("price-premium").locator("[data-value]")).toHaveText("USD 80");
+  await expect(page.getByTestId("price-pro").locator("[data-value]")).toHaveText("USD 200");
+  await expect(page.getByTestId("price-free").locator("[data-value]")).toHaveText("USD 0");
 
   // Testimonios marcados como ejemplo.
   await expect(page.getByText("Ejemplo", { exact: true })).toHaveCount(3);
@@ -44,4 +44,25 @@ test("portada: robots y sitemap", async ({ request }) => {
   expect(robots).toContain("Disallow: /app");
   expect(robots).toContain("sitemap.xml");
   expect(await (await request.get("/sitemap.xml")).text()).toContain("<loc>");
+});
+
+test("portada: visor de capturas con flechas y Esc, y reducir movimiento", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const open = page.getByRole("button", { name: /Ampliar captura: Editor de letras/ });
+  await open.scrollIntoViewIfNeeded();
+  await open.click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+  const first = await dialog.getAttribute("aria-label");
+  await page.keyboard.press("ArrowRight");
+  await expect(dialog).not.toHaveAttribute("aria-label", first ?? "");
+  await page.keyboard.press("ArrowLeft");
+  await expect(dialog).toHaveAttribute("aria-label", first ?? "");
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(open).toBeFocused();
+  // Con reducir movimiento, el título y las capturas se ven sin animar.
+  const anim = await page.locator(".word-in").first().evaluate((el) => getComputedStyle(el).animationName);
+  expect(anim).toBe("none");
 });

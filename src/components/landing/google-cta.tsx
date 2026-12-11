@@ -3,9 +3,8 @@
 import { ArrowRight, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { Button, type ButtonProps } from "@/components/ui/button";
-import { useAuth } from "@/lib/auth/auth-provider";
 import { cn } from "@/lib/utils";
 
 export function GoogleIcon({ className }: { className?: string }) {
@@ -19,10 +18,35 @@ export function GoogleIcon({ className }: { className?: string }) {
   );
 }
 
+const LOCAL_FLAG = "mediahub-local-user";
+const SESSION_KEY = "mediahub-auth";
+const cloud = Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
+
+function hasSession(): boolean {
+  try {
+    if (cloud) return (localStorage.getItem(SESSION_KEY) ?? "").includes("access_token");
+    return localStorage.getItem(LOCAL_FLAG) === "1";
+  } catch {
+    return false;
+  }
+}
+
+/** La portada no carga el proveedor de sesión: lee si hay una sesión guardada en este equipo. */
+function useHasSession(): boolean {
+  return useSyncExternalStore(
+    (onChange) => {
+      window.addEventListener("storage", onChange);
+      return () => window.removeEventListener("storage", onChange);
+    },
+    hasSession,
+    () => false,
+  );
+}
+
 /**
  * Botón principal de la portada. Con la nube configurada abre directamente el
- * inicio de sesión de Google; en modo local lleva a /login; si ya hay sesión,
- * se convierte en "Abrir Mediahub".
+ * inicio de sesión de Google (el cliente de Supabase se carga recién al tocarlo);
+ * en modo local lleva a /login; si ya hay sesión, se convierte en "Abrir Mediahub".
  */
 export function GoogleCta({
   label = "Empezar gratis con Google",
@@ -39,11 +63,11 @@ export function GoogleCta({
   size?: ButtonProps["size"];
   showIcon?: boolean;
 }) {
-  const { status, mode, signInWithGoogle } = useAuth();
+  const signedIn = useHasSession();
   const router = useRouter();
   const [busy, setBusy] = useState(false);
 
-  if (status === "signed-in") {
+  if (signedIn) {
     return (
       <Button asChild variant={variant} size={size} className={className}>
         <Link href={next}>
@@ -60,13 +84,18 @@ export function GoogleCta({
       className={className}
       disabled={busy}
       onClick={async () => {
-        if (mode !== "cloud") {
+        if (!cloud) {
           router.push(`/login?next=${encodeURIComponent(next)}`);
           return;
         }
         setBusy(true);
         try {
-          await signInWithGoogle(next);
+          const { getSupabase } = await import("@/lib/supabase/client");
+          const supabase = getSupabase();
+          if (!supabase) throw new Error("no-cloud");
+          const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`;
+          const { error } = await supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo } });
+          if (error) throw error;
         } catch {
           setBusy(false);
           router.push(`/login?next=${encodeURIComponent(next)}`);

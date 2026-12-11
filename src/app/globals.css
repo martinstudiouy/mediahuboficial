@@ -2,13 +2,20 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-@font-face { font-family: 'Open Sauce One'; font-weight: 400; font-style: normal; font-display: swap; src: url('/fonts/brand/open-sauce-one-latin-400-normal.woff2') format('woff2'); }
-@font-face { font-family: 'Open Sauce One'; font-weight: 500; font-style: normal; font-display: swap; src: url('/fonts/brand/open-sauce-one-latin-500-normal.woff2') format('woff2'); }
-@font-face { font-family: 'Open Sauce One'; font-weight: 700; font-style: normal; font-display: swap; src: url('/fonts/brand/open-sauce-one-latin-700-normal.woff2') format('woff2'); }
-@font-face { font-family: 'Open Sauce One'; font-weight: 800; font-style: normal; font-display: swap; src: url('/fonts/brand/open-sauce-one-latin-800-normal.woff2') format('woff2'); }
-@font-face { font-family: 'Raleway'; font-weight: 400; font-style: normal; font-display: swap; src: url('/fonts/brand/raleway-latin-400-normal.woff2') format('woff2'); }
-@font-face { font-family: 'Raleway'; font-weight: 500; font-style: normal; font-display: swap; src: url('/fonts/brand/raleway-latin-500-normal.woff2') format('woff2'); }
-@font-face { font-family: 'Raleway'; font-weight: 700; font-style: normal; font-display: swap; src: url('/fonts/brand/raleway-latin-700-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Open Sauce One'; font-weight: 400; font-style: normal; font-display: swap; src: url('/fonts/brand/open-sauce-one-latin-400-normal.woff2') format('woff2'); unicode-range: U+0020-007E, U+00A0-00FF, U+0131, U+0152-0153, U+2013-2014, U+2018-201E, U+2022, U+2026, U+20AC, U+2122; }
+@font-face { font-family: 'Open Sauce One'; font-weight: 400; font-style: normal; font-display: swap; src: url('/fonts/brand/open-sauce-one-latin-400-normal-ext.woff2') format('woff2'); unicode-range: U+0100-0130, U+0132-0151, U+0154-036F, U+1E00-1EFF, U+2000-2012, U+2015-2017, U+201F-2021, U+2023-2025, U+2027-20AB, U+20AD-2121, U+2123-FFFF; }
+@font-face { font-family: 'Open Sauce One'; font-weight: 500; font-style: normal; font-display: swap; src: url('/fonts/brand/open-sauce-one-latin-500-normal.woff2') format('woff2'); unicode-range: U+0020-007E, U+00A0-00FF, U+0131, U+0152-0153, U+2013-2014, U+2018-201E, U+2022, U+2026, U+20AC, U+2122; }
+@font-face { font-family: 'Open Sauce One'; font-weight: 500; font-style: normal; font-display: swap; src: url('/fonts/brand/open-sauce-one-latin-500-normal-ext.woff2') format('woff2'); unicode-range: U+0100-0130, U+0132-0151, U+0154-036F, U+1E00-1EFF, U+2000-2012, U+2015-2017, U+201F-2021, U+2023-2025, U+2027-20AB, U+20AD-2121, U+2123-FFFF; }
+@font-face { font-family: 'Open Sauce One'; font-weight: 700; font-style: normal; font-display: swap; src: url('/fonts/brand/open-sauce-one-latin-700-normal.woff2') format('woff2'); unicode-range: U+0020-007E, U+00A0-00FF, U+0131, U+0152-0153, U+2013-2014, U+2018-201E, U+2022, U+2026, U+20AC, U+2122; }
+@font-face { font-family: 'Open Sauce One'; font-weight: 700; font-style: normal; font-display: swap; src: url('/fonts/brand/open-sauce-one-latin-700-normal-ext.woff2') format('woff2'); unicode-range: U+0100-0130, U+0132-0151, U+0154-036F, U+1E00-1EFF, U+2000-2012, U+2015-2017, U+201F-2021, U+2023-2025, U+2027-20AB, U+20AD-2121, U+2123-FFFF; }
+@font-face { font-family: 'Open Sauce One'; font-weight: 800; font-style: normal; font-display: swap; src: url('/fonts/brand/open-sauce-one-latin-800-normal.woff2') format('woff2'); unicode-range: U+0020-007E, U+00A0-00FF, U+0131, U+0152-0153, U+2013-2014, U+2018-201E, U+2022, U+2026, U+20AC, U+2122; }
+@font-face { font-family: 'Open Sauce One'; font-weight: 800; font-style: normal; font-display: swap; src: url('/fonts/brand/open-sauce-one-latin-800-normal-ext.woff2') format('woff2'); unicode-range: U+0100-0130, U+0132-0151, U+0154-036F, U+1E00-1EFF, U+2000-2012, U+2015-2017, U+201F-2021, U+2023-2025, U+2027-20AB, U+20AD-2121, U+2123-FFFF; }
+@font-face { font-family: 'Raleway'; font-weight: 400; font-style: normal; font-display: swap; src: url('/fonts/brand/raleway-latin-400-normal.woff2') format('woff2'); unicode-range: U+0020-007E, U+00A0-00FF, U+0131, U+0152-0153, U+2013-2014, U+2018-201E, U+2022, U+2026, U+20AC, U+2122; }
+@font-face { font-family: 'Raleway'; font-weight: 400; font-style: normal; font-display: swap; src: url('/fonts/brand/raleway-latin-400-normal-ext.woff2') format('woff2'); unicode-range: U+0100-0130, U+0132-0151, U+0154-036F, U+1E00-1EFF, U+2000-2012, U+2015-2017, U+201F-2021, U+2023-2025, U+2027-20AB, U+20AD-2121, U+2123-FFFF; }
+@font-face { font-family: 'Raleway'; font-weight: 500; font-style: normal; font-display: swap; src: url('/fonts/brand/raleway-latin-500-normal.woff2') format('woff2'); unicode-range: U+0020-007E, U+00A0-00FF, U+0131, U+0152-0153, U+2013-2014, U+2018-201E, U+2022, U+2026, U+20AC, U+2122; }
+@font-face { font-family: 'Raleway'; font-weight: 500; font-style: normal; font-display: swap; src: url('/fonts/brand/raleway-latin-500-normal-ext.woff2') format('woff2'); unicode-range: U+0100-0130, U+0132-0151, U+0154-036F, U+1E00-1EFF, U+2000-2012, U+2015-2017, U+201F-2021, U+2023-2025, U+2027-20AB, U+20AD-2121, U+2123-FFFF; }
+@font-face { font-family: 'Raleway'; font-weight: 700; font-style: normal; font-display: swap; src: url('/fonts/brand/raleway-latin-700-normal.woff2') format('woff2'); unicode-range: U+0020-007E, U+00A0-00FF, U+0131, U+0152-0153, U+2013-2014, U+2018-201E, U+2022, U+2026, U+20AC, U+2122; }
+@font-face { font-family: 'Raleway'; font-weight: 700; font-style: normal; font-display: swap; src: url('/fonts/brand/raleway-latin-700-normal-ext.woff2') format('woff2'); unicode-range: U+0100-0130, U+0132-0151, U+0154-036F, U+1E00-1EFF, U+2000-2012, U+2015-2017, U+201F-2021, U+2023-2025, U+2027-20AB, U+20AD-2121, U+2123-FFFF; }
 
 /* Identidad compartida con Creatorloops: noche violeta, crema, violeta y naranja. */
 :root {
@@ -376,10 +383,10 @@ button:not(:disabled):active > svg,
   color: transparent;
 }
 .hero-glow {
+  /* Sin filter: blur (caro de pintar en celulares); los degradés ya son suaves. */
   background:
-    radial-gradient(40% 50% at 35% 50%, rgb(110 75 255 / 0.32), transparent 70%),
-    radial-gradient(35% 45% at 70% 45%, rgb(255 122 89 / 0.18), transparent 70%);
-  filter: blur(40px);
+    radial-gradient(42% 52% at 35% 50%, rgb(110 75 255 / 0.3), rgb(110 75 255 / 0.08) 45%, transparent 72%),
+    radial-gradient(36% 46% at 70% 45%, rgb(255 122 89 / 0.17), rgb(255 122 89 / 0.04) 45%, transparent 72%);
   animation: hero-drift 14s ease-in-out infinite alternate;
 }
 @keyframes hero-drift {
@@ -421,6 +428,128 @@ button:not(:disabled):active > svg,
     animation-range: entry 0% entry 40%;
   }
 }
+
+/* Luz que sigue al mouse en la portada (la posición la pone hero-fx.tsx). */
+.hero-spot {
+  background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 30%), rgb(169 150 255 / 0.16), transparent 70%);
+  opacity: var(--spot, 0);
+  transition: opacity 400ms ease;
+}
+
+/* Título palabra por palabra. */
+@keyframes word-in {
+  from { opacity: 0; transform: translateY(0.35em); filter: blur(6px); }
+  to { opacity: 1; transform: none; filter: none; }
+}
+.word-in { display: inline-block; animation: word-in 620ms var(--ease-out) both; animation-delay: calc(var(--i) * 70ms + 80ms); }
+
+/* Cabina inclinada en 3D que se endereza al bajar. */
+.hero-tilt { perspective: 1600px; }
+@supports (animation-timeline: scroll()) {
+  .hero-tilt-card {
+    transform-origin: 50% 0%;
+    animation: tilt-flat linear both;
+    animation-timeline: scroll(root);
+    animation-range: 0 55vh;
+  }
+}
+@keyframes tilt-flat {
+  from { transform: rotateX(20deg) scale(0.93); }
+  to { transform: none; }
+}
+
+/* Botón con brillo cada tanto. */
+.cta-shine { position: relative; overflow: hidden; }
+.cta-shine::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  background: linear-gradient(110deg, transparent 35%, rgb(255 255 255 / 0.45) 50%, transparent 65%);
+  transform: translateX(-120%);
+  animation: cta-shine 5.5s 1.6s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes cta-shine {
+  0%, 72% { transform: translateX(-120%); }
+  100% { transform: translateX(120%); }
+}
+.magnetic { display: inline-flex; transition: transform 300ms var(--ease-out); will-change: transform; }
+
+/* Capturas: aparecen con fundido y zoom; textos escalonados. */
+@supports (animation-timeline: view()) {
+  .reveal-media {
+    animation: media-in linear both;
+    animation-timeline: view();
+    animation-range: entry 5% entry 65%;
+  }
+  .stagger > * {
+    animation: rise-in linear both;
+    animation-timeline: view();
+    animation-range: entry calc(var(--i, 0) * 6%) entry calc(35% + var(--i, 0) * 6%);
+  }
+  .section-line::before {
+    animation: line-grow linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 80%;
+  }
+}
+@keyframes media-in {
+  from { opacity: 0; transform: scale(0.94) translateY(24px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes line-grow {
+  from { transform: scaleX(0); opacity: 0; }
+  to { transform: scaleX(1); opacity: 1; }
+}
+/* Transición entre secciones: una línea de luz y un degradé suave. */
+.section-line { position: relative; }
+.section-line::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  left: 10%;
+  right: 10%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--accent), var(--orange, #ff7a59), transparent);
+}
+.section-tint { background: linear-gradient(180deg, color-mix(in oklab, var(--accent) 7%, transparent), transparent 320px); }
+
+/* Zoom al pasar el mouse por una captura. */
+.zoomable img { transition: transform 600ms var(--ease-out); }
+.zoomable:hover img, .zoomable:focus-visible img { transform: scale(1.035); }
+
+/* Visor de capturas. */
+.lightbox { background: transparent; border: 0; padding: 0; max-width: none; max-height: none; width: 100vw; height: 100dvh; }
+.lightbox::backdrop { background: rgb(6 5 12 / 0.88); backdrop-filter: blur(6px); }
+.lightbox[open] .lightbox-img { animation: lightbox-in 320ms var(--ease-out) both; }
+@keyframes lightbox-in {
+  from { opacity: 0; transform: scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Cinta de funciones y formatos. */
+.marquee { mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }
+.marquee-track { display: flex; width: max-content; animation: marquee var(--dur, 40s) linear infinite; }
+.marquee-track.reverse { animation-direction: reverse; }
+.marquee:hover .marquee-track { animation-play-state: paused; }
+@keyframes marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+/* Precios que ruedan al cambiar mensual/anual. */
+.roll-digit { display: inline-block; height: 1.15em; overflow: hidden; line-height: 1.15; vertical-align: bottom; }
+.roll-strip { display: flex; flex-direction: column; transition: transform 650ms var(--ease-out); }
+.roll-strip > span { height: 1.15em; }
+
+/* Lo que está fuera de pantalla no se dibuja hasta que hace falta. */
+.cv-auto { content-visibility: auto; contain-intrinsic-size: auto 1000px; }
+
 @media (prefers-reduced-motion: reduce) {
-  .reveal, .hero-in, .hero-in-late, .hero-glow, .offline-row { animation: none !important; }
+  .reveal, .hero-in, .hero-in-late, .hero-glow, .offline-row, .word-in, .hero-tilt-card, .reveal-media, .stagger > *, .section-line::before, .cta-shine::after { animation: none !important; }
+  .marquee-track { animation: none !important; flex-wrap: wrap; width: auto; justify-content: center; }
+  .marquee-track [aria-hidden] { display: none; }
+  .roll-strip, .zoomable img, .magnetic { transition: none !important; }
+  .zoomable:hover img { transform: none; }
+  .hero-spot { display: none; }
 }

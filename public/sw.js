@@ -4,13 +4,13 @@
  * - Biblias (/bibles/*.json): caché primero con actualización en segundo plano.
  * - Supabase y /api: nunca se cachean aquí (los datos viven en IndexedDB).
  */
-const VERSION = "mediahub-v9";
+const VERSION = "mediahub-v10";
 const PAGES = `${VERSION}-pages`;
 const STATIC = `${VERSION}-static`;
 const DATA = `${VERSION}-data`;
 /** Tipografías de Google Fonts del kit de marca: no dependen de la versión, sobreviven a las actualizaciones. */
 const FONTS = "mediahub-fonts";
-const SHELL = ["/", "/app", "/app/letras", "/app/biblia", "/app/servicios", "/app/ajustes", "/app/medios", "/app/anuncios", "/present", "/stage", "/remote", "/login", "/offline", "/manifest.webmanifest"];
+const SHELL = ["/", "/app", "/app/letras", "/app/biblia", "/app/servicios", "/app/ajustes", "/app/medios", "/app/anuncios", "/present", "/stage", "/remote", "/login", "/offline", "/manifest.webmanifest", "/fonts/google-fonts.json"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

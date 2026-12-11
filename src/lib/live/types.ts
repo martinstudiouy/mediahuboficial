@@ -1,3 +1,4 @@
+import type { LyricStyle } from "@/lib/songs/style";
 import type { LoopConfig } from "@/lib/loops/presets";
 import { DEFAULT_KIT, type BrandKitData } from "@/lib/brand/kit";
 import { DEFAULT_TRANSITION, type TransitionOverride, type TransitionSpec } from "./transitions";
@@ -37,6 +38,10 @@ export interface Slide {
   layout?: "text" | "image" | "split";
   /** Transición propia (del ítem del servicio o de esta diapositiva); pisa la global. */
   transition?: TransitionOverride;
+  /** Estilo de letra (canción → sección → diapositiva), sobre el kit de marca. */
+  style?: LyricStyle;
+  /** Origen en la canción: sección y posición (para editar desde la cabina). */
+  ref?: { sectionId: string; index: number };
 }
 
 /** Fondo en vivo: un loop generativo o un archivo (imagen/video) de la biblioteca local. */

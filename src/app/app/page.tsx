@@ -1,6 +1,7 @@
 "use client";
 
-import { Copy, MonitorPlay, Plus, Sparkles } from "lucide-react";
+import { Copy, MonitorPlay, PenLine, Plus, Sparkles } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { FloatingPanel, TransitionEditor } from "@/components/presenter/transition-editor";
 import { ContextMenu } from "@/components/ui/context-menu";
 import { cleanOverride, mergeTransition, type TransitionOverride } from "@/lib/live/transitions";
@@ -42,6 +43,7 @@ export default function OperatorPage() {
   }, [currentId]);
   const [prefs, setPrefs] = usePrefs(wsId);
   const live = useLive();
+  const router = useRouter();
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [thumbSize, setThumbSize] = useState(220);
@@ -430,6 +432,9 @@ export default function OperatorPage() {
           onClose={closeSlideMenu}
           entries={[
             { label: t("media.goLive"), icon: <MonitorPlay className="size-4" />, onSelect: () => fire(slideMenu.index) },
+            ...(selectedItem?.kind === "song"
+              ? [{ label: t("style.editInEditor"), icon: <PenLine className="size-4" />, onSelect: () => router.push(`/app/letras?id=${selectedItem.song_id}&slide=${slideMenu.index}`) }]
+              : []),
             {
               label: t("tr.slideMenu"),
               icon: <Sparkles className="size-4" />,

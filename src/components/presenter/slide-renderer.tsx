@@ -9,6 +9,8 @@ import { DEFAULT_KIT, fontStack, resolveColor, type BrandKitData, type TextRole 
 import type { Background, Slide } from "@/lib/live/types";
 import { LogoMark } from "@/components/brand";
 import { cn } from "@/lib/utils";
+import { useEnsureFont } from "@/lib/fonts/google";
+import { applyLyricStyle, lineBackground } from "@/lib/songs/style";
 
 interface Props {
   slide: Slide | null;
@@ -88,7 +90,12 @@ export function SlideRenderer({
     : slide?.kind === "title"
       ? 12
       : Math.max(5.2, Math.min(11, 62 / lineCount, 520 / longest));
-  const textStyle = roleStyle(brand, role, base);
+  const ls = slide?.kind === "lyrics" ? slide.style : undefined;
+  useEnsureFont(ls?.font);
+  const textStyle = applyLyricStyle(roleStyle(brand, role, base), ls, base * st.scale);
+  const position = ls?.position ?? st.position;
+  const lineBg = lineBackground(ls);
+  const offset = ls?.offsetX || ls?.offsetY ? { transform: `translate(${ls.offsetX ?? 0}cqw, ${ls.offsetY ?? 0}cqh)` } : undefined;
   const ref = brand.styles.reference;
 
   const isAnnouncement = slide?.kind === "announcement";
@@ -132,9 +139,9 @@ export function SlideRenderer({
       ) : null}
     </div>
   ) : showText ? (
-    <div className={cn("flex h-full w-full flex-col items-center", JUSTIFY[st.position])} style={{ padding: `${Math.max(st.margin, 4)}cqh ${st.margin}cqw` }}>
-      <div style={textStyle} className="w-full tracking-tight">
-        <AnimatedLines lines={slide.lines} animation={textAnim} lineClassName="text-balance" />
+    <div className={cn("flex h-full w-full flex-col items-center", JUSTIFY[position])} style={{ padding: `${Math.max(st.margin, 4)}cqh ${st.margin}cqw` }}>
+      <div style={{ ...textStyle, ...offset }} className={cn("w-full", ls?.letterSpacing === undefined && "tracking-tight")} data-slide-text>
+        <AnimatedLines lines={slide.lines} animation={textAnim} lineClassName="text-balance" lineStyle={lineBg} />
         {slide.subtitle ? (
           <p className="mt-[2cqh] font-normal opacity-75" style={{ fontSize: `${base * 0.45}cqh`, fontFamily: fontStack(brand.fonts.body) }}>
             {slide.subtitle}

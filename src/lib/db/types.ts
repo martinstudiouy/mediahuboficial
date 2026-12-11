@@ -1,3 +1,4 @@
+import type { LyricStyle } from "@/lib/songs/style";
 import type { BrandKitData } from "@/lib/brand/kit";
 import type { TransitionOverride } from "@/lib/live/transitions";
 /**
@@ -38,6 +39,12 @@ export interface SongSection {
   label: string;
   /** Texto de la sección. Una línea vacía fuerza un corte de diapositiva. */
   text: string;
+  /** Estilo de toda la sección (pisa el de la canción). */
+  style?: LyricStyle;
+  /** Estilo por diapositiva de la sección (clave = posición dentro de la sección). */
+  slide_styles?: Record<string, LyricStyle>;
+  /** Líneas por diapositiva solo para esta sección (pisa la preferencia general). */
+  lines_per_slide?: number;
 }
 
 export interface Arrangement {
@@ -59,6 +66,8 @@ export interface Song extends SyncMeta {
   sections: SongSection[];
   arrangements: Arrangement[];
   notes: string;
+  /** Estilo de la canción (pisa el kit de marca). */
+  style?: LyricStyle;
 }
 
 /** Transición propia del ítem y, por diapositiva, de cada una (clave = id de la diapositiva). */

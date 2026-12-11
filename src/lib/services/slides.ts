@@ -1,3 +1,4 @@
+import { slideStyle } from "@/lib/songs/style";
 import { loadBible, getPassage, splitPassage } from "@/lib/bible/data";
 import { cleanOverride } from "@/lib/live/transitions";
 import { getDB } from "@/lib/db/database";
@@ -22,6 +23,8 @@ export function songToSlides(song: Song, arrangementId: string | null, opts: Sli
     label: s.sectionLabel,
     group: s.sectionType,
     footer: i === 0 ? credits || undefined : undefined,
+    style: slideStyle(song, s.section, s.index),
+    ref: { sectionId: s.sectionId, index: s.index },
   }));
 }
 

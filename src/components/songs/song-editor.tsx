@@ -3,8 +3,12 @@
 import { DndContext, PointerSensor, KeyboardSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
 import { SortableContext, arrayMove, horizontalListSortingStrategy, sortableKeyboardCoordinates, useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { Plus, Trash2, X, CloudOff } from "lucide-react";
-import { useMemo, useState } from "react";
+import { Plus, Trash2, X, CloudOff, Redo2, Scissors, Undo2, Merge, PenLine } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { UndoStack } from "@/lib/songs/history";
+import { StylePanel } from "@/components/songs/style-panel";
+import { useBrandKit } from "@/lib/brand/store";
+import { cleanStyle, mergeSectionAt, mergeStyles, replaceChunk, splitSectionAt, type LyricStyle, type StyleScope } from "@/lib/songs/style";
 import { SlideRenderer } from "@/components/presenter/slide-renderer";
 import { UpgradeNotice } from "@/components/app-shell/upgrade-notice";
 import { Button } from "@/components/ui/button";
@@ -49,12 +53,15 @@ export function SongEditor({
   readOnly,
   linesPerSlide,
   plan,
+  initialSlide = 0,
   onDelete,
 }: {
   song: Song;
   readOnly: boolean;
   linesPerSlide: number;
   plan: PlanId;
+  /** Diapositiva elegida al abrir (desde la cabina). */
+  initialSlide?: number;
   onDelete: () => void;
 }) {
   const { t, locale } = useI18n();
@@ -66,10 +73,53 @@ export function SongEditor({
   // Errores de sincronización se leen del registro guardado.
   const syncError = song._syncError;
 
+  // Deshacer / rehacer: fotos de secciones, estilo y arreglos.
+  type Snap = Pick<Song, "sections" | "style" | "arrangements">;
+  const [history] = useState(() => new UndoStack<Snap>());
+  const [, bump] = useState(0);
+
   const change = <K extends keyof Song>(key: K, value: Song[K]) => {
+    if (key === "sections" || key === "style" || key === "arrangements") {
+      history.record({ sections: draft.sections, style: draft.style, arrangements: draft.arrangements });
+      bump((n) => n + 1);
+    }
     setDraft((d) => ({ ...d, [key]: value }));
     save({ [key]: value } as Partial<Song>);
   };
+
+  const step = useCallback(
+    (dir: "undo" | "redo") => {
+      const cur: Snap = { sections: draft.sections, style: draft.style, arrangements: draft.arrangements };
+      const s = dir === "undo" ? history.undo(cur) : history.redo(cur);
+      if (!s) return;
+      setDraft((d) => ({ ...d, ...s }));
+      save({ sections: s.sections, style: s.style, arrangements: s.arrangements });
+      bump((n) => n + 1);
+    },
+    [draft, history, save],
+  );
+  const undo = useCallback(() => step("undo"), [step]);
+  const redo = useCallback(() => step("redo"), [step]);
+
+  // Ctrl/Cmd+Z y Ctrl/Cmd+Shift+Z (en los campos de texto queda el deshacer nativo).
+  useEffect(() => {
+    if (readOnly) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.metaKey || e.ctrlKey) || e.altKey) return;
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA") return;
+      const k = e.key.toLowerCase();
+      if (k === "z" && !e.shiftKey) {
+        e.preventDefault();
+        undo();
+      } else if ((k === "z" && e.shiftKey) || k === "y") {
+        e.preventDefault();
+        redo();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [undo, redo, readOnly]);
 
   const setSections = (sections: SongSection[]) => change("sections", sections);
   const setArrangements = (arrangements: Arrangement[]) => change("arrangements", arrangements);
@@ -117,8 +167,69 @@ export function SongEditor({
     [draft, arrangement?.id, linesPerSlide, locale],
   );
 
+  const brand = useBrandKit(song.workspace_id);
+  const [sel, setSel] = useState(initialSlide);
+  const [scope, setScope] = useState<StyleScope>(initialSlide ? "slide" : "song");
+  const [editing, setEditing] = useState<string | null>(null);
+  const selIndex = Math.min(sel, Math.max(slides.length - 1, 0));
+  const current = slides[selIndex] ?? null;
+  const currentSection = current?.ref ? draft.sections.find((x) => x.id === current.ref!.sectionId) ?? null : null;
+  const slideKey = current?.ref ? String(current.ref.index) : null;
+
+  const scopeValue: LyricStyle =
+    (scope === "song" ? draft.style : scope === "section" ? currentSection?.style : slideKey ? currentSection?.slide_styles?.[slideKey] : undefined) ?? {};
+  const effective: LyricStyle = mergeStyles(draft.style, currentSection?.style, slideKey ? currentSection?.slide_styles?.[slideKey] : undefined) ?? {};
+
+  const patchSection = (id: string, fn: (s: SongSection) => SongSection) => setSections(draft.sections.map((x) => (x.id === id ? fn(x) : x)));
+
+  const setScopeStyle = (st: LyricStyle) => {
+    const clean = cleanStyle(st);
+    if (scope === "song") return change("style", clean);
+    if (!currentSection) return;
+    if (scope === "section") return patchSection(currentSection.id, (x) => ({ ...x, style: clean }));
+    if (!slideKey) return;
+    patchSection(currentSection.id, (x) => {
+      const per = { ...x.slide_styles };
+      if (clean) per[slideKey] = clean;
+      else delete per[slideKey];
+      return { ...x, slide_styles: Object.keys(per).length ? per : undefined };
+    });
+  };
+
+  const commitInline = () => {
+    if (editing === null || !current || !currentSection) return setEditing(null);
+    const next = editing.split("\n").map((l) => l.trim());
+    if (next.join("\n") !== current.lines.join("\n")) patchSection(currentSection.id, (x) => ({ ...x, text: replaceChunk(x.text, current.lines, next) }));
+    setEditing(null);
+  };
+
+  const splitCurrent = () => {
+    if (!current || !currentSection || current.lines.length < 2) return;
+    const at = Math.ceil(current.lines.length / 2);
+    patchSection(currentSection.id, (x) => {
+      // Si la sección tenía más líneas por diapositiva (por una unión), se respeta el corte nuevo.
+      const text = splitSectionAt(x.text, current.lines, at);
+      return { ...x, text };
+    });
+  };
+
+  const nextSlide = slides[selIndex + 1];
+  const canMerge = !!current && !!nextSlide && nextSlide.ref?.sectionId === current.ref?.sectionId;
+  const mergeNext = () => {
+    if (!canMerge || !currentSection || !current || !nextSlide) return;
+    const res = mergeSectionAt(currentSection.text, current.lines, nextSlide.lines);
+    if (res.merged) {
+      // Sin corte manual entre las dos, igual pueden partirse por el límite de líneas: se agranda para esta sección.
+      const total = current.lines.length + nextSlide.lines.length;
+      const per = Math.max(currentSection.lines_per_slide ?? linesPerSlide, total);
+      patchSection(currentSection.id, (x) => ({ ...x, text: res.text, lines_per_slide: per > linesPerSlide ? per : x.lines_per_slide }));
+    } else {
+      patchSection(currentSection.id, (x) => ({ ...x, lines_per_slide: Math.max(x.lines_per_slide ?? linesPerSlide, current.lines.length + nextSlide.lines.length) }));
+    }
+  };
+
   return (
-    <div className="grid gap-6 p-4 xl:grid-cols-[minmax(0,1fr)_340px]">
+    <div className="grid gap-6 p-4 xl:grid-cols-[minmax(0,1fr)_400px]">
       <div className="space-y-6">
         {syncError?.startsWith("PLAN_LIMIT") ? (
           <div className="space-y-2">
@@ -302,16 +413,101 @@ export function SongEditor({
         </section>
       </div>
 
-      <aside className="space-y-3">
-        <h3 className="text-xs font-semibold uppercase tracking-wider text-muted">
-          {t("songs.preview")} · {slides.length}
-        </h3>
-        <div className="grid grid-cols-2 gap-2 xl:grid-cols-1">
-          {slides.map((slide) => (
-            <div key={slide.id} className="overflow-hidden rounded-lg border border-border">
-              <SlideRenderer slide={slide} />
-              <p className="bg-surface-2 px-2 py-1 text-[11px] text-muted">{slide.label}</p>
+      <aside className="space-y-4 xl:sticky xl:top-0 xl:max-h-[calc(100dvh-7rem)] xl:overflow-y-auto xl:pr-1" aria-label={t("style.editor")}>
+        <div className="flex items-center justify-between">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-muted">
+            {t("songs.preview")} · {slides.length}
+          </h3>
+          {!readOnly ? (
+            <div className="flex gap-1">
+              <Button size="icon-sm" variant="ghost" onClick={undo} disabled={!history.canUndo} aria-label={t("style.undo")} title={`${t("style.undo")} (Ctrl+Z)`}>
+                <Undo2 />
+              </Button>
+              <Button size="icon-sm" variant="ghost" onClick={redo} disabled={!history.canRedo} aria-label={t("style.redo")} title={`${t("style.redo")} (Ctrl+Shift+Z)`}>
+                <Redo2 />
+              </Button>
             </div>
+          ) : null}
+        </div>
+
+        {current ? (
+          <div className="space-y-2">
+            <div className="relative overflow-hidden rounded-xl border border-border shadow-lg shadow-black/30" onDoubleClick={() => !readOnly && setEditing(current.lines.join("\n"))}>
+              <SlideRenderer slide={current} brand={brand} />
+              {editing !== null ? (
+                <textarea
+                  autoFocus
+                  aria-label={t("style.editSlide")}
+                  value={editing}
+                  onChange={(e) => setEditing(e.target.value)}
+                  onBlur={commitInline}
+                  onKeyDown={(e) => {
+                    if (e.key === "Escape") setEditing(null);
+                    if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) commitInline();
+                  }}
+                  className="absolute inset-0 resize-none bg-black/75 p-4 text-center text-[17px] leading-snug text-white outline-none ring-2 ring-inset ring-accent"
+                />
+              ) : null}
+            </div>
+            {!readOnly ? (
+              <div className="flex flex-wrap gap-1.5">
+                <Button size="sm" variant="secondary" onClick={() => setEditing(current.lines.join("\n"))}>
+                  <PenLine /> {t("style.editText")}
+                </Button>
+                <Button size="sm" variant="secondary" onClick={splitCurrent} disabled={current.lines.length < 2}>
+                  <Scissors /> {t("style.split")}
+                </Button>
+                <Button size="sm" variant="secondary" onClick={mergeNext} disabled={!canMerge}>
+                  <Merge /> {t("style.merge")}
+                </Button>
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+
+        <div className="flex rounded-full bg-surface-2 p-1" role="tablist" aria-label={t("style.scope")}>
+          {(["song", "section", "slide"] as const).map((sc) => (
+            <button
+              key={sc}
+              type="button"
+              role="tab"
+              aria-selected={scope === sc}
+              disabled={sc !== "song" && !current}
+              onClick={() => setScope(sc)}
+              className={cn("press flex-1 rounded-full px-2 py-1 text-[12px]", scope === sc ? "bg-accent text-white shadow" : "text-muted hover:text-fg")}
+            >
+              {t(`style.scope.${sc}`)}
+            </button>
+          ))}
+        </div>
+        <p className="text-[11px] text-muted">{t(`style.scopeHint.${scope}`, { name: currentSection?.label ?? "" })}</p>
+        <StylePanel
+          value={scopeValue}
+          effective={effective}
+          onChange={setScopeStyle}
+          palette={[brand.palette.primary, brand.palette.secondary, ...brand.palette.accents]}
+          disabled={readOnly}
+        />
+
+        <div className="grid grid-cols-3 gap-2 xl:grid-cols-2" role="listbox" aria-label={t("style.slides")}>
+          {slides.map((slide, i) => (
+            <button
+              key={slide.id}
+              type="button"
+              role="option"
+              aria-selected={i === selIndex}
+              onClick={() => {
+                setSel(i);
+                setEditing(null);
+              }}
+              className={cn("press overflow-hidden rounded-lg border text-left", i === selIndex ? "border-accent ring-2 ring-accent/50" : "border-border hover:border-accent/50")}
+            >
+              <SlideRenderer slide={slide} brand={brand} />
+              <p className="flex items-center justify-between bg-surface-2 px-2 py-1 text-[11px] text-muted">
+                <span className="truncate">{slide.label}</span>
+                {slide.ref && draft.sections.find((x) => x.id === slide.ref!.sectionId)?.slide_styles?.[String(slide.ref.index)] ? <span className="size-1.5 rounded-full bg-orange" aria-label={t("style.hasOwn")} /> : null}
+              </p>
+            </button>
           ))}
         </div>
       </aside>

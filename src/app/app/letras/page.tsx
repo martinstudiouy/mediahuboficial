@@ -115,6 +115,7 @@ function SongsInner() {
             readOnly={!canEdit}
             linesPerSlide={prefs.linesPerSlide}
             plan={plan}
+            initialSlide={Number(params.get("slide")) || 0}
             onDelete={async () => {
               await softDelete("songs", selected.id);
               select(null);

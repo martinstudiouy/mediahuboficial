@@ -19,7 +19,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="es" className="h-full" style={{ background: "#0b0a10" }} suppressHydrationWarning>
+    <html lang="es" className="h-full dark" style={{ background: "#0b0a10" }} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
         <link rel="preload" href="/fonts/brand/open-sauce-one-latin-400-normal.woff2" as="font" type="font/woff2" crossOrigin="" />

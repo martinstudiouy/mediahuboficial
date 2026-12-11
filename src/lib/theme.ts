@@ -8,7 +8,8 @@ export type Theme = "dark" | "light";
 const KEY = "mediahub-theme-v2";
 
 /** Script que se ejecuta antes de pintar para evitar el destello de tema. */
-export const THEME_SCRIPT = `(function(){var d=document.documentElement;try{localStorage.removeItem('mediahub-theme');if(localStorage.getItem('${KEY}')==='light'){d.style.colorScheme='light';d.style.background='#f3f1ec';return}}catch(e){}d.classList.add('dark')})()`;
+// El HTML ya sale con la clase "dark" (no depende de JavaScript); el script solo la quita si eligieron claro.
+export const THEME_SCRIPT = `(function(){var d=document.documentElement;try{localStorage.removeItem('mediahub-theme');if(localStorage.getItem('${KEY}')==='light'){d.classList.remove('dark');d.style.colorScheme='light';d.style.background='#f3f1ec'}}catch(e){}})()`;
 
 const listeners = new Set<() => void>();
 

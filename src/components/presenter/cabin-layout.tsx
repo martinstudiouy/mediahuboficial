@@ -9,17 +9,23 @@ import { useI18n, type MessageKey } from "@/lib/i18n";
 import { getSupabase } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 
-/** Diseño de la cabina: tamaños (en %) del grupo vertical y del horizontal. */
+/**
+ * Diseño de la cabina (tamaños en %): `o` reparte el ancho entre el área de
+ * trabajo y la salida (que va de arriba abajo), `v` reparte el área de trabajo
+ * entre lo de arriba y la biblioteca, y `h` reparte lo de arriba entre servicio,
+ * diapositivas e inspector.
+ */
 export interface CabinLayout {
+  o: Layout;
   v: Layout;
   h: Layout;
 }
 
 export const LAYOUT_PRESETS = {
-  classic: { v: { top: 66, library: 34 }, h: { service: 20, slides: 52, inspector: 0, output: 28 } },
-  slides: { v: { top: 80, library: 20 }, h: { service: 15, slides: 63, inspector: 0, output: 22 } },
-  library: { v: { top: 50, library: 50 }, h: { service: 22, slides: 50, inspector: 0, output: 28 } },
-  inspector: { v: { top: 66, library: 34 }, h: { service: 18, slides: 42, inspector: 16, output: 24 } },
+  classic: { o: { main: 72, output: 28 }, v: { top: 66, library: 34 }, h: { service: 28, slides: 72, inspector: 0 } },
+  slides: { o: { main: 78, output: 22 }, v: { top: 80, library: 20 }, h: { service: 19, slides: 81, inspector: 0 } },
+  library: { o: { main: 72, output: 28 }, v: { top: 50, library: 50 }, h: { service: 30, slides: 70, inspector: 0 } },
+  inspector: { o: { main: 76, output: 24 }, v: { top: 66, library: 34 }, h: { service: 24, slides: 55, inspector: 21 } },
 } satisfies Record<string, CabinLayout>;
 export type LayoutPreset = keyof typeof LAYOUT_PRESETS;
 
@@ -29,7 +35,7 @@ const CLOUD_KEY = "mediahub_cabin_layout";
 function valid(l: unknown): l is CabinLayout {
   const x = l as CabinLayout | null;
   const ok = (o: unknown, keys: string[]) => !!o && typeof o === "object" && keys.every((k) => typeof (o as Layout)[k] === "number");
-  return !!x && ok(x.v, ["top", "library"]) && ok(x.h, ["service", "slides", "inspector", "output"]);
+  return !!x && ok(x.o, ["main", "output"]) && ok(x.v, ["top", "library"]) && ok(x.h, ["service", "slides", "inspector"]);
 }
 
 function readLocal(): CabinLayout | null {
@@ -135,13 +141,14 @@ function Handle({
 
 /**
  * Cabina con paneles acoplables: servicio, diapositivas, inspector y salida
- * arriba; biblioteca a todo el ancho abajo. Todos se redimensionan arrastrando
+ * arriba; biblioteca abajo, hasta donde empieza la salida, que ocupa toda la altura a la derecha. Todos se redimensionan arrastrando
  * los divisores (mouse, dedo o flechas del teclado) y se pliegan con un clic en
  * la flecha, doble clic o Enter sobre el divisor.
  */
 export function DockedCabin({ service, slides, inspector, output, library }: Record<"service" | "slides" | "inspector" | "output" | "library", ReactNode>) {
   const { t } = useI18n();
   const { initial, remote, save } = useStoredLayout();
+  const oRef = useGroupRef();
   const vRef = useGroupRef();
   const hRef = useGroupRef();
   const refs = { service: usePanelRef(), inspector: usePanelRef(), output: usePanelRef(), library: usePanelRef() };
@@ -156,9 +163,10 @@ export function DockedCabin({ service, slides, inspector, output, library }: Rec
     });
 
   const apply = useCallback((l: CabinLayout) => {
+    (oRef.current as GroupImperativeHandle | null)?.setLayout(l.o);
     (vRef.current as GroupImperativeHandle | null)?.setLayout(l.v);
     (hRef.current as GroupImperativeHandle | null)?.setLayout(l.h);
-  }, [vRef, hRef]);
+  }, [oRef, vRef, hRef]);
 
   useEffect(() => {
     if (remote) apply(remote);
@@ -178,37 +186,45 @@ export function DockedCabin({ service, slides, inspector, output, library }: Rec
   }, [apply, save]);
 
   return (
-    <Group id="cab-v" orientation="vertical" groupRef={vRef} defaultLayout={initial.v} className="h-full min-h-0" onLayoutChanged={(l) => {
-      current.current = { ...current.current, v: l };
+    <Group id="cab-o" orientation="horizontal" groupRef={oRef} defaultLayout={initial.o} className="h-full min-h-0" onLayoutChanged={(l) => {
+      current.current = { ...current.current, o: l };
       track(l);
       save(current.current);
     }}>
-      <Panel id="top" minSize="30%">
-        <Group id="cab-h" orientation="horizontal" groupRef={hRef} defaultLayout={initial.h} className="h-full" onLayoutChanged={(l) => {
-          current.current = { ...current.current, h: l };
+      <Panel id="main" minSize="45%" className="min-w-0">
+        <Group id="cab-v" orientation="vertical" groupRef={vRef} defaultLayout={initial.v} className="h-full min-h-0" onLayoutChanged={(l) => {
+          current.current = { ...current.current, v: l };
           track(l);
           save(current.current);
         }}>
-          <Panel id="service" panelRef={refs.service} collapsible minSize={200} maxSize="45%" className="flex min-h-0 flex-col bg-surface">
-            {service}
+          <Panel id="top" minSize="30%">
+            <Group id="cab-h" orientation="horizontal" groupRef={hRef} defaultLayout={initial.h} className="h-full" onLayoutChanged={(l) => {
+              current.current = { ...current.current, h: l };
+              track(l);
+              save(current.current);
+            }}>
+              <Panel id="service" panelRef={refs.service} collapsible minSize={200} maxSize="50%" className="flex min-h-0 flex-col bg-surface">
+                {service}
+              </Panel>
+              <Handle dir="row" target={refs.service} side="before" label={t("layout.service")} collapsed={!!collapsed.service} />
+              <Panel id="slides" minSize="30%" className="flex min-h-0 min-w-0 flex-col">
+                {slides}
+              </Panel>
+              <Handle dir="row" target={refs.inspector} side="after" label={t("layout.inspectorHandle")} collapsed={!!collapsed.inspector} />
+              <Panel id="inspector" panelRef={refs.inspector} collapsible minSize={220} maxSize="40%" className="flex min-h-0 flex-col bg-surface">
+                {inspector}
+              </Panel>
+            </Group>
           </Panel>
-          <Handle dir="row" target={refs.service} side="before" label={t("layout.service")} collapsed={!!collapsed.service} />
-          <Panel id="slides" minSize="25%" className="flex min-h-0 min-w-0 flex-col">
-            {slides}
-          </Panel>
-          <Handle dir="row" target={refs.inspector} side="after" label={t("layout.inspectorHandle")} collapsed={!!collapsed.inspector} />
-          <Panel id="inspector" panelRef={refs.inspector} collapsible minSize={220} maxSize="35%" className="flex min-h-0 flex-col bg-surface">
-            {inspector}
-          </Panel>
-          <Handle dir="row" target={refs.output} side="after" label={t("layout.output")} collapsed={!!collapsed.output} />
-          <Panel id="output" panelRef={refs.output} collapsible minSize={260} maxSize="45%" className="flex min-h-0 flex-col overflow-y-auto bg-surface" data-tour="output">
-            {output}
+          <Handle dir="col" target={refs.library} side="after" label={t("layout.library")} collapsed={!!collapsed.library} />
+          <Panel id="library" panelRef={refs.library} collapsible minSize={150} maxSize="70%" className="flex min-h-0 flex-col bg-surface">
+            {library}
           </Panel>
         </Group>
       </Panel>
-      <Handle dir="col" target={refs.library} side="after" label={t("layout.library")} collapsed={!!collapsed.library} />
-      <Panel id="library" panelRef={refs.library} collapsible minSize={150} maxSize="70%" className="flex min-h-0 flex-col bg-surface">
-        {library}
+      <Handle dir="row" target={refs.output} side="after" label={t("layout.output")} collapsed={!!collapsed.output} />
+      <Panel id="output" panelRef={refs.output} collapsible minSize={260} maxSize="45%" className="flex min-h-0 flex-col overflow-y-auto bg-surface" data-tour="output">
+        {output}
       </Panel>
     </Group>
   );

@@ -15,9 +15,11 @@ test("cabina: paneles redimensionables, plegables, presets y diseño guardado", 
   await expect(library).toBeVisible();
   await expect(page.getByPlaceholder("Buscar…").first()).toBeVisible();
 
-  // La biblioteca ocupa todo el ancho abajo.
-  const libBox = (await page.locator("#library, [data-panel][id='library']").first().boundingBox())!;
-  expect(libBox.width).toBeGreaterThan(1400);
+  // La biblioteca llega hasta donde empieza la salida, que ocupa toda la altura.
+  const libBox = (await page.locator("[data-panel][id='library'], #library").first().boundingBox())!;
+  const outBox = (await page.locator("[data-panel][id='output'], #output").first().boundingBox())!;
+  expect(libBox.x + libBox.width).toBeLessThanOrEqual(outBox.x + 1);
+  expect(outBox.height).toBeGreaterThan(libBox.y + libBox.height - outBox.y - 2);
 
   // Teclado: flechas agrandan el servicio.
   const before = (await stored(page))?.h?.service ?? 20;

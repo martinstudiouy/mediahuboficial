@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 
-const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? "https://mediahub-theta.vercel.app";
+const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? "https://mediahub-iglesias.netlify.app";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   return [

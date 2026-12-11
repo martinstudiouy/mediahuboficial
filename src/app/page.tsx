@@ -220,7 +220,7 @@ const TESTIMONIALS = [
   },
 ];
 
-const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? "https://mediahub-theta.vercel.app";
+const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? "https://mediahub-iglesias.netlify.app";
 
 const JSON_LD = [
   {

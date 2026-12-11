@@ -19,7 +19,7 @@ Precios en `src/lib/billing/prices.ts`. `MERCADOPAGO_CURRENCY=USD` cambia a USD 
    - Actualiza `subscriptions`: `authorized` pasa a `active` con el plan; `paused` pasa a `past_due`; `cancelled` pasa a `free`/`canceled`.
 5. `POST /api/billing/mercadopago/cancel` cancela la preapproval y deja el espacio en Free.
 
-## Variables (solo servidor, Vercel Production)
+## Variables (solo servidor, Netlify, contexto Production)
 - `MERCADOPAGO_ACCESS_TOKEN`: Access Token de producción (`APP_USR-…`).
 - `MERCADOPAGO_WEBHOOK_SECRET`: la clave secreta de Webhooks de la app.
 - `SUPABASE_SERVICE_ROLE_KEY`: la secret key de Supabase, para escribir `subscriptions` desde el webhook.
@@ -27,4 +27,4 @@ Precios en `src/lib/billing/prices.ts`. `MERCADOPAGO_CURRENCY=USD` cambia a USD 
 
 Sin las tres primeras, las rutas responden 503 y la app muestra "Los pagos todavía no están activados".
 
-Webhook en el panel de Mercado Pago: `https://mediahub-theta.vercel.app/api/billing/mercadopago/webhook`, eventos **Pagos** y **Planes y suscripciones**.
+Webhook en el panel de Mercado Pago: `https://mediahub-iglesias.netlify.app/api/billing/mercadopago/webhook`, eventos **Pagos** y **Planes y suscripciones**.

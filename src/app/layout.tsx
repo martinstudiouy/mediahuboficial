@@ -4,7 +4,7 @@ import { THEME_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "https://mediahub-theta.vercel.app"),
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "https://mediahub-iglesias.netlify.app"),
   title: { default: "Mediahub", template: "%s · Mediahub" },
   description: "Letras, Biblia y presentación para iglesias. En la nube y sin conexión.",
   applicationName: "Mediahub",

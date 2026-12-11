@@ -791,7 +791,7 @@ export const pt: Dictionary = {
   "bibleImport.open": "Importar versão",
   "bibleImport.manage": "Versões importadas",
   "bibleImport.pick": "Escolher arquivo da Bíblia",
-  "bibleImport.formats": "Zefania XML, OSIS XML, USFM ou USX (soltos ou em .zip), OpenSong XML, JSON (scrollmapper) ou CSV com livro, capítulo, versículo e texto.",
+  "bibleImport.formats": "Zefania XML, OSIS XML, USFM ou USX (soltos ou em .zip), OpenSong XML, XML tipo Beblia (livro, capítulo, versículo), JSON (scrollmapper) ou CSV com livro, capítulo, versículo e texto.",
   "bibleImport.books": "{count} de 66 livros",
   "bibleImport.verses": "{count} versículos",
   "bibleImport.name": "Nome",

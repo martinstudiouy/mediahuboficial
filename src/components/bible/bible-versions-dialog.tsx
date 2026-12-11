@@ -22,6 +22,7 @@ const FORMAT_LABEL: Record<string, string> = {
   usfm: "USFM",
   usx: "USX",
   opensong: "OpenSong XML",
+  beblia: "XML (libro, capítulo, versículo)",
   json: "JSON",
   csv: "CSV",
 };

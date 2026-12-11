@@ -59,6 +59,11 @@ const base = (n: string) => n.split(/[\\/]/).pop()!.replace(/\.[^.]+$/, "");
 const SKIP = /(^__MACOSX\/|\/\.|^\.|\.(jpe?g|png|gif|heic|webp|mov|mp4|m4v|mp3|wav|aac|ttf|otf|woff2?|plist)$)/i;
 
 export function decodeText(bytes: Uint8Array): string {
+  // UTF-16 (habitual en archivos guardados con programas de Windows), con o sin BOM.
+  if (bytes[0] === 0xff && bytes[1] === 0xfe) return new TextDecoder("utf-16le").decode(bytes);
+  if (bytes[0] === 0xfe && bytes[1] === 0xff) return new TextDecoder("utf-16be").decode(bytes);
+  if (bytes.length > 4 && bytes[0] === 0x3c && bytes[1] === 0) return new TextDecoder("utf-16le").decode(bytes);
+  if (bytes.length > 4 && bytes[0] === 0 && bytes[1] === 0x3c) return new TextDecoder("utf-16be").decode(bytes);
   const text = new TextDecoder("utf-8").decode(bytes);
   // Muchos exportadores viejos usan Windows-1252: si hay caracteres de reemplazo, se reintenta.
   if (text.includes("�")) return new TextDecoder("windows-1252").decode(bytes);
@@ -172,4 +177,4 @@ export async function importFiles(files: InputFile[], lang: Lang = "es", opts: {
   return out;
 }
 
-export const ACCEPT = ".txt,.text,.xml,.pro,.pro6,.pro6plx,.proBundle,.probundle,.proplaylist,.usr,.json,.show,.project,.db,.ewsx,.zip,.cho,.chordpro,.chopro,.crd,.rtf,.sng,.xmlsong";
+export const ACCEPT = ".txt,.text,.xml,text/xml,application/xml,.pro,.pro6,.pro6plx,.proBundle,.probundle,.proplaylist,.usr,.json,.show,.project,.db,.ewsx,.zip,.cho,.chordpro,.chopro,.crd,.rtf,.sng,.xmlsong";

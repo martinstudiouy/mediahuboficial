@@ -127,3 +127,22 @@ describe("guardado comprimido", () => {
     expect(back.books[42][2][15]).toBe(b.books[42][2][15]);
   });
 });
+
+describe("XML tipo Beblia y UTF-16", () => {
+  const xml = `<?xml version="1.0" encoding="utf-16"?><bible translation="Reina Valera Prueba" language="es"><testament name="Old"><book number="1"><chapter number="1"><verse number="1">En el principio creó Dios los cielos y la tierra.</verse></chapter></book></testament><testament name="New"><book number="43"><chapter number="3"><verse number="16">Porque de tal manera amó Dios al mundo.</verse></chapter></book></testament></bible>`;
+  it("lee libro/capítulo/versículo con números", () => {
+    const p = parseBibleFile(new TextEncoder().encode(xml), "SpanishRVBible.xml");
+    expect(p.format).toBe("beblia");
+    expect(p.name).toBe("Reina Valera Prueba");
+    expect(p.books[0][0][0]).toContain("En el principio");
+    expect(p.books[42][2][15]).toContain("de tal manera");
+    expect(p.verseCount).toBe(2);
+  });
+  it("decodifica UTF-16 con BOM (archivos guardados en Windows)", () => {
+    const body = "﻿" + xml;
+    const bytes = new Uint8Array(body.length * 2);
+    for (let i = 0; i < body.length; i++) { bytes[i * 2] = body.charCodeAt(i) & 0xff; bytes[i * 2 + 1] = body.charCodeAt(i) >> 8; }
+    const p = parseBibleFile(bytes, "biblia.xml");
+    expect(p.books[0][0][0]).toContain("creó Dios");
+  });
+});

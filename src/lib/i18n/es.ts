@@ -789,7 +789,7 @@ export const es = {
   "bibleImport.open": "Importar versión",
   "bibleImport.manage": "Versiones importadas",
   "bibleImport.pick": "Elegir archivo de Biblia",
-  "bibleImport.formats": "Zefania XML, OSIS XML, USFM o USX (sueltos o en .zip), OpenSong XML, JSON (scrollmapper) o CSV con libro, capítulo, versículo y texto.",
+  "bibleImport.formats": "Zefania XML, OSIS XML, USFM o USX (sueltos o en .zip), OpenSong XML, XML tipo Beblia (libro, capítulo, versículo), JSON (scrollmapper) o CSV con libro, capítulo, versículo y texto.",
   "bibleImport.books": "{count} de 66 libros",
   "bibleImport.verses": "{count} versículos",
   "bibleImport.name": "Nombre",

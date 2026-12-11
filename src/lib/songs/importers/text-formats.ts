@@ -206,7 +206,7 @@ export function looksHolyricsText(text: string): boolean {
 // ───────────── OpenSong ─────────────
 
 export function importOpenSong(xml: string, lang: Lang = "es"): ParsedSong {
-  const doc = new DOMParser().parseFromString(xml, "application/xml");
+  const doc = new DOMParser().parseFromString(xml.replace(/^\uFEFF?\s*<\?xml[^>]*\?>/i, ""), "application/xml");
   if (doc.getElementsByTagName("parsererror").length) throw new Error("XML inválido");
   const root = doc.documentElement;
   if (root.tagName !== "song") throw new Error("no es OpenSong");

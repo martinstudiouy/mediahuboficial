@@ -1,6 +1,6 @@
 /**
  * Importar versiones de la Biblia: Zefania XML, OSIS XML, USFM/USX (sueltos o en
- * zip), OpenSong XML, JSON (scrollmapper y similares) y CSV/TSV.
+ * zip), OpenSong XML, XML genérico libro/capítulo/versículo (Beblia y similares), JSON (scrollmapper y similares) y CSV/TSV.
  * Todo corre en el navegador: el archivo nunca sale del equipo salvo para
  * guardarse en el espacio de la iglesia.
  */
@@ -8,7 +8,7 @@ import { strFromU8, unzipSync } from "fflate";
 import type { Locale } from "../books";
 import { bookIndex } from "./books";
 
-export type BibleFormat = "zefania" | "osis" | "usfm" | "usx" | "opensong" | "json" | "csv";
+export type BibleFormat = "zefania" | "osis" | "usfm" | "usx" | "opensong" | "beblia" | "json" | "csv";
 
 export interface ParsedBible {
   format: BibleFormat;
@@ -373,7 +373,43 @@ function csv(text: string, fileName: string): ParsedBible {
   return finish(b, "csv", {}, fileName);
 }
 
+/** Hijos directos (o descendientes) con ese nombre, sin distinguir mayúsculas. */
+const childrenNamed = (el: Element, ...names: string[]) => {
+  const set = new Set(names);
+  return Array.from(el.getElementsByTagName("*")).filter((c) => set.has(c.localName.toLowerCase()));
+};
+
+/**
+ * XML genérico <book number|name><chapter number><verse number>: el formato
+ * "Holy Bible XML" (Beblia, cientos de traducciones) y variantes parecidas.
+ */
+function genericXml(doc: Document, fileName: string): ParsedBible | null {
+  const root = doc.documentElement;
+  const books = childrenNamed(root, "book", "libro", "livro");
+  if (!books.length) return null;
+  const b = new Builder();
+  books.forEach((book, i) => {
+    const id = attr(book, "number", "n", "id", "bnumber", "osisID", "code", "name", "bname", "title");
+    const name = attr(book, "name", "bname", "title", "n");
+    const idx = bookIndex(id) ?? bookIndex(name);
+    childrenNamed(book, "chapter", "capitulo", "capítulo", "c").forEach((ch, ci) => {
+      const c = parseInt(attr(ch, "number", "n", "cnumber", "id") ?? String(ci + 1), 10);
+      childrenNamed(ch, "verse", "versiculo", "versículo", "vers", "v").forEach((v, vi) => {
+        const n = parseInt((attr(v, "number", "n", "vnumber", "id") ?? String(vi + 1)).replace(/^.*\D(?=\d+$)/, ""), 10);
+        b.add(idx === null ? (name ?? id) : idx + 1, c, n, textOf(v), idx === null && !name ? i : undefined);
+      });
+    });
+  });
+  if (b.count === 0) return null;
+  return finish(b, "beblia", { name: attr(root, "translation", "name", "title"), abbreviation: attr(root, "abbreviation", "abbr"), lang: attr(root, "language", "lang", "xml:lang"), license: attr(root, "copyright", "license") }, fileName);
+}
+
 function decode(bytes: Uint8Array): string {
+  // UTF-16 (habitual en archivos guardados con programas de Windows), con o sin BOM.
+  if (bytes[0] === 0xff && bytes[1] === 0xfe) return new TextDecoder("utf-16le").decode(bytes);
+  if (bytes[0] === 0xfe && bytes[1] === 0xff) return new TextDecoder("utf-16be").decode(bytes);
+  if (bytes.length > 4 && bytes[0] === 0x3c && bytes[1] === 0) return new TextDecoder("utf-16le").decode(bytes);
+  if (bytes.length > 4 && bytes[0] === 0 && bytes[1] === 0x3c) return new TextDecoder("utf-16be").decode(bytes);
   const utf8 = new TextDecoder("utf-8", { fatal: false }).decode(bytes);
   if (!utf8.includes("\uFFFD")) return utf8;
   return new TextDecoder("windows-1252").decode(bytes);
@@ -386,12 +422,15 @@ function isZip(bytes: Uint8Array) {
 function fromText(text: string, fileName: string): ParsedBible {
   const t = text.replace(/^\uFEFF/, "").trimStart();
   if (t.startsWith("<")) {
-    const doc = parseXml(t);
+    // El DOMParser rechaza una declaración encoding="utf-16" sobre texto ya decodificado.
+    const doc = parseXml(t.replace(/^<\?xml[^>]*\?>/i, ""));
     const root = doc.documentElement.localName.toLowerCase();
     if (root === "xmlbible") return zefania(doc, fileName);
     if (root === "osis" || byTag(doc, "osisText").length) return osis(doc, fileName);
     if (root === "usx") return usx([{ doc, name: fileName }], fileName);
     if (root === "bible" && byTag(doc, "b").length) return opensong(doc, fileName);
+    const generic = genericXml(doc, fileName);
+    if (generic) return generic;
     throw new BibleImportError("unknown");
   }
   if (t.startsWith("{") || t.startsWith("[")) return json(t, fileName);
@@ -423,4 +462,4 @@ export function missingBooks(books: string[][][]): number[] {
   return books.map((b, i) => (b.some((c) => c.some(Boolean)) ? -1 : i)).filter((i) => i >= 0);
 }
 
-export const BIBLE_ACCEPT = ".xml,.osis,.usfm,.sfm,.usx,.zip,.json,.csv,.tsv,.txt";
+export const BIBLE_ACCEPT = ".xml,text/xml,application/xml,.osis,.usfm,.sfm,.usx,.zip,.json,.csv,.tsv,.txt";

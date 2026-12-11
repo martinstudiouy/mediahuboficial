@@ -10,6 +10,7 @@
 | USFM | suelto o varios libros en `.zip`; descarta `\f…\f*`, `\x…\x*`, atributos de `\w` |
 | USX | suelto o en `.zip` (p. ej. paquetes de DBL) |
 | OpenSong XML | `bible/b/c/v` |
+| XML libro/capítulo/versículo (Beblia y similares) | `bible/testament/book[number]/chapter[number]/verse[number]` |
 | JSON | formato propio, scrollmapper (nuevo y `resultset.row.field`) y listas planas |
 | CSV/TSV | detecta separador y encabezados en es/en/pt; sin encabezado = libro, capítulo, versículo, texto |
 
@@ -34,3 +35,5 @@ Free: RV1909 + una versión importada (la importada va antes que KJV/BLivre en e
 - `e2e/import-bible.spec.ts` (vista previa, derechos, guardar, recargar, cabina, renombrar, borrar; CSV y USFM).
 - Fixtures en `e2e/fixtures/bibles/`.
 - Rendimiento: KJV completa en Zefania (5 MB) se analiza en ~0,4 s.
+
+Los archivos en UTF-16 (habituales al guardar desde programas de Windows, que muestran los .xml como "Microsoft Edge HTML Document") se decodifican solos.

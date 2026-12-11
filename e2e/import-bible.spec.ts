@@ -68,7 +68,7 @@ test("importar una Biblia: vista previa, guardar, usarla en Biblia y en la cabin
   await expect(page.locator("#bible-v")).toHaveValue("rv1909");
 });
 
-test("importar USFM y CSV", async ({ page, context }) => {
+test("importar USFM, CSV y XML tipo Beblia", async ({ page, context }) => {
   await context.addInitScript(() => localStorage.setItem("mediahub-tour-done", "1"));
   await page.goto("/login");
   await page.getByRole("button", { name: "Empezar en este equipo" }).click();
@@ -83,4 +83,9 @@ test("importar USFM y CSV", async ({ page, context }) => {
   await dialog.getByLabel("Elegir archivo de Biblia").setInputFiles(fixture("juan.usfm"));
   await expect(dialog).toContainText("USFM");
   await expect(dialog.getByTestId("bible-books")).toHaveText("1 de 66 libros");
+  await dialog.getByRole("button", { name: "Cancelar" }).click();
+  await dialog.getByLabel("Elegir archivo de Biblia").setInputFiles(fixture("beblia.xml"));
+  await expect(dialog).toContainText("XML (libro, capítulo, versículo)");
+  await expect(dialog.getByTestId("bible-verses")).toHaveText("3 versículos");
+  await expect(dialog.getByTestId("bible-books")).toHaveText("2 de 66 libros");
 });

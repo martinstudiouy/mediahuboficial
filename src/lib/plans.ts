@@ -113,6 +113,8 @@ export interface SubscriptionInfo {
   status: SubscriptionStatus;
   trial_ends_at: string | null;
   current_period_end: string | null;
+  provider?: "stripe" | "mercadopago" | null;
+  billing_interval?: "month" | "year" | null;
 }
 
 /** Misma regla que `public.workspace_plan()` en Postgres. */

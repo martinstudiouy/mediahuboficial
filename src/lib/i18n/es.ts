@@ -820,6 +820,21 @@ export const es = {
   "bibleImport.error.empty": "El archivo no tiene versículos que podamos leer.",
   "bibleImport.error.quota": "No hay espacio suficiente en el plan para esta versión. Liberá espacio o mejorá el plan.",
   "bibleImport.error.save": "No se pudo guardar la versión.",
+  "billing.title": "Suscripción",
+  "billing.monthly": "Mensual",
+  "billing.yearly": "Anual (2 meses de regalo)",
+  "billing.interval": "Frecuencia de cobro",
+  "billing.subscribe": "Pasar a {plan} · {price}{per}",
+  "billing.perMonth": " por mes",
+  "billing.perYear": " por año",
+  "billing.hint": "El pago se hace en Mercado Pago, en pesos uruguayos. Podés cancelar cuando quieras.",
+  "billing.active": "Suscripción {plan} activa con Mercado Pago",
+  "billing.next": "próximo cobro {date}",
+  "billing.cancel": "Cancelar suscripción",
+  "billing.cancelConfirm": "¿Cancelar la suscripción? Se deja de cobrar y el espacio vuelve al plan Free.",
+  "billing.notConfigured": "Los pagos todavía no están activados.",
+  "billing.error": "No se pudo conectar con Mercado Pago. Probá de nuevo en un rato.",
+  "billing.returned": "¡Gracias! Cuando Mercado Pago confirme el pago, el plan se activa solo.",
 };
 
 export type Dictionary = Record<keyof typeof es, string>;

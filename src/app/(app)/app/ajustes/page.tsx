@@ -4,6 +4,7 @@ import { Check, ChevronRight, Copy, Loader2, Trash2, UserPlus } from "lucide-rea
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { UpgradeNotice } from "@/components/app-shell/upgrade-notice";
+import { BillingCard } from "@/components/billing/billing-card";
 import { Button } from "@/components/ui/button";
 import { Input, Label, Select } from "@/components/ui/input";
 import { Badge, Panel } from "@/components/ui/misc";
@@ -249,6 +250,13 @@ export default function SettingsPage() {
   const [name, setName] = useState(current!.name);
   const trial = trialDaysLeft(current!.subscription);
   const planInfo = PLANS[plan];
+  const [returnedFromPayment] = useState(() => typeof window !== "undefined" && new URLSearchParams(location.search).get("pago") === "mercadopago");
+  useEffect(() => {
+    // Al volver de Mercado Pago, el aviso del pago puede tardar unos segundos.
+    if (!returnedFromPayment) return;
+    const timers = [3000, 10000, 25000].map((ms) => setTimeout(() => void refresh(), ms));
+    return () => timers.forEach(clearTimeout);
+  }, [returnedFromPayment, refresh]);
 
   return (
     <div className="mx-auto max-w-3xl space-y-4 overflow-y-auto p-4" style={{ maxHeight: "100%" }}>
@@ -286,6 +294,13 @@ export default function SettingsPage() {
           </div>
         </div>
       </Section>
+
+      {!current!.is_local && role === "admin" ? (
+        <Section title={t("billing.title")}>
+          {returnedFromPayment ? <p className="mb-3 rounded-lg bg-accent/10 px-3 py-2 text-sm text-accent">{t("billing.returned")}</p> : null}
+          <BillingCard workspaceId={current!.id} plan={plan} subscription={current!.subscription} />
+        </Section>
+      ) : null}
 
       <Section title={t("brand.title")}>
         <Link

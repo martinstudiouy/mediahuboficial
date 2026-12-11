@@ -67,7 +67,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       .then(({ data: plans }) => plans && setRemotePlanFeatures(plans as Array<{ id: string; features: string[] }>));
     const { data, error } = await supabase
       .from("workspace_members")
-      .select("role, workspaces(id, name, owner_id, subscriptions(plan_id, status, trial_ends_at, current_period_end))")
+      .select("role, workspaces(id, name, owner_id, subscriptions(plan_id, status, trial_ends_at, current_period_end, provider, billing_interval))")
       .eq("user_id", user.id);
     if (error) return;
     const rows = (data ?? []) as unknown as MemberRow[];

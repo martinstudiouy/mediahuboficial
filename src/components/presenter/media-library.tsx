@@ -454,7 +454,7 @@ export function MediaLibrary({ workspaceId, canEdit, onAdd }: { workspaceId: str
             ) : null}
           </div>
         ) : (
-          <ul className={cn(layout === "grid" ? "grid grid-cols-2 gap-2" : "space-y-0.5")}>
+          <ul className={cn(layout === "grid" ? "grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-2" : "space-y-0.5")}>
             {visible.map((e) => {
               const playing = e.table === "decks" ? rotation?.deckId === e.id : bg?.id === e.id || live.state.slide?.id === `media:${e.id}`;
               const sel = selected === e.id;

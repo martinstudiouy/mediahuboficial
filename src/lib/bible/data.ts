@@ -28,14 +28,21 @@ const cache = new Map<string, Promise<BibleData>>();
 export function loadBible(versionId: string): Promise<BibleData> {
   let p = cache.get(versionId);
   if (!p) {
-    p = fetch(`/bibles/${versionId}.json`).then((r) => {
-      if (!r.ok) throw new Error(`No se pudo cargar la versión ${versionId}`);
-      return r.json() as Promise<BibleData>;
-    });
+    p = versionId.startsWith("imp-")
+      ? import("./imported").then((m) => m.loadImportedBible(versionId))
+      : fetch(`/bibles/${versionId}.json`).then((r) => {
+          if (!r.ok) throw new Error(`No se pudo cargar la versión ${versionId}`);
+          return r.json() as Promise<BibleData>;
+        });
     p.catch(() => cache.delete(versionId));
     cache.set(versionId, p);
   }
   return p;
+}
+
+/** Olvida una versión cargada (al borrar o reemplazar una Biblia importada). */
+export function forgetBible(versionId: string): void {
+  cache.delete(versionId);
 }
 
 export function chapterCount(bible: BibleData, book: number): number {

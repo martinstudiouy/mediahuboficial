@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/input";
 import { formatReference } from "@/lib/bible/reference";
 import { useBible, useBibleQuery } from "@/lib/bible/use-bible";
+import { useImportedVersions } from "@/lib/bible/imported";
 import { BIBLE_VERSIONS } from "@/lib/bible/versions";
 import type { ServiceItem, Song } from "@/lib/db/types";
 import { useI18n } from "@/lib/i18n";
@@ -46,6 +47,7 @@ export function LibraryPanel({
   };
   const [songQuery, setSongQuery] = useState("");
   const [bibleQuery, setBibleQuery] = useState("");
+  const imported = useImportedVersions(workspaceId);
   const { bible, loading } = useBible(tab === "bible" ? bibleVersion : null);
   const result = useBibleQuery(bibleQuery, bible);
 
@@ -102,7 +104,7 @@ export function LibraryPanel({
         <>
           <div className="space-y-2 p-2">
             <Select value={bibleVersion} onChange={(e) => onBibleVersion(e.target.value)} className="h-9" aria-label={t("bible.version")}>
-              {BIBLE_VERSIONS.filter((v) => v.bundled).map((v) => (
+              {[...BIBLE_VERSIONS.filter((v) => v.bundled), ...imported].map((v) => (
                 <option key={v.id} value={v.id}>
                   {v.abbreviation} · {v.name}
                 </option>

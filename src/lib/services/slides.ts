@@ -116,6 +116,6 @@ async function mediaToSlides(item: Extract<ServiceItem, { kind: "media" }>): Pro
     return [{ ...base, background: { kind: "loop", id: loop.id, name: loop.name, loop: loop.config } }];
   }
   const media = await db.media.get(item.ref_id);
-  if (!media || media.deleted_at || media.type === "font") return [];
+  if (!media || media.deleted_at || (media.type !== "image" && media.type !== "video")) return [];
   return [{ ...base, background: { kind: "media", id: media.id, name: media.name, mediaType: media.type } }];
 }

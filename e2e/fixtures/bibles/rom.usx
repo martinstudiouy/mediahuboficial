@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<usx version="3.0">
+  <book code="ROM" style="id">Romanos</book>
+  <para style="h">Romanos</para>
+  <chapter number="8" style="c" sid="ROM 8"/>
+  <para style="p"><verse number="28" style="v" sid="ROM 8:28"/>Y sabemos que a los que aman a Dios, todas las cosas les ayudan a bien.<verse eid="ROM 8:28"/></para>
+  <para style="s1">Título</para>
+  <para style="p"><verse number="29" style="v" sid="ROM 8:29"/>Porque a los que antes conoció.<note style="f">nota</note><verse eid="ROM 8:29"/></para>
+  <chapter eid="ROM 8"/>
+</usx>

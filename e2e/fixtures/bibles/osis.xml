@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<osis xmlns="http://www.bibletechnologies.net/2003/OSIS/namespace">
+  <osisText osisIDWork="TEST" xml:lang="en">
+    <header><work osisWork="TEST"><title>Test OSIS Bible</title><language>en</language><rights>Public domain</rights></work></header>
+    <div type="book" osisID="John">
+      <chapter osisID="John.3">
+        <verse osisID="John.3.16">For God so loved the world<note>note</note>, that he gave his only begotten Son.</verse>
+        <p><verse sID="John.3.17" osisID="John.3.17"/>For God sent not his Son into the world to condemn the world.<verse eID="John.3.17"/></p>
+      </chapter>
+    </div>
+  </osisText>
+</osis>

@@ -1,7 +1,8 @@
 "use client";
 
-import { Columns2, Plus, Presentation, Search } from "lucide-react";
+import { BookPlus, Columns2, Plus, Presentation, Search } from "lucide-react";
 import { useMemo, useState } from "react";
+import { BibleVersionsDialog } from "@/components/bible/bible-versions-dialog";
 import { SlideRenderer } from "@/components/presenter/slide-renderer";
 import { UpgradeNotice } from "@/components/app-shell/upgrade-notice";
 import { Button } from "@/components/ui/button";
@@ -11,7 +12,8 @@ import { useToast } from "@/components/ui/toast";
 import { getPassage, splitPassage } from "@/lib/bible/data";
 import { formatReference } from "@/lib/bible/reference";
 import { useBible, useBibleQuery } from "@/lib/bible/use-bible";
-import { BIBLE_VERSIONS, versionInfo } from "@/lib/bible/versions";
+import { useImportedVersions } from "@/lib/bible/imported";
+import { BIBLE_VERSIONS, DEFAULT_VERSION_ID, usableVersions, versionInfo } from "@/lib/bible/versions";
 import { usePrefs } from "@/lib/db/hooks";
 import { useI18n } from "@/lib/i18n";
 import { useLive } from "@/lib/live/live-provider";
@@ -23,7 +25,7 @@ import { useWorkspace } from "@/lib/workspace/workspace-provider";
 export default function BiblePage() {
   const { t, locale } = useI18n();
   const toast = useToast();
-  const { current, plan, canOperate } = useWorkspace();
+  const { current, plan, canOperate, canEdit } = useWorkspace();
   const [prefs, setPrefs] = usePrefs(current!.id);
   const { addItem } = useCurrentService(current!.id);
   const live = useLive();
@@ -31,6 +33,8 @@ export default function BiblePage() {
   const [compare, setCompare] = useState(false);
   const [compareId, setCompareId] = useState("kjv");
   const [blocked, setBlocked] = useState(false);
+  const [versionsOpen, setVersionsOpen] = useState(false);
+  const imported = useImportedVersions(current!.id);
 
   const primary = useBible(prefs.bibleVersion);
   const secondary = useBible(compare ? compareId : null);
@@ -38,7 +42,8 @@ export default function BiblePage() {
 
   const maxVersions = PLANS[plan].maxBibleVersions;
   const bundled = BIBLE_VERSIONS.filter((v) => v.bundled);
-  const usable = maxVersions === null ? bundled : bundled.slice(0, maxVersions);
+  const usable = usableVersions(imported, maxVersions);
+  const selectable = [...bundled, ...imported];
 
   const slides = useMemo(() => {
     if (result.mode !== "reference") return [];
@@ -67,7 +72,7 @@ export default function BiblePage() {
 
   return (
     <div className="mx-auto flex h-full max-w-6xl flex-col gap-4 overflow-y-auto p-4">
-      <Panel className="grid gap-3 p-4 md:grid-cols-[1fr_220px_auto]">
+      <Panel className="grid gap-3 p-4 md:grid-cols-[1fr_240px_auto_auto]">
         <div>
           <Label htmlFor="bible-q">{t("bible.reference")}</Label>
           <div className="relative">
@@ -78,10 +83,23 @@ export default function BiblePage() {
         <div>
           <Label htmlFor="bible-v">{t("bible.version")}</Label>
           <Select id="bible-v" value={prefs.bibleVersion} onChange={(e) => pickVersion(e.target.value, (id) => setPrefs({ bibleVersion: id }))}>
-            {BIBLE_VERSIONS.map((v) => (
-              <option key={v.id} value={v.id} disabled={!v.bundled}>
+            {bundled.map((v) => (
+              <option key={v.id} value={v.id}>
                 {v.abbreviation} · {v.name}
-                {!v.bundled ? ` (${t("bible.licensed")})` : ""}
+              </option>
+            ))}
+            {imported.length ? (
+              <optgroup label={t("bibleImport.manage")}>
+                {imported.map((v) => (
+                  <option key={v.id} value={v.id}>
+                    {v.abbreviation} · {v.name}
+                  </option>
+                ))}
+              </optgroup>
+            ) : null}
+            {BIBLE_VERSIONS.filter((v) => !v.bundled).map((v) => (
+              <option key={v.id} value={v.id} disabled>
+                {v.abbreviation} · {v.name} ({t("bible.licensed")})
               </option>
             ))}
           </Select>
@@ -91,11 +109,16 @@ export default function BiblePage() {
             <Columns2 /> {t("bible.compare")}
           </Button>
         </div>
+        <div className="flex items-end">
+          <Button onClick={() => setVersionsOpen(true)}>
+            <BookPlus /> {canEdit ? t("bibleImport.open") : t("bibleImport.manage")}
+          </Button>
+        </div>
         {compare ? (
           <div className="md:col-start-2">
             <Label htmlFor="bible-c">{t("bible.compareWith")}</Label>
             <Select id="bible-c" value={compareId} onChange={(e) => pickVersion(e.target.value, setCompareId)}>
-              {bundled.map((v) => (
+              {selectable.map((v) => (
                 <option key={v.id} value={v.id}>
                   {v.abbreviation} · {v.name}
                 </option>
@@ -103,8 +126,26 @@ export default function BiblePage() {
             </Select>
           </div>
         ) : null}
-        {blocked ? <UpgradeNotice kind="bible_versions" plan={plan} className="md:col-span-3" /> : null}
+        {blocked ? <UpgradeNotice kind="bible_versions" plan={plan} className="md:col-span-4" /> : null}
       </Panel>
+
+      <BibleVersionsDialog
+        open={versionsOpen}
+        onOpenChange={setVersionsOpen}
+        workspaceId={current!.id}
+        plan={plan}
+        canEdit={canEdit}
+        onImported={(id) => {
+          setVersionsOpen(false);
+          // La importada entra en la lista de versiones permitidas recién en el próximo render.
+          setBlocked(false);
+          setPrefs({ bibleVersion: id });
+        }}
+        onDeleted={(id) => {
+          if (prefs.bibleVersion === id) setPrefs({ bibleVersion: DEFAULT_VERSION_ID });
+          if (compareId === id) setCompareId("kjv");
+        }}
+      />
 
       {primary.loading ? <p className="text-sm text-muted">{t("common.loading")}</p> : null}
 

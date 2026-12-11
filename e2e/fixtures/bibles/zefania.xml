@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<XMLBIBLE biblename="Biblia de Prueba Zefania" type="x-bible">
+  <INFORMATION><title>Biblia de Prueba Zefania</title><identifier>BPZ</identifier><language>SPA</language><rights>Dominio público</rights></INFORMATION>
+  <BIBLEBOOK bnumber="1" bname="Génesis">
+    <CHAPTER cnumber="1">
+      <VERS vnumber="1">En el principio creó Dios los cielos y la tierra.</VERS>
+      <VERS vnumber="2">Y la tierra estaba desordenada y vacía.<NOTE>nota</NOTE></VERS>
+    </CHAPTER>
+  </BIBLEBOOK>
+  <BIBLEBOOK bnumber="43" bname="Juan">
+    <CHAPTER cnumber="3">
+      <VERS vnumber="16">Porque de tal manera amó Dios al mundo, que ha dado a su Hijo unigénito.</VERS>
+      <VERS vnumber="17">Porque no envió Dios a su Hijo al mundo para condenar al mundo.</VERS>
+    </CHAPTER>
+  </BIBLEBOOK>
+  <BIBLEBOOK bnumber="70" bname="Tobías"><CHAPTER cnumber="1"><VERS vnumber="1">Libro deuterocanónico.</VERS></CHAPTER></BIBLEBOOK>
+</XMLBIBLE>

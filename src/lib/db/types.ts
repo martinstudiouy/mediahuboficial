@@ -154,8 +154,8 @@ export interface MediaRecord extends LibraryMeta {
   id: string;
   workspace_id: string;
   name: string;
-  /** font = tipografía woff2 subida para el kit de marca (no se muestra en la biblioteca). */
-  type: "image" | "video" | "font";
+  /** font = tipografía del kit de marca; bible = Biblia importada (ninguna se muestra en la biblioteca). */
+  type: "image" | "video" | "font" | "bible";
   mime: string;
   size: number;
   /** null mientras el archivo de otro equipo no se descargó. */
@@ -166,6 +166,8 @@ export interface MediaRecord extends LibraryMeta {
   /** true cuando el archivo ya está en Storage. */
   uploaded?: boolean;
   folder_id?: string | null;
+  /** Datos extra por tipo (p. ej. abreviatura e idioma de una Biblia importada). */
+  meta?: Record<string, unknown>;
   /** 1 si el archivo de este equipo falta subir a Storage. */
   _needsUpload?: 0 | 1;
   created_at: string;

@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpen, CalendarDays, Music, Plus, Presentation, StickyNote, Trash2, Type } from "lucide-react";
+import { BookOpen, CalendarDays, Heading, Music, Plus, Presentation, StickyNote, Trash2, Type } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Playlist, totalDuration } from "@/components/services/playlist";
@@ -10,7 +10,8 @@ import { EmptyState, Panel } from "@/components/ui/misc";
 import { parseReference, formatReference } from "@/lib/bible/reference";
 import { useAutosave } from "@/lib/db/autosave";
 import { usePrefs, useServices, useSongs } from "@/lib/db/hooks";
-import { insertRecord, newService, patchRecord, softDelete } from "@/lib/db/repo";
+import { insertRecord, mutateRecord, newService, softDelete } from "@/lib/db/repo";
+import { HEADER_COLORS } from "@/lib/songs/colors";
 import type { Service, ServiceItem } from "@/lib/db/types";
 import { useI18n } from "@/lib/i18n";
 import { useCurrentService } from "@/lib/services/current";
@@ -35,13 +36,14 @@ function ServiceEditor({ service, editable }: { service: Service; editable: bool
   const [title, setTitle] = useState(service.title);
   const [notes, setNotes] = useState(service.notes);
   const [adding, setAdding] = useState<ServiceItem["kind"] | null>(null);
+  const [color, setColor] = useState<string>(HEADER_COLORS[service.items.filter((i) => i.kind === "header").length % HEADER_COLORS.length]);
   const [songId, setSongId] = useState("");
   const [reference, setReference] = useState("");
   const [text, setText] = useState("");
   const [selected, setSelected] = useState<string | null>(null);
 
   const addItem = (item: ServiceItem) => {
-    void patchRecord<Service>("services", service.id, { items: [...service.items, item] });
+    void mutateRecord<Service>("services", service.id, (s) => ({ items: [...s.items, item] }));
     setAdding(null);
     setSongId("");
     setReference("");
@@ -112,6 +114,7 @@ function ServiceEditor({ service, editable }: { service: Service; editable: bool
             <div className="flex flex-wrap gap-2">
               {(
                 [
+                  ["header", <Heading key="h" />, t("services.addSection")],
                   ["song", <Music key="s" />, t("services.addSong")],
                   ["scripture", <BookOpen key="b" />, t("services.addScripture")],
                   ["title", <Type key="t" />, t("services.addTitle")],
@@ -124,6 +127,36 @@ function ServiceEditor({ service, editable }: { service: Service; editable: bool
               ))}
             </div>
 
+            {adding === "header" ? (
+              <form
+                className="flex flex-wrap items-center gap-2"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (!text.trim()) return;
+                  addItem({ id: uid(), kind: "header", title: text.trim(), color, duration_sec: 0 });
+                  setColor(HEADER_COLORS[(HEADER_COLORS.indexOf(color) + 1) % HEADER_COLORS.length]);
+                }}
+              >
+                <Input className="min-w-48 flex-1" value={text} onChange={(e) => setText(e.target.value)} placeholder={t("services.sectionPlaceholder")} aria-label={t("services.sectionName")} autoFocus />
+                <span className="flex gap-1" role="radiogroup" aria-label={t("services.sectionColor")}>
+                  {HEADER_COLORS.map((c) => (
+                    <button
+                      key={c}
+                      type="button"
+                      role="radio"
+                      aria-checked={c === color}
+                      aria-label={c}
+                      onClick={() => setColor(c)}
+                      className={cn("size-6 rounded-full", c === color && "ring-2 ring-fg ring-offset-2 ring-offset-surface")}
+                      style={{ background: c }}
+                    />
+                  ))}
+                </span>
+                <Button type="submit" variant="primary" disabled={!text.trim()}>
+                  {t("common.add")}
+                </Button>
+              </form>
+            ) : null}
             {adding === "song" ? (
               <div className="flex gap-2">
                 <Select value={songId} onChange={(e) => setSongId(e.target.value)} aria-label={t("services.addSong")}>

@@ -620,4 +620,9 @@ export const en: Dictionary = {
   "cine.exportedMp4": "MP4 ready: the file was downloaded",
   "cine.exportFailed": "Export failed: {error}",
   "cine.variation": "Vary",
+  "services.addSection": "Section",
+  "services.section": "Section",
+  "services.sectionPlaceholder": "Section name (Worship, Word…)",
+  "services.sectionName": "Section name",
+  "services.sectionColor": "Section color",
 };

@@ -618,6 +618,11 @@ export const es = {
   "cine.exportedMp4": "Video MP4 listo: se descargó el archivo",
   "cine.exportFailed": "No se pudo exportar: {error}",
   "cine.variation": "Variar",
+  "services.addSection": "Sección",
+  "services.section": "Sección",
+  "services.sectionPlaceholder": "Nombre de la sección (Alabanza, Palabra…)",
+  "services.sectionName": "Nombre de la sección",
+  "services.sectionColor": "Color de la sección",
 };
 
 export type Dictionary = Record<keyof typeof es, string>;

@@ -1,6 +1,6 @@
 "use client";
 
-import { Copy, Heading, MonitorPlay, Plus, Sparkles } from "lucide-react";
+import { Copy, MonitorPlay, Plus, Sparkles } from "lucide-react";
 import { FloatingPanel, TransitionEditor } from "@/components/presenter/transition-editor";
 import { ContextMenu } from "@/components/ui/context-menu";
 import { cleanOverride, mergeTransition, type TransitionOverride } from "@/lib/live/transitions";
@@ -33,7 +33,7 @@ export default function OperatorPage() {
   const wsId = current!.id;
   const songs = useSongs(wsId);
   const services = useServices(wsId);
-  const { service, setCurrent, addItem, updateItem } = useCurrentService(wsId);
+  const { service, ready: currentReady, setCurrent, addItem, updateItem } = useCurrentService(wsId);
   const [prefs, setPrefs] = usePrefs(wsId);
   const live = useLive();
 
@@ -84,10 +84,11 @@ export default function OperatorPage() {
     }).then((id) => id && setCurrent(id));
   }, [canOperate, services, wsId, t, setCurrent]);
 
-  // Si no hay servicio activo, toma el más reciente.
+  // Si no hay servicio activo (o se borró), toma el más reciente. Espera a que cargue
+  // el elegido: si no, pisaría el servicio que se abrió desde la página Servicios.
   useEffect(() => {
-    if (!service && services && services.length > 0) setCurrent(services[0].id);
-  }, [service, services, setCurrent]);
+    if (currentReady && !service && services && services.length > 0) setCurrent(services[0].id);
+  }, [currentReady, service, services, setCurrent]);
 
   const items = useMemo(() => service?.items ?? [], [service]);
   const playable = useMemo(() => items.filter((i) => i.kind !== "header"), [items]);
@@ -284,8 +285,8 @@ export default function OperatorPage() {
           </Select>
           {canOperate && service ? (
             <>
-              <Button size="icon-sm" variant="ghost" onClick={addHeader} title={t("present.addHeaderHint")} aria-label={t("present.addHeader")}>
-                <Heading />
+              <Button size="sm" variant="ghost" className="h-8 px-2" onClick={addHeader} title={t("present.addHeaderHint")} aria-label={t("present.addHeader")}>
+                <Plus /> <span className="hidden text-[12px] xl:inline">{t("services.section")}</span>
               </Button>
               <Button size="icon-sm" variant="ghost" onClick={() => void duplicateService()} title={t("services.duplicate")} aria-label={t("services.duplicate")}>
                 <Copy />

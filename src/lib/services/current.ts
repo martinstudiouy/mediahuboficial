@@ -9,8 +9,12 @@ import type { Service, ServiceItem } from "@/lib/db/types";
 /** Servicio activo del operador (por espacio, guardado en este equipo). */
 export function useCurrentService(workspaceId: string | undefined) {
   const key = `current-service:${workspaceId ?? "none"}`;
-  const currentId = useLiveQuery(async () => (await getDB().meta.get(key))?.value as string | undefined, [key]);
-  const service = useLiveQuery(async () => (currentId ? getDB().services.get(currentId) : undefined), [currentId]);
+  // undefined = todavía cargando; null = no hay servicio elegido o ya no existe.
+  const storedId = useLiveQuery(async () => ((await getDB().meta.get(key))?.value as string | undefined) ?? null, [key]);
+  const record = useLiveQuery(async () => (storedId ? ((await getDB().services.get(storedId)) ?? null) : null), [storedId]);
+  const currentId = storedId ?? undefined;
+  const service = record ?? undefined;
+  const ready = storedId !== undefined && record !== undefined && (record === null || record.id === storedId);
 
   const setCurrent = useCallback((id: string) => void setMeta(key, id), [key]);
 
@@ -43,5 +47,5 @@ export function useCurrentService(workspaceId: string | undefined) {
     [service],
   );
 
-  return { updateItem, currentId, service: service && !service.deleted_at ? service : undefined, setCurrent, addItem };
+  return { updateItem, currentId, ready, service: service && !service.deleted_at ? service : undefined, setCurrent, addItem };
 }

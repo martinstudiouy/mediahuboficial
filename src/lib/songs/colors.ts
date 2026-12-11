@@ -20,7 +20,7 @@ export const GROUP_COLORS: Record<SlideGroup, string> = {
 };
 
 /** Colores para encabezados del servicio (Antes del culto, Alabanza, Mensaje…). */
-export const HEADER_COLORS = ["#0a84ff", "#30d158", "#bf5af2", "#ff9f0a", "#ff375f", "#64d2ff", "#8e8e93"];
+export const HEADER_COLORS = ["#6e4bff", "#30d158", "#bf5af2", "#ff7a59", "#ff375f", "#64d2ff", "#ffd60a", "#8e8e93"];
 
 export function groupColor(group: SlideGroup | undefined): string {
   return GROUP_COLORS[group ?? "other"];

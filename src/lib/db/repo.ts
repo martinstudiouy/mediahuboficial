@@ -92,6 +92,17 @@ export async function patchRecord<T extends SyncRecord>(name: SyncTable, id: str
   emitWrite();
 }
 
+/** Cambia un registro a partir de su versión guardada (no pisa cambios hechos entre renders). */
+export async function mutateRecord<T extends SyncRecord>(name: SyncTable, id: string, change: (current: T) => Partial<T>): Promise<void> {
+  const db = getDB();
+  await db.transaction("rw", table(name), async () => {
+    const current = (await table(name).get(id)) as T | undefined;
+    if (!current) return;
+    await table(name).put(applyLocalPatch(current, change(current)) as never);
+  });
+  emitWrite();
+}
+
 export async function softDelete(name: SyncTable, id: string): Promise<void> {
   await patchRecord(name, id, { deleted_at: new Date().toISOString() });
 }

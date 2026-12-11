@@ -5,7 +5,7 @@ import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, v
 import { CSS } from "@dnd-kit/utilities";
 import { BookOpen, ChevronDown, ChevronRight, Film, GripVertical, Megaphone, Music, StickyNote, Type, X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import { patchRecord } from "@/lib/db/repo";
+import { mutateRecord } from "@/lib/db/repo";
 import { HEADER_COLORS } from "@/lib/songs/colors";
 import type { Service, ServiceItem, Song } from "@/lib/db/types";
 import { useI18n } from "@/lib/i18n";
@@ -119,9 +119,10 @@ function HeaderRow({
   startTime: string | null;
   onToggle: () => void;
   onRename: (title: string) => void;
-  onColor: () => void;
+  onColor: (color: string) => void;
   onRemove: () => void;
 }) {
+  const [picking, setPicking] = useState(false);
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: item.id, disabled: !editable });
   return (
     <li
@@ -129,6 +130,7 @@ function HeaderRow({
       style={{ transform: CSS.Transform.toString(transform), transition, background: `color-mix(in oklab, ${item.color} 22%, transparent)` }}
       className={cn("group mx-1.5 mt-2 flex h-8 items-center gap-1.5 rounded-md px-1.5 first:mt-0", isDragging && "z-10 shadow-xl")}
       data-section={item.id}
+      data-color={item.color}
     >
       <button className="text-fg/60 hover:text-fg" onClick={onToggle} aria-expanded={!collapsed} aria-label={collapsed ? "Expandir sección" : "Plegar sección"}>
         {collapsed ? <ChevronRight className="size-3.5" /> : <ChevronDown className="size-3.5" />}
@@ -138,13 +140,39 @@ function HeaderRow({
           <GripVertical className="size-3.5" />
         </button>
       ) : null}
-      <button
-        className="size-2.5 shrink-0 rounded-full"
-        style={{ background: item.color }}
-        onClick={editable ? onColor : undefined}
-        aria-label="Color"
-        tabIndex={editable ? 0 : -1}
-      />
+      <span className="relative flex">
+        <button
+          className="size-3 shrink-0 rounded-full ring-1 ring-white/20"
+          style={{ background: item.color }}
+          onClick={editable ? () => setPicking((v) => !v) : undefined}
+          aria-label="Color de la sección"
+          aria-expanded={editable ? picking : undefined}
+          tabIndex={editable ? 0 : -1}
+        />
+        {picking ? (
+          <span
+            role="listbox"
+            aria-label="Elegir color"
+            className="absolute left-0 top-5 z-30 flex gap-1 rounded-full border border-border bg-surface p-1.5 shadow-xl"
+            onKeyDown={(e) => e.key === "Escape" && setPicking(false)}
+          >
+            {HEADER_COLORS.map((c) => (
+              <button
+                key={c}
+                role="option"
+                aria-selected={c === item.color}
+                aria-label={c}
+                className={cn("size-5 rounded-full", c === item.color && "ring-2 ring-fg")}
+                style={{ background: c }}
+                onClick={() => {
+                  onColor(c);
+                  setPicking(false);
+                }}
+              />
+            ))}
+          </span>
+        ) : null}
+      </span>
       {editable ? (
         <input
           className="min-w-0 flex-1 bg-transparent text-[12px] font-semibold uppercase tracking-wider text-fg outline-none placeholder:text-fg/40"
@@ -266,13 +294,15 @@ export function Playlist({
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
 
-  const update = (items: ServiceItem[]) => void patchRecord<Service>("services", service.id, { items });
+  // Siempre sobre la versión guardada: dos cambios seguidos no se pisan.
+  const mutate = (change: (items: ServiceItem[]) => ServiceItem[]) => void mutateRecord<Service>("services", service.id, (s) => ({ items: change(s.items) }));
 
   const [collapsed, toggleCollapsed] = useCollapsed(service.id);
 
   const onDragEnd = (e: DragEndEvent) => {
     if (!e.over || e.active.id === e.over.id) return;
-    update(moveServiceItems(service.items, String(e.active.id), String(e.over.id)));
+    const [a, o] = [String(e.active.id), String(e.over.id)];
+    mutate((items) => moveServiceItems(items, a, o));
   };
 
   const start = service.starts_at ? new Date(service.starts_at).getTime() : null;
@@ -298,8 +328,8 @@ export function Playlist({
     return <p className="px-3 py-8 text-center text-sm text-muted">{t("services.emptyItems")}</p>;
   }
 
-  const patchItem = (id: string, patch: Partial<ServiceItem>) =>
-    update(service.items.map((i) => (i.id === id ? ({ ...i, ...patch } as ServiceItem) : i)));
+  const patchItem = (id: string, patch: Partial<ServiceItem>) => mutate((items) => items.map((i) => (i.id === id ? ({ ...i, ...patch } as ServiceItem) : i)));
+  const removeItem = (id: string) => mutate((items) => items.filter((i) => i.id !== id));
 
   return (
     <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
@@ -318,8 +348,8 @@ export function Playlist({
                 startTime={times[index]}
                 onToggle={() => toggleCollapsed(item.id)}
                 onRename={(title) => patchItem(item.id, { title })}
-                onColor={() => patchItem(item.id, { color: HEADER_COLORS[(HEADER_COLORS.indexOf(item.color) + 1) % HEADER_COLORS.length] })}
-                onRemove={() => update(service.items.filter((i) => i.id !== item.id))}
+                onColor={(color) => patchItem(item.id, { color })}
+                onRemove={() => removeItem(item.id)}
               />
             ) : (
               <Row
@@ -332,7 +362,7 @@ export function Playlist({
                 editable={editable}
                 color={colors[index]}
                 onSelect={() => onSelect(item)}
-                onRemove={() => update(service.items.filter((i) => i.id !== item.id))}
+                onRemove={() => removeItem(item.id)}
                 onDuration={(sec) => patchItem(item.id, { duration_sec: sec })}
               />
             );

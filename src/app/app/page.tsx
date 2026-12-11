@@ -20,7 +20,7 @@ import { useItemSlides, usePrefs, useServices, useSongs } from "@/lib/db/hooks";
 import { insertRecord, newService } from "@/lib/db/repo";
 import type { ServiceItem } from "@/lib/db/types";
 import { useI18n } from "@/lib/i18n";
-import { isLibraryDrag, payloadToItem, readDrag } from "@/lib/library/drag";
+import { ServiceDndProvider, ServiceDropArea } from "@/components/services/service-dnd";
 import { useLive } from "@/lib/live/live-provider";
 import type { RemoteCommand } from "@/lib/live/types";
 import { seedSampleService } from "@/lib/onboarding/sample";
@@ -48,7 +48,6 @@ export default function OperatorPage() {
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [thumbSize, setThumbSize] = useState(220);
-  const [dropping, setDropping] = useState(false);
   const wide = useWide();
   const pending = useRef<"first" | "last" | null>(null);
 
@@ -230,6 +229,13 @@ export default function OperatorPage() {
     toast(t("services.added"));
   };
 
+  /** Desde la biblioteca (arrastrar o "Agregar en…"): en un lugar exacto; el aviso con "Deshacer" lo muestra el contexto. */
+  const onInsert = async (item: ServiceItem, index?: number) => {
+    const s = await addItem(item, t("services.defaultTitle"), index);
+    if (item.kind !== "header") setSelectedId(item.id);
+    return s.id;
+  };
+
   const duplicateService = async () => {
     if (!service) return;
     const start = service.starts_at ? new Date(new Date(service.starts_at).getTime() + 7 * 86_400_000).toISOString() : null;
@@ -302,26 +308,7 @@ export default function OperatorPage() {
         <span className="label-tech">{t("present.playlist", { n: playable.length })}</span>
         {service ? <span className="text-[11px] text-muted tabular-nums">{formatDuration(totalDuration(service))}</span> : null}
       </div>
-      <div
-        className={cn("min-h-0 flex-1 overflow-y-auto bg-surface", dropping && "drop-target")}
-        data-tour="service"
-        onDragOver={(e) => {
-          if (!canOperate || !isLibraryDrag(e)) return;
-          e.preventDefault();
-          e.dataTransfer.dropEffect = "copy";
-          setDropping(true);
-        }}
-        onDragLeave={(e) => {
-          if (!e.currentTarget.contains(e.relatedTarget as Node)) setDropping(false);
-        }}
-        onDrop={(e) => {
-          setDropping(false);
-          const p = readDrag(e);
-          if (!p) return;
-          e.preventDefault();
-          void onAdd(payloadToItem(p));
-        }}
-      >
+      <ServiceDropArea className="min-h-0 flex-1 overflow-y-auto bg-surface" data-tour="service">
         {service ? (
           <Playlist
             service={service}
@@ -334,7 +321,7 @@ export default function OperatorPage() {
         ) : (
           <p className="px-3 py-8 text-center text-sm text-muted">{t("services.noService")}</p>
         )}
-      </div>
+      </ServiceDropArea>
     </>
   );
 
@@ -410,6 +397,7 @@ export default function OperatorPage() {
   );
 
   return (
+    <ServiceDndProvider service={service} onInsert={onInsert}>
     <div className="h-full min-h-0 bg-bg">
       {wide ? (
         <DockedCabin service={servicePanel} slides={slidesPanel} inspector={inspectorPanel} output={outputPanel} library={libraryPanel} />
@@ -457,6 +445,7 @@ export default function OperatorPage() {
         </FloatingPanel>
       ) : null}
     </div>
+    </ServiceDndProvider>
   );
 }
 

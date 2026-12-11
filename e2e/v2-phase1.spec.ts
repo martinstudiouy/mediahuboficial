@@ -59,7 +59,15 @@ test("2.0 fase 1: culto de ejemplo, secciones, biblioteca con carpetas y arrastr
 
   // Arrastrar el loop desde la biblioteca al servicio lo agrega.
   const before = await page.locator('[data-tour="service"] li').count();
-  await lib.getByRole("button", { name: /^Olas/ }).dragTo(page.locator('[data-tour="service"]'));
+  {
+    const a = (await lib.getByRole("button", { name: /^Olas/ }).boundingBox())!;
+    const b = (await page.locator('[data-tour="service"]').boundingBox())!;
+    await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(a.x + a.width / 2 + 8, a.y + a.height / 2, { steps: 3 });
+    await page.mouse.move(b.x + b.width / 2, b.y + b.height - 20, { steps: 15 });
+    await page.mouse.up();
+  }
   await expect(page.locator('[data-tour="service"] li')).toHaveCount(before + 1);
 
   // Ayuda con "?".

@@ -18,9 +18,9 @@ export function useCurrentService(workspaceId: string | undefined) {
 
   const setCurrent = useCallback((id: string) => void setMeta(key, id), [key]);
 
-  /** Agrega un ítem al servicio activo; si no hay, crea uno para hoy. */
+  /** Agrega un ítem al servicio activo (al final o en `index`); si no hay servicio, crea uno para hoy. */
   const addItem = useCallback(
-    async (item: ServiceItem, defaultTitle: string): Promise<Service> => {
+    async (item: ServiceItem, defaultTitle: string, index?: number): Promise<Service> => {
       if (!workspaceId) throw new Error("Sin espacio");
       let target = service && !service.deleted_at ? service : undefined;
       // Puede que el servicio activo todavía no haya cargado en pantalla: se lee de la base.
@@ -43,7 +43,8 @@ export function useCurrentService(workspaceId: string | undefined) {
         await setMeta(key, target.id);
       }
       const fresh = (await getDB().services.get(target.id)) ?? target;
-      await patchRecord<Service>("services", target.id, { items: [...fresh.items, item] });
+      const at = index === undefined ? fresh.items.length : Math.max(0, Math.min(index, fresh.items.length));
+      await patchRecord<Service>("services", target.id, { items: [...fresh.items.slice(0, at), item, ...fresh.items.slice(at)] });
       return fresh;
     },
     [service, workspaceId, key],

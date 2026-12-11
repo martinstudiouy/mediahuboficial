@@ -1,6 +1,6 @@
 "use client";
 
-import { FileUp, Globe, Music, Plus, Search, CloudOff } from "lucide-react";
+import { FileUp, Globe, ListMusic, Music, Plus, Search, CloudOff } from "lucide-react";
 import { LyricsFinder, type FoundLyrics } from "@/components/songs/lyrics-finder";
 import { useBrandKit } from "@/lib/brand/store";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -18,6 +18,36 @@ import { useI18n } from "@/lib/i18n";
 import { canAdd, PLANS } from "@/lib/plans";
 import { cn, normalize } from "@/lib/utils";
 import { useWorkspace } from "@/lib/workspace/workspace-provider";
+import { Playlist } from "@/components/services/playlist";
+import { AddToServiceButton, ServiceDndProvider, ServiceDropArea, useLibraryDrag } from "@/components/services/service-dnd";
+import { useCurrentService } from "@/lib/services/current";
+import type { DragPayload } from "@/lib/library/drag";
+import type { ServiceItem, Song } from "@/lib/db/types";
+
+const SERVICE_PANEL_KEY = "mediahub-letras-service";
+
+/** Canción de la lista: se abre con un clic y se arrastra al servicio. */
+function SongListItem({ song, selected, canEdit, onOpen }: { song: Song; selected: boolean; canEdit: boolean; onOpen: () => void }) {
+  const { t } = useI18n();
+  const title = song.title || t("common.untitled");
+  const payload: DragPayload = { type: "song", id: song.id, arrangement_id: song.arrangements[0]?.id ?? null };
+  const { setNodeRef, listeners, isDragging } = useLibraryDrag(`letras:${song.id}`, payload, title, !canEdit);
+  return (
+    <li ref={setNodeRef} {...listeners} className={cn("group relative touch-manipulation", isDragging && "opacity-40")} title={canEdit ? t("dnd.songHint") : undefined}>
+      <button
+        onClick={onOpen}
+        className={cn("flex w-full items-center gap-2 rounded-md px-3 py-2 pr-10 text-left", selected ? "bg-accent/10 text-fg" : "hover:bg-surface-2")}
+      >
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm">{title}</p>
+          <p className="truncate text-xs text-muted">{[song.author, song.key, song.bpm ? `${song.bpm} BPM` : ""].filter(Boolean).join(" · ")}</p>
+        </div>
+        {song._syncError ? <CloudOff className="size-3.5 shrink-0 text-warn" aria-label={t("songs.syncLimit")} /> : null}
+      </button>
+      {canEdit ? <AddToServiceButton payload={() => payload} className="absolute right-1.5 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 focus:opacity-100" /> : null}
+    </li>
+  );
+}
 
 function SongsInner() {
   const { t } = useI18n();
@@ -35,6 +65,14 @@ function SongsInner() {
   const brand = useBrandKit(wsId);
   const [limitHit, setLimitHit] = useState(false);
   const selectedId = params.get("id");
+  const { service, addItem } = useCurrentService(wsId);
+  const [showService, setShowService] = useState(() => typeof window !== "undefined" && localStorage.getItem(SERVICE_PANEL_KEY) === "1");
+  const toggleService = () =>
+    setShowService((v) => {
+      localStorage.setItem(SERVICE_PANEL_KEY, v ? "0" : "1");
+      return !v;
+    });
+  const onInsert = async (item: ServiceItem, index?: number) => (await addItem(item, t("services.defaultTitle"), index)).id;
 
   const filtered = useMemo(() => {
     const q = normalize(query.trim());
@@ -67,7 +105,8 @@ function SongsInner() {
   const limit = PLANS[plan].maxSongs;
 
   return (
-    <div className="grid h-full min-h-0 grid-cols-1 gap-2 p-2 md:grid-cols-[300px_minmax(0,1fr)]">
+    <ServiceDndProvider service={service} onInsert={onInsert}>
+    <div className={cn("grid h-full min-h-0 grid-cols-1 gap-2 p-2 md:grid-cols-[300px_minmax(0,1fr)]", showService && "lg:grid-cols-[280px_minmax(0,1fr)_300px]")}>
       <Panel className="flex min-h-[300px] flex-col overflow-hidden md:min-h-0">
         <div className="flex items-center gap-1 border-b border-border p-2">
           <div className="relative flex-1">
@@ -82,6 +121,17 @@ function SongsInner() {
               <Button size="icon" variant="ghost" onClick={() => setImportOpen(true)} aria-label={t("songs.import")} title={t("songs.import")}>
                 <FileUp />
               </Button>
+              <Button
+                size="icon"
+                variant="ghost"
+                onClick={toggleService}
+                aria-pressed={showService}
+                aria-label={t("dnd.servicePanelHint")}
+                title={t("dnd.servicePanelHint")}
+                className={cn("max-lg:hidden", showService && "bg-accent/15 text-fg")}
+              >
+                <ListMusic />
+              </Button>
               <Button size="icon" variant="primary" onClick={() => void create()} aria-label={t("songs.new")} title={t("songs.new")}>
                 <Plus />
               </Button>
@@ -92,21 +142,7 @@ function SongsInner() {
         <ul className="min-h-0 flex-1 overflow-y-auto p-1.5">
           {songs && filtered.length === 0 ? <li className="px-3 py-6 text-center text-sm text-muted">{t("songs.empty")}</li> : null}
           {filtered.map((song) => (
-            <li key={song.id}>
-              <button
-                onClick={() => select(song.id)}
-                className={cn(
-                  "flex w-full items-center gap-2 rounded-md px-3 py-2 text-left",
-                  song.id === selectedId ? "bg-accent/10 text-fg" : "hover:bg-surface-2",
-                )}
-              >
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm">{song.title || t("common.untitled")}</p>
-                  <p className="truncate text-xs text-muted">{[song.author, song.key, song.bpm ? `${song.bpm} BPM` : ""].filter(Boolean).join(" · ")}</p>
-                </div>
-                {song._syncError ? <CloudOff className="size-3.5 shrink-0 text-warn" aria-label={t("songs.syncLimit")} /> : null}
-              </button>
-            </li>
+            <SongListItem key={song.id} song={song} selected={song.id === selectedId} canEdit={canEdit} onOpen={() => select(song.id)} />
           ))}
         </ul>
         <div className="border-t border-border px-3 py-2 text-xs text-muted">
@@ -146,6 +182,22 @@ function SongsInner() {
         )}
       </Panel>
 
+      {showService ? (
+        <Panel className="hidden min-h-0 flex-col overflow-hidden lg:flex" aria-label={t("dnd.servicePanel")}>
+          <div className="flex h-11 shrink-0 items-center gap-2 border-b border-border px-3">
+            <ListMusic className="size-4 text-sand" />
+            <p className="min-w-0 flex-1 truncate text-sm font-semibold">{service?.title || t("dnd.servicePanel")}</p>
+          </div>
+          <ServiceDropArea className="min-h-0 flex-1 overflow-y-auto" data-testid="letras-service">
+            {service && service.items.length ? (
+              <Playlist service={service} songs={songs} selectedId={null} onSelect={() => undefined} editable={canEdit} />
+            ) : (
+              <p className="px-4 py-10 text-center text-sm text-muted">{t("dnd.dropHere")}</p>
+            )}
+          </ServiceDropArea>
+        </Panel>
+      ) : null}
+
       <LyricsFinder
         open={finderOpen}
         onOpenChange={setFinderOpen}
@@ -171,6 +223,7 @@ function SongsInner() {
         }}
       />
     </div>
+    </ServiceDndProvider>
   );
 }
 

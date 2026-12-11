@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpen, Images, Music, Plus, Presentation, Search } from "lucide-react";
+import { BookOpen, Images, Music, Presentation, Search } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/input";
@@ -10,7 +10,8 @@ import { BIBLE_VERSIONS } from "@/lib/bible/versions";
 import type { ServiceItem, Song } from "@/lib/db/types";
 import { useI18n } from "@/lib/i18n";
 import { useLive } from "@/lib/live/live-provider";
-import { startDrag } from "@/lib/library/drag";
+import { AddToServiceButton, useLibraryDrag } from "@/components/services/service-dnd";
+import type { DragPayload } from "@/lib/library/drag";
 import { scriptureToSlides } from "@/lib/services/slides";
 import { MediaLibrary } from "./media-library";
 import { cn, normalize, toSuperscript, uid } from "@/lib/utils";
@@ -93,24 +94,7 @@ export function LibraryPanel({
           <ul className="min-h-0 flex-1 overflow-y-auto px-2 pb-2">
             {filtered.length === 0 ? <li className="px-2 py-6 text-center text-sm text-muted">{t("songs.empty")}</li> : null}
             {filtered.map((song) => (
-              <li
-                key={song.id}
-                className="group flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-surface-2"
-                onDoubleClick={() => canEdit && addSong(song)}
-                draggable={canEdit}
-                onDragStart={(e) => startDrag(e, { type: "song", id: song.id, arrangement_id: song.arrangements[0]?.id ?? null })}
-                title={canEdit ? t("library.songHint") : undefined}
-              >
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm">{song.title || t("common.untitled")}</p>
-                  <p className="truncate text-xs text-muted">{[song.author, song.key].filter(Boolean).join(" · ")}</p>
-                </div>
-                {canEdit ? (
-                  <Button size="icon-sm" variant="ghost" className="opacity-0 group-hover:opacity-100 focus:opacity-100" onClick={() => addSong(song)} aria-label={t("songs.addToService")}>
-                    <Plus />
-                  </Button>
-                ) : null}
-              </li>
+              <SongRow key={song.id} song={song} canEdit={canEdit} onAdd={() => addSong(song)} />
             ))}
           </ul>
         </>
@@ -130,30 +114,12 @@ export function LibraryPanel({
             {loading ? <p className="px-2 py-4 text-muted">{t("common.loading")}</p> : null}
             {result.mode === "reference" ? (
               <div className="space-y-2">
-                <div
-                  className="flex items-center justify-between gap-2 px-1"
-                  draggable={canEdit}
-                  onDragStart={(e) => startDrag(e, { type: "scripture", reference: formatReference(result.ref, locale), version_id: bibleVersion })}
-                  title={canEdit ? t("library.verseHint") : undefined}
-                >
-                  <p className="cursor-grab font-medium">{formatReference(result.ref, locale)}</p>
-                  <div className="flex gap-1">
-                    <Button size="icon-sm" variant="ghost" onClick={() => void projectRef(formatReference(result.ref, locale))} aria-label={t("bible.project")} title={t("bible.project")}>
-                      <Presentation />
-                    </Button>
-                    {canEdit ? (
-                      <Button
-                        size="icon-sm"
-                        variant="ghost"
-                        aria-label={t("songs.addToService")}
-                        title={t("songs.addToService")}
-                        onClick={() => onAdd({ id: uid(), kind: "scripture", reference: formatReference(result.ref, locale), version_id: bibleVersion, duration_sec: 120 })}
-                      >
-                        <Plus />
-                      </Button>
-                    ) : null}
-                  </div>
-                </div>
+                <ScriptureRow
+                  reference={formatReference(result.ref, locale)}
+                  versionId={bibleVersion}
+                  canEdit={canEdit}
+                  onProject={() => void projectRef(formatReference(result.ref, locale))}
+                />
                 {result.verses.length === 0 ? <p className="px-1 text-muted">{t("bible.notFound")}</p> : null}
                 <p className="px-1 leading-relaxed text-muted">
                   {result.verses.map((v) => (
@@ -167,12 +133,7 @@ export function LibraryPanel({
               <ul className="space-y-1">
                 {result.hits.length === 0 ? <li className="px-1 text-muted">{t("bible.noResults")}</li> : null}
                 {result.hits.map((hit) => (
-                  <li key={hit.reference}>
-                    <button className="w-full rounded-md px-2 py-1.5 text-left hover:bg-surface-2" onClick={() => setBibleQuery(hit.reference)}>
-                      <span className="block text-xs font-medium text-accent">{hit.reference}</span>
-                      <span className="line-clamp-2 text-muted">{hit.text}</span>
-                    </button>
-                  </li>
+                  <HitRow key={hit.reference} reference={hit.reference} text={hit.text} versionId={bibleVersion} canEdit={canEdit} onPick={() => setBibleQuery(hit.reference)} />
                 ))}
               </ul>
             ) : null}
@@ -180,5 +141,59 @@ export function LibraryPanel({
         </>
       )}
     </div>
+  );
+}
+
+function SongRow({ song, canEdit, onAdd }: { song: Song; canEdit: boolean; onAdd: () => void }) {
+  const { t } = useI18n();
+  const title = song.title || t("common.untitled");
+  const payload: DragPayload = { type: "song", id: song.id, arrangement_id: song.arrangements[0]?.id ?? null };
+  const { setNodeRef: dragRef, listeners: dragListeners, isDragging } = useLibraryDrag(`song:${song.id}`, payload, title, !canEdit);
+  return (
+    <li
+      ref={dragRef}
+      {...dragListeners}
+      className={cn("group flex touch-manipulation items-center gap-2 rounded-md px-2 py-1.5 hover:bg-surface-2", canEdit && "cursor-grab active:cursor-grabbing", isDragging && "opacity-40")}
+      onDoubleClick={() => canEdit && onAdd()}
+      title={canEdit ? t("dnd.songHint") : undefined}
+      data-song-row={song.id}
+    >
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-sm">{title}</p>
+        <p className="truncate text-xs text-muted">{[song.author, song.key].filter(Boolean).join(" · ")}</p>
+      </div>
+      {canEdit ? <AddToServiceButton payload={() => payload} className="opacity-0 group-hover:opacity-100 focus:opacity-100" /> : null}
+    </li>
+  );
+}
+
+function ScriptureRow({ reference, versionId, canEdit, onProject }: { reference: string; versionId: string; canEdit: boolean; onProject: () => void }) {
+  const { t } = useI18n();
+  const payload: DragPayload = { type: "scripture", reference, version_id: versionId };
+  const { setNodeRef: dragRef, listeners: dragListeners, isDragging } = useLibraryDrag(`ref:${reference}:${versionId}`, payload, reference, !canEdit);
+  return (
+    <div className="flex items-center justify-between gap-2 px-1" title={canEdit ? t("library.verseHint") : undefined}>
+      <p ref={dragRef} {...dragListeners} className={cn("min-w-0 flex-1 touch-manipulation truncate font-medium", canEdit && "cursor-grab", isDragging && "opacity-40")}>
+        {reference}
+      </p>
+      <div className="flex gap-1">
+        <Button size="icon-sm" variant="ghost" onClick={onProject} aria-label={t("bible.project")} title={t("bible.project")}>
+          <Presentation />
+        </Button>
+        {canEdit ? <AddToServiceButton payload={() => payload} /> : null}
+      </div>
+    </div>
+  );
+}
+
+function HitRow({ reference, text, versionId, canEdit, onPick }: { reference: string; text: string; versionId: string; canEdit: boolean; onPick: () => void }) {
+  const { setNodeRef: dragRef, listeners: dragListeners, isDragging } = useLibraryDrag(`hit:${reference}:${versionId}`, { type: "scripture", reference, version_id: versionId }, reference, !canEdit);
+  return (
+    <li ref={dragRef} {...dragListeners} className={cn("touch-manipulation", isDragging && "opacity-40")}>
+      <button className="w-full rounded-md px-2 py-1.5 text-left hover:bg-surface-2" onClick={onPick}>
+        <span className="block text-xs font-medium text-accent">{reference}</span>
+        <span className="line-clamp-2 text-muted">{text}</span>
+      </button>
+    </li>
   );
 }

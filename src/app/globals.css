@@ -333,6 +333,41 @@ button:not(:disabled):active > svg,
   transform: scale(0.95);
 }
 
+/* ── Arrastrar al servicio ─────────────────────────────────── */
+.drop-line {
+  display: block;
+  height: 3px;
+  border-radius: 999px;
+  background: var(--accent);
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--accent) 40%, transparent), 0 0 12px color-mix(in oklab, var(--accent) 70%, transparent);
+  pointer-events: none;
+}
+.drop-line::before {
+  content: "";
+  position: absolute;
+  left: -3px;
+  top: -3px;
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  background: var(--accent);
+}
+.drop-armed {
+  outline: 1px dashed color-mix(in oklab, var(--accent) 45%, transparent);
+  outline-offset: -3px;
+}
+@keyframes item-enter {
+  0% { opacity: 0; transform: translateY(-6px) scale(0.97); background-color: color-mix(in oklab, var(--accent) 45%, transparent); }
+  60% { opacity: 1; transform: none; }
+  100% { background-color: transparent; }
+}
+.item-enter { animation: item-enter 900ms var(--ease-out) both; }
+@keyframes ghost-in {
+  from { transform: scale(0.9) rotate(-2deg); opacity: 0.6; }
+  to { transform: scale(1) rotate(-1.5deg); opacity: 1; }
+}
+.drag-ghost { animation: ghost-in 160ms var(--ease-out) both; transform: rotate(-1.5deg); }
+
 /* ── Portada pública ─────────────────────────────────────────── */
 .text-gradient {
   background: var(--pill);

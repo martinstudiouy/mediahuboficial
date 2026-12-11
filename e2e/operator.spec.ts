@@ -29,6 +29,7 @@ test("flujo del culto en modo local: letra, servicio, salida y Biblia", async ({
 
   await page.goto("/app");
   await page.getByRole("button", { name: "Agregar al servicio" }).first().click();
+  await page.getByRole("menuitem", { name: "Al final del servicio" }).click();
   await expect(page.getByRole("button", { name: /Verso 1 Cuán grande es Él/ })).toBeVisible();
 
   // Clic en la diapositiva: sale al aire (el culto de ejemplo también está en el servicio).

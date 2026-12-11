@@ -26,7 +26,7 @@ import {
   Wallpaper,
 } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type MouseEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import { LoopCanvas } from "@/components/media/loop-canvas";
 import { Button } from "@/components/ui/button";
 import { ContextMenu, type MenuEntry } from "@/components/ui/context-menu";
@@ -34,7 +34,8 @@ import { Input, Select } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
 import type { AnnouncementDeck, FolderRecord, LoopRecord, ServiceItem } from "@/lib/db/types";
 import { useI18n, type MessageKey } from "@/lib/i18n";
-import { isLibraryDrag, payloadToItem, readDrag, startDrag, type DragPayload } from "@/lib/library/drag";
+import { payloadToItem, type DragPayload } from "@/lib/library/drag";
+import { useFolderDrop, useLibraryDrag } from "@/components/services/service-dnd";
 import { useLive } from "@/lib/live/live-provider";
 import type { Slide } from "@/lib/live/types";
 import {
@@ -120,7 +121,6 @@ export function MediaLibrary({ workspaceId, canEdit, onAdd }: { workspaceId: str
   );
   const [menu, setMenu] = useState<{ x: number; y: number; entries: MenuEntry[] } | null>(null);
   const [naming, setNaming] = useState<{ mode: "new" | "rename"; parentId: string | null; folderId?: string; value: string } | null>(null);
-  const [dropOn, setDropOn] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [openedAt] = useState(() => Date.now());
 
@@ -277,29 +277,8 @@ export function MediaLibrary({ workspaceId, canEdit, onAdd }: { workspaceId: str
     setNaming(null);
   };
 
-  const onFolderDrop = (ev: DragEvent, folderId: string | null) => {
-    setDropOn(null);
-    const p = readDrag(ev);
-    if (!p || p.type === "song" || p.type === "scripture") return;
-    ev.preventDefault();
-    const table = p.type === "file" ? "media" : p.type === "loop" ? "loops" : "decks";
-    void moveToFolder({ table, id: p.id }, folderId);
-    toast(t("media.moved"));
-  };
-
-  const dropProps = (key: string, folderId: string | null) =>
-    canEdit
-      ? {
-          onDragOver: (ev: DragEvent) => {
-            if (!isLibraryDrag(ev)) return;
-            ev.preventDefault();
-            ev.dataTransfer.dropEffect = "move";
-            setDropOn(key);
-          },
-          onDragLeave: () => setDropOn((k) => (k === key ? null : k)),
-          onDrop: (ev: DragEvent) => onFolderDrop(ev, folderId),
-        }
-      : {};
+  // Soltar en una carpeta: lo resuelve el contexto de arrastre (ServiceDndProvider).
+  const dropProps = (folderId: string | null) => (canEdit ? { drop: folderId } : {});
 
   const upload = async (files: FileList | null) => {
     if (!files) return;
@@ -315,9 +294,12 @@ export function MediaLibrary({ workspaceId, canEdit, onAdd }: { workspaceId: str
     }
   };
 
-  const chip = (key: string, label: string, icon: React.ReactNode, active: boolean, onClick: () => void, extra?: object, iconOnly = false) => (
-    <button
+  const chip = (key: string, label: string, icon: React.ReactNode, active: boolean, onClick: () => void, extra?: { drop?: string | null } & React.ButtonHTMLAttributes<HTMLButtonElement> & { onContextMenu?: unknown }, iconOnly = false) => {
+    const { drop, ...rest } = extra ?? {};
+    return (
+    <FolderChip
       key={key}
+      drop={drop}
       onClick={onClick}
       aria-pressed={active}
       aria-label={label}
@@ -326,14 +308,14 @@ export function MediaLibrary({ workspaceId, canEdit, onAdd }: { workspaceId: str
         "flex h-6 shrink-0 items-center gap-1 rounded-md text-[12px] [&_svg]:size-3.5",
         iconOnly ? "w-6 justify-center" : "px-2",
         active ? "bg-surface-2 text-fg ring-1 ring-border" : "text-muted hover:text-fg",
-        dropOn === key && "drop-target",
       )}
-      {...extra}
+      {...rest}
     >
       {icon}
       {iconOnly ? null : <span className="max-w-28 truncate">{label}</span>}
-    </button>
-  );
+    </FolderChip>
+    );
+  };
 
   const nameInput = (
     <input
@@ -357,7 +339,7 @@ export function MediaLibrary({ workspaceId, canEdit, onAdd }: { workspaceId: str
       <div className="flex shrink-0 flex-wrap items-center gap-1 border-b border-border px-2 py-1.5" role="toolbar" aria-label={t("media.folders")}>
         {chip("all", t("media.all"), <LayoutGrid />, activeView === "all", () => setView("all"), undefined, true)}
         {chip("recent", t("media.recent"), <Clock />, activeView === "recent", () => setView("recent"), undefined, true)}
-        {chip("none", t("media.noFolder"), <Inbox />, activeView === "none", () => setView("none"), dropProps("none", null), true)}
+        {chip("none", t("media.noFolder"), <Inbox />, activeView === "none", () => setView("none"), dropProps(null), true)}
         <span className="mx-0.5 h-4 w-px shrink-0 bg-border" />
         {top.map((f) =>
           naming?.mode === "rename" && naming.folderId === f.id
@@ -368,7 +350,7 @@ export function MediaLibrary({ workspaceId, canEdit, onAdd }: { workspaceId: str
                 <Folder style={{ color: f.color }} />,
                 topOfCurrent?.id === f.id,
                 () => setView(f.id),
-                { ...dropProps(f.id, f.id), onContextMenu: (ev: MouseEvent) => openFolderMenu(ev, f), title: canEdit ? `${f.name} · ${t("media.folderHint")}` : f.name },
+                { ...dropProps(f.id), onContextMenu: (ev: MouseEvent) => openFolderMenu(ev, f), title: canEdit ? `${f.name} · ${t("media.folderHint")}` : f.name },
               ),
         )}
         {canEdit ? (
@@ -388,7 +370,7 @@ export function MediaLibrary({ workspaceId, canEdit, onAdd }: { workspaceId: str
             naming?.mode === "rename" && naming.folderId === c.id
               ? <span key={c.id}>{nameInput}</span>
               : chip(c.id, c.name, <Folder style={{ color: c.color }} />, current?.id === c.id, () => setView(c.id), {
-                  ...dropProps(c.id, c.id),
+                  ...dropProps(c.id),
                   onContextMenu: (ev: MouseEvent) => openFolderMenu(ev, c),
                 }),
           )}
@@ -459,8 +441,6 @@ export function MediaLibrary({ workspaceId, canEdit, onAdd }: { workspaceId: str
               const playing = e.table === "decks" ? rotation?.deckId === e.id : bg?.id === e.id || live.state.slide?.id === `media:${e.id}`;
               const sel = selected === e.id;
               const common = {
-                draggable: true,
-                onDragStart: (ev: DragEvent) => startDrag(ev, toPayload(e)),
                 onClick: () => setSelected(e.id),
                 onDoubleClick: () => goLiveEntry(e),
                 onContextMenu: (ev: MouseEvent) => openEntryMenu(ev, e),
@@ -471,7 +451,7 @@ export function MediaLibrary({ workspaceId, canEdit, onAdd }: { workspaceId: str
                 "aria-pressed": playing,
               };
               return layout === "grid" ? (
-                <li key={`${e.table}:${e.id}`} className="group relative">
+                <DragLi key={`${e.table}:${e.id}`} id={`${e.table}:${e.id}`} payload={toPayload(e)} label={e.name} className="group relative">
                   <button {...common} className="block w-full text-left">
                     <div
                       className={cn(
@@ -496,9 +476,9 @@ export function MediaLibrary({ workspaceId, canEdit, onAdd }: { workspaceId: str
                   >
                     <MoreHorizontal className="size-3.5" />
                   </button>
-                </li>
+                </DragLi>
               ) : (
-                <li key={`${e.table}:${e.id}`} className="group flex items-center">
+                <DragLi key={`${e.table}:${e.id}`} id={`${e.table}:${e.id}`} payload={toPayload(e)} label={e.name} className="group flex items-center">
                   <button
                     {...common}
                     className={cn(
@@ -515,7 +495,7 @@ export function MediaLibrary({ workspaceId, canEdit, onAdd }: { workspaceId: str
                   <button className="p-1 text-muted opacity-0 hover:text-fg focus:opacity-100 group-hover:opacity-100" onClick={(ev) => openEntryMenu(ev, e)} aria-label={t("common.more")}>
                     <MoreHorizontal className="size-3.5" />
                   </button>
-                </li>
+                </DragLi>
               );
             })}
           </ul>
@@ -523,5 +503,25 @@ export function MediaLibrary({ workspaceId, canEdit, onAdd }: { workspaceId: str
       </div>
       {menu ? <ContextMenu x={menu.x} y={menu.y} entries={menu.entries} onClose={() => setMenu(null)} /> : null}
     </div>
+  );
+}
+
+/** Medio que se arrastra al servicio o a una carpeta. */
+function DragLi({ id, payload, label, className, children }: { id: string; payload: DragPayload; label: string; className?: string; children: React.ReactNode }) {
+  const { setNodeRef: dragRef, listeners: dragListeners, isDragging } = useLibraryDrag(`media:${id}`, payload, label);
+  return (
+    <li ref={dragRef} {...dragListeners} className={cn(className, "touch-manipulation", isDragging && "opacity-40")}>
+      {children}
+    </li>
+  );
+}
+
+/** Chip de carpeta; con `drop` definido recibe medios arrastrados. */
+function FolderChip({ drop, className, children, ...props }: { drop?: string | null } & React.ButtonHTMLAttributes<HTMLButtonElement>) {
+  const { setNodeRef, isOver } = useFolderDrop(drop ?? null, drop === undefined);
+  return (
+    <button ref={setNodeRef} className={cn(className, isOver && "drop-target")} {...props}>
+      {children}
+    </button>
   );
 }

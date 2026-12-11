@@ -80,6 +80,7 @@ test("editor de letras: tipografía, estilos por nivel, dividir/unir, edición d
   // En la cabina, la diapositiva usa el estilo.
   await page.goto("/app");
   await page.getByRole("button", { name: "Agregar al servicio" }).first().click();
+  await page.getByRole("menuitem", { name: "Al final del servicio" }).click();
   const grid = page.locator("[data-tour=slides] [data-slide-text]").first();
   await expect(grid).toHaveCSS("font-family", /Lobster/);
 });

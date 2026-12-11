@@ -1,7 +1,6 @@
 "use client";
 
-import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
-import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
+import { SortableContext, arrayMove, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { BookOpen, ChevronDown, ChevronRight, Film, GripVertical, Megaphone, Music, StickyNote, Type, X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
@@ -10,6 +9,7 @@ import { HEADER_COLORS } from "@/lib/songs/colors";
 import type { Service, ServiceItem, Song } from "@/lib/db/types";
 import { useI18n } from "@/lib/i18n";
 import { cn, formatDuration, parseDuration } from "@/lib/utils";
+import { ServiceDndProvider, useServiceDnd } from "./service-dnd";
 
 export function itemLabel(item: ServiceItem, songs: Map<string, Song>, fallback: string): string {
   switch (item.kind) {
@@ -110,6 +110,9 @@ function HeaderRow({
   onRename,
   onColor,
   onRemove,
+  dropBefore,
+  dropInto,
+  entering,
 }: {
   item: Extract<ServiceItem, { kind: "header" }>;
   editable: boolean;
@@ -121,6 +124,9 @@ function HeaderRow({
   onRename: (title: string) => void;
   onColor: (color: string) => void;
   onRemove: () => void;
+  dropBefore?: boolean;
+  dropInto?: boolean;
+  entering?: boolean;
 }) {
   const [picking, setPicking] = useState(false);
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: item.id, disabled: !editable });
@@ -128,10 +134,17 @@ function HeaderRow({
     <li
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition, background: `color-mix(in oklab, ${item.color} 22%, transparent)` }}
-      className={cn("group mx-1.5 mt-2 flex h-8 items-center gap-1.5 rounded-md px-1.5 first:mt-0", isDragging && "z-10 shadow-xl")}
+      className={cn(
+        "group relative mx-1.5 mt-2 flex h-8 items-center gap-1.5 rounded-md px-1.5 first:mt-0 transition-shadow",
+        isDragging && "z-10 shadow-xl",
+        dropInto && "ring-2 ring-accent",
+        entering && "item-enter",
+      )}
       data-section={item.id}
       data-color={item.color}
+      data-drop-into={dropInto ? "true" : undefined}
     >
+      {dropBefore ? <span className="drop-line absolute -top-1.5 left-0 right-0" aria-hidden /> : null}
       <button className="text-fg/60 hover:text-fg" onClick={onToggle} aria-expanded={!collapsed} aria-label={collapsed ? "Expandir sección" : "Plegar sección"}>
         {collapsed ? <ChevronRight className="size-3.5" /> : <ChevronDown className="size-3.5" />}
       </button>
@@ -210,6 +223,9 @@ function Row({
   onSelect,
   onRemove,
   onDuration,
+  dropBefore,
+  inDropSection,
+  entering,
 }: {
   item: ServiceItem;
   label: string;
@@ -221,6 +237,9 @@ function Row({
   onSelect: () => void;
   onRemove: () => void;
   onDuration: (sec: number) => void;
+  dropBefore?: boolean;
+  inDropSection?: boolean;
+  entering?: boolean;
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: item.id, disabled: !editable });
   return (
@@ -228,11 +247,14 @@ function Row({
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition, boxShadow: color ? `inset 2px 0 0 ${color}` : undefined }}
       className={cn(
-        "group mx-1.5 flex h-8 items-center gap-2 rounded-md pl-2.5 pr-2 text-[13px] transition-colors",
-        selected ? "bg-accent text-white [&_svg]:!text-white/80" : "text-fg/85 hover:bg-surface-2",
+        "group relative mx-1.5 flex h-8 items-center gap-2 rounded-md pl-2.5 pr-2 text-[13px] transition-colors",
+        selected ? "bg-accent text-white [&_svg]:!text-white/80" : inDropSection ? "bg-accent/10 text-fg/85" : "text-fg/85 hover:bg-surface-2",
         isDragging && "z-10 bg-surface-2 shadow-xl",
+        entering && "item-enter",
       )}
+      data-item={item.id}
     >
+      {dropBefore ? <span className="drop-line absolute -top-[3px] left-0 right-0" aria-hidden /> : null}
       {editable ? (
         <button className="cursor-grab text-muted/40 hover:text-fg active:cursor-grabbing" aria-label="Reordenar" {...attributes} {...listeners}>
           <GripVertical className="size-3.5" />
@@ -287,23 +309,41 @@ export function Playlist({
   onSelect: (item: ServiceItem) => void;
   editable: boolean;
 }) {
-  const { t, locale } = useI18n();
-  const songMap = new Map((songs ?? []).map((s) => [s.id, s]));
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  const dnd = useServiceDnd();
+  const body = <PlaylistBody service={service} songs={songs} selectedId={selectedId} liveItemId={liveItemId} onSelect={onSelect} editable={editable} />;
+  if (dnd) return body;
+  // Sin biblioteca alrededor (página Servicios): un contexto propio sólo para reordenar.
+  return (
+    <ServiceDndProvider service={service} onInsert={async () => service.id}>
+      {body}
+    </ServiceDndProvider>
   );
+}
+
+function PlaylistBody({
+  service,
+  songs,
+  selectedId,
+  liveItemId,
+  onSelect,
+  editable,
+}: {
+  service: Service;
+  songs: Song[] | undefined;
+  selectedId: string | null;
+  liveItemId?: string | null;
+  onSelect: (item: ServiceItem) => void;
+  editable: boolean;
+}) {
+  const { t, locale } = useI18n();
+  const dnd = useServiceDnd();
+  const target = dnd?.dragging ? dnd.target : null;
+  const songMap = new Map((songs ?? []).map((s) => [s.id, s]));
 
   // Siempre sobre la versión guardada: dos cambios seguidos no se pisan.
   const mutate = (change: (items: ServiceItem[]) => ServiceItem[]) => void mutateRecord<Service>("services", service.id, (s) => ({ items: change(s.items) }));
 
   const [collapsed, toggleCollapsed] = useCollapsed(service.id);
-
-  const onDragEnd = (e: DragEndEvent) => {
-    if (!e.over || e.active.id === e.over.id) return;
-    const [a, o] = [String(e.active.id), String(e.over.id)];
-    mutate((items) => moveServiceItems(items, a, o));
-  };
 
   const start = service.starts_at ? new Date(service.starts_at).getTime() : null;
   const offsets = service.items.reduce<number[]>((acc, item, i) => [...acc, i === 0 ? 0 : acc[i - 1] + service.items[i - 1].duration_sec], []);
@@ -332,8 +372,7 @@ export function Playlist({
   const removeItem = (id: string) => mutate((items) => items.filter((i) => i.id !== id));
 
   return (
-    <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
-      <SortableContext items={shown.map((i) => i.id)} strategy={verticalListSortingStrategy}>
+    <SortableContext items={shown.map((i) => i.id)} strategy={verticalListSortingStrategy}>
         <ol className="py-1">
           {shown.map((item) => {
             const index = service.items.indexOf(item);
@@ -350,6 +389,9 @@ export function Playlist({
                 onRename={(title) => patchItem(item.id, { title })}
                 onColor={(color) => patchItem(item.id, { color })}
                 onRemove={() => removeItem(item.id)}
+                dropBefore={target?.index === index}
+                dropInto={target?.sectionId === item.id}
+                entering={dnd?.justAdded === item.id}
               />
             ) : (
               <Row
@@ -364,12 +406,14 @@ export function Playlist({
                 onSelect={() => onSelect(item)}
                 onRemove={() => removeItem(item.id)}
                 onDuration={(sec) => patchItem(item.id, { duration_sec: sec })}
+                dropBefore={target?.index === index}
+                inDropSection={!!target?.sectionId && headerOf[index] === target.sectionId}
+                entering={dnd?.justAdded === item.id}
               />
             );
           })}
         </ol>
       </SortableContext>
-    </DndContext>
   );
 }
 

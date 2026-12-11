@@ -773,6 +773,17 @@ export const es = {
   "finder.licenseOn": "Licencia CCLI de la iglesia: {n}.",
   "finder.licenseOff": "Cargá la licencia CCLI de la iglesia en Ajustes → Kit de marca.",
   "finder.responsibility": "Proyectar letras con derechos requiere la licencia correspondiente; es responsabilidad de la iglesia.",
+  "common.undo": "Deshacer",
+  "dnd.instructions": "Para agregar con el teclado usá el botón + (Agregar en…). Para reordenar el servicio: Espacio para levantar, flechas para mover, Espacio para soltar y Escape para cancelar.",
+  "dnd.addIn": "Agregar en…",
+  "dnd.atEnd": "Al final del servicio",
+  "dnd.atStart": "Al principio del servicio",
+  "dnd.sectionStart": "{name}: al principio",
+  "dnd.sectionEnd": "{name}: al final",
+  "dnd.songHint": "Arrastrá al servicio o tocá + para elegir dónde",
+  "dnd.servicePanel": "Servicio",
+  "dnd.servicePanelHint": "Mostrar el servicio para arrastrar canciones",
+  "dnd.dropHere": "Soltá una canción acá para empezar el servicio",
 };
 
 export type Dictionary = Record<keyof typeof es, string>;

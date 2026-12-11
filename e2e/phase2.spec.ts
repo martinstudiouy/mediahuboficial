@@ -31,6 +31,7 @@ test("cabina: fondo en vivo, anuncios en rotación, escenario y control remoto",
   await page.goto("/app");
   await page.getByRole("tab", { name: "Letras" }).click();
   await page.getByRole("button", { name: "Agregar al servicio" }).first().click();
+  await page.getByRole("menuitem", { name: "Al final del servicio" }).click();
   // Grilla con etiquetas de grupo y chips de sección.
   await expect(page.getByRole("button", { name: /Verso 1 Cuán grande es Él/ })).toBeVisible();
   await expect(page.getByRole("button", { name: "Coro", exact: true })).toBeVisible();

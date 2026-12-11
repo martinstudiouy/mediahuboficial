@@ -2,13 +2,13 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-@font-face { font-family: 'Open Sauce One'; font-weight: 400; font-style: normal; font-display: swap; src: url('./fonts/open-sauce-one-latin-400-normal.woff2') format('woff2'); }
-@font-face { font-family: 'Open Sauce One'; font-weight: 500; font-style: normal; font-display: swap; src: url('./fonts/open-sauce-one-latin-500-normal.woff2') format('woff2'); }
-@font-face { font-family: 'Open Sauce One'; font-weight: 700; font-style: normal; font-display: swap; src: url('./fonts/open-sauce-one-latin-700-normal.woff2') format('woff2'); }
-@font-face { font-family: 'Open Sauce One'; font-weight: 800; font-style: normal; font-display: swap; src: url('./fonts/open-sauce-one-latin-800-normal.woff2') format('woff2'); }
-@font-face { font-family: 'Raleway'; font-weight: 400; font-style: normal; font-display: swap; src: url('./fonts/raleway-latin-400-normal.woff2') format('woff2'); }
-@font-face { font-family: 'Raleway'; font-weight: 500; font-style: normal; font-display: swap; src: url('./fonts/raleway-latin-500-normal.woff2') format('woff2'); }
-@font-face { font-family: 'Raleway'; font-weight: 700; font-style: normal; font-display: swap; src: url('./fonts/raleway-latin-700-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Open Sauce One'; font-weight: 400; font-style: normal; font-display: swap; src: url('/fonts/brand/open-sauce-one-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Open Sauce One'; font-weight: 500; font-style: normal; font-display: swap; src: url('/fonts/brand/open-sauce-one-latin-500-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Open Sauce One'; font-weight: 700; font-style: normal; font-display: swap; src: url('/fonts/brand/open-sauce-one-latin-700-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Open Sauce One'; font-weight: 800; font-style: normal; font-display: swap; src: url('/fonts/brand/open-sauce-one-latin-800-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Raleway'; font-weight: 400; font-style: normal; font-display: swap; src: url('/fonts/brand/raleway-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Raleway'; font-weight: 500; font-style: normal; font-display: swap; src: url('/fonts/brand/raleway-latin-500-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Raleway'; font-weight: 700; font-style: normal; font-display: swap; src: url('/fonts/brand/raleway-latin-700-normal.woff2') format('woff2'); }
 
 /* Identidad compartida con Creatorloops: noche violeta, crema, violeta y naranja. */
 :root {
@@ -331,4 +331,61 @@ button:not(:disabled):active > svg,
 }
 .press:active:not(:disabled) {
   transform: scale(0.95);
+}
+
+/* ── Portada pública ─────────────────────────────────────────── */
+.text-gradient {
+  background: var(--pill);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.hero-glow {
+  background:
+    radial-gradient(40% 50% at 35% 50%, rgb(110 75 255 / 0.32), transparent 70%),
+    radial-gradient(35% 45% at 70% 45%, rgb(255 122 89 / 0.18), transparent 70%);
+  filter: blur(40px);
+  animation: hero-drift 14s ease-in-out infinite alternate;
+}
+@keyframes hero-drift {
+  from { transform: scale(1); }
+  to { transform: translateX(2%) scale(1.06); }
+}
+.hero-glow.inset-0 { animation: none; }
+@keyframes rise-in {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: none; }
+}
+.hero-in { animation: rise-only 700ms var(--ease-out, ease-out) both; }
+@keyframes rise-only {
+  from { transform: translateY(14px); }
+  to { transform: none; }
+}
+.hero-slide {
+  background:
+    radial-gradient(60% 80% at 30% 30%, rgb(163 91 255 / 0.9), transparent 70%),
+    radial-gradient(60% 80% at 75% 70%, rgb(255 122 89 / 0.55), transparent 70%),
+    radial-gradient(80% 90% at 50% 50%, #6e4bff, #0b0a10 85%);
+}
+.hero-in-late { animation: rise-in 900ms 150ms var(--ease-out, ease-out) both; }
+@keyframes hero-progress {
+  from { width: 0; }
+  to { width: 100%; }
+}
+.hero-progress { animation: hero-progress linear both; }
+@keyframes offline-glow {
+  0%, 30%, 100% { border-color: var(--border); }
+  10% { border-color: var(--accent); }
+}
+.offline-row { animation: offline-glow 3.6s ease-in-out infinite; }
+.faq summary::-webkit-details-marker { display: none; }
+@supports (animation-timeline: view()) {
+  .reveal {
+    animation: rise-in linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 40%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .reveal, .hero-in, .hero-in-late, .hero-glow, .offline-row { animation: none !important; }
 }

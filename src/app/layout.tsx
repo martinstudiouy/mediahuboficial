@@ -4,6 +4,7 @@ import { THEME_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "https://mediahub-theta.vercel.app"),
   title: { default: "Mediahub", template: "%s · Mediahub" },
   description: "Letras, Biblia y presentación para iglesias. En la nube y sin conexión.",
   applicationName: "Mediahub",
@@ -21,6 +22,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="es" className="h-full" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        <link rel="preload" href="/fonts/brand/open-sauce-one-latin-400-normal.woff2" as="font" type="font/woff2" crossOrigin="" />
+        <link rel="preload" href="/fonts/brand/open-sauce-one-latin-800-normal.woff2" as="font" type="font/woff2" crossOrigin="" />
+        <link rel="preload" href="/fonts/brand/raleway-latin-400-normal.woff2" as="font" type="font/woff2" crossOrigin="" />
       </head>
       <body className="min-h-full antialiased">
         <Providers>{children}</Providers>

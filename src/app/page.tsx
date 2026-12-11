@@ -1,118 +1,569 @@
-"use client";
-
-import { motion } from "framer-motion";
-import { BookOpen, MonitorPlay, Music, Sparkles, WifiOff } from "lucide-react";
+import {
+  BookOpen,
+  Brush,
+  CloudOff,
+  LayoutList,
+  LogIn,
+  Megaphone,
+  MonitorPlay,
+  Music,
+  Plus,
+  Smartphone,
+  Sparkles,
+  Upload,
+  Wand2,
+} from "lucide-react";
+import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
-import { Wordmark } from "@/components/brand";
-import { SlideRenderer } from "@/components/presenter/slide-renderer";
-import { Button } from "@/components/ui/button";
-import { useI18n, type MessageKey } from "@/lib/i18n";
-import type { Background, Slide } from "@/lib/live/types";
-import { DEFAULT_LOOP } from "@/lib/loops/presets";
-import { groupColor } from "@/lib/songs/colors";
+import { LogoMark, Wordmark } from "@/components/brand";
+import { GoogleCta } from "@/components/landing/google-cta";
+import { HeroCabin } from "@/components/landing/hero-cabin";
+import { Pricing } from "@/components/landing/pricing";
 
-const FEATURES: Array<{ icon: React.ReactNode; key: MessageKey }> = [
-  { icon: <Music />, key: "landing.f1" },
-  { icon: <BookOpen />, key: "landing.f2" },
-  { icon: <MonitorPlay />, key: "landing.f3" },
-  { icon: <WifiOff />, key: "landing.f4" },
+const TITLE = "Mediahub: software de proyección para iglesias";
+const DESCRIPTION =
+  "Letras, Biblia, anuncios, loops y transiciones en una sola cabina que funciona en el navegador, también sin internet. Empezá gratis con tu cuenta de Google.";
+
+export const metadata: Metadata = {
+  title: { absolute: TITLE },
+  description: DESCRIPTION,
+  alternates: { canonical: "/" },
+  keywords: [
+    "software de proyección para iglesias",
+    "letras para la iglesia",
+    "proyectar canciones",
+    "Biblia en pantalla",
+    "presentaciones para el culto",
+    "alternativa a ProPresenter",
+    "alternativa a EasyWorship",
+  ],
+  openGraph: {
+    type: "website",
+    url: "/",
+    siteName: "Mediahub",
+    locale: "es_419",
+    title: TITLE,
+    description: DESCRIPTION,
+    images: [{ url: "/og.png", width: 1200, height: 630, alt: "Mediahub: la cabina de proyección para tu iglesia" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: TITLE,
+    description: DESCRIPTION,
+    images: ["/og.png"],
+  },
+};
+
+const STEPS = [
+  { icon: LogIn, title: "Entrá con Google", text: "Sin instalar nada ni cargar tarjetas. En un minuto tenés tu espacio y un servicio de ejemplo listo." },
+  { icon: Upload, title: "Traé tus canciones", text: "Importá desde ProPresenter, EasyWorship, OpenLyrics, ChordPro o SongSelect, o pegá la letra y listo." },
+  { icon: LayoutList, title: "Armá el servicio", text: "Ordená el culto en secciones de colores: bienvenida, alabanza, palabra y cierre, con sus tiempos." },
+  { icon: MonitorPlay, title: "Proyectá", text: "Abrí la salida en el proyector, el escenario en otra pantalla y el control remoto en tu celular." },
 ];
 
-const BG: Background = { kind: "loop", id: "demo", name: "Aurora", loop: { ...DEFAULT_LOOP, colors: ["#6e4bff", "#a35bff", "#ff7a59"], background: "#0b0a10" } };
+type Module = {
+  id: string;
+  icon: typeof Music;
+  eyebrow: string;
+  title: string;
+  text: string;
+  points: string[];
+  img: { src: string; w: number; h: number; alt: string };
+  layout?: "portrait" | "phone";
+};
 
-const DEMO: Slide[] = [
-  { id: "d1", kind: "lyrics", lines: ["Señor mi Dios", "al contemplar los cielos"], label: "Verso 1", group: "verse" },
-  { id: "d2", kind: "lyrics", lines: ["el firmamento", "y las estrellas mil"], label: "Verso 1", group: "verse" },
-  { id: "d3", kind: "lyrics", lines: ["Mi corazón", "entona la canción"], label: "Coro", group: "chorus" },
-  { id: "d4", kind: "lyrics", lines: ["cuán grande es Él", "cuán grande es Él"], label: "Coro", group: "chorus" },
-  { id: "d5", kind: "lyrics", lines: ["Santo, santo, santo"], label: "Puente", group: "bridge" },
-  { id: "d6", kind: "lyrics", lines: ["digno de adorar"], label: "Puente", group: "bridge" },
+const MODULES: Module[] = [
+  {
+    id: "letras",
+    icon: Music,
+    eyebrow: "Letras",
+    title: "Cada canción, con el estilo que merece",
+    text: "Editá la letra por secciones, dividí o uní diapositivas, y elegí tipografía, tamaño, contorno y sombra para toda la canción o para una sola diapositiva.",
+    points: ["Más de 1.900 tipografías de Google", "Arreglos para cada versión", "Buscador de letras integrado"],
+    img: { src: "/landing/letras.webp", w: 1600, h: 1000, alt: "Editor de letras con el panel de estilo abierto" },
+  },
+  {
+    id: "biblia",
+    icon: BookOpen,
+    eyebrow: "Biblia",
+    title: "El pasaje en pantalla antes de que termine de citarlo",
+    text: "Escribí la referencia o una palabra, compará versiones y proyectá o sumá el pasaje al servicio. Mediahub lo reparte en diapositivas legibles.",
+    points: ["Reina-Valera 1909, KJV y Bíblia Livre incluidas", "Búsqueda por referencia o por texto", "Disponible sin conexión"],
+    img: { src: "/landing/biblia.webp", w: 1600, h: 800, alt: "Pantalla de Biblia mostrando Juan 3:16-18 y sus diapositivas" },
+  },
+  {
+    id: "anuncios",
+    icon: Megaphone,
+    eyebrow: "Anuncios",
+    title: "Los avisos pasan solos mientras llega la gente",
+    text: "Armá una rotación con título, texto e imagen, elegí cuántos segundos dura cada una y dejala corriendo en bucle antes del culto.",
+    points: ["Diseños de solo texto, imagen y texto o imagen completa", "Usa el fondo en vivo o uno propio", "Se mezcla con el resto del servicio"],
+    img: { src: "/landing/anuncios.webp", w: 1600, h: 1000, alt: "Editor de anuncios con una rotación de bienvenida" },
+  },
+  {
+    id: "loops",
+    icon: Sparkles,
+    eyebrow: "Loops",
+    title: "Fondos en movimiento, creados en tu equipo",
+    text: "Elegí un estilo, ajustá colores y velocidad, y guardá un loop que se repite sin cortes. También podés exportarlo como video.",
+    points: ["12 estilos cinematográficos y 32 puntos de partida", "Colores de tu marca con un clic", "Exportá en MP4 o WebM"],
+    img: { src: "/landing/loops.webp", w: 1600, h: 1000, alt: "Creador de loops con vista previa y controles" },
+  },
+  {
+    id: "marca",
+    icon: Brush,
+    eyebrow: "Kit de marca",
+    title: "Todo lo que se proyecta se ve como tu iglesia",
+    text: "Definí colores, tipografías y logos una vez. Las letras, la Biblia y los anuncios los toman solos, y la licencia CCLI aparece al pie cuando corresponde.",
+    points: ["Paleta, tipografías y logos", "Estilos por tipo de diapositiva", "Licencia CCLI en la última diapositiva"],
+    img: { src: "/landing/marca.webp", w: 1600, h: 1000, alt: "Ajustes del kit de marca con vista previa de diapositivas" },
+  },
+  {
+    id: "transiciones",
+    icon: Wand2,
+    eyebrow: "Transiciones",
+    title: "Cambios suaves, nunca un salto brusco",
+    text: "Elegí la transición general de la salida, una distinta para cada canción o incluso para una sola diapositiva, con su duración y su curva.",
+    points: ["Corte, fundido, disolver y por negro", "Zoom, deslizar y desenfoque en Premium", "Animación de entrada del texto"],
+    img: { src: "/landing/transiciones.webp", w: 900, h: 1185, alt: "Panel de transición de la salida con tipos y duración" },
+    layout: "portrait",
+  },
+  {
+    id: "escenario",
+    icon: MonitorPlay,
+    eyebrow: "Escenario",
+    title: "Los músicos saben qué viene, sin mirar atrás",
+    text: "Una pantalla para el escenario con la diapositiva actual en grande, la siguiente y el reloj. Se abre en cualquier monitor o televisor.",
+    points: ["Actual, siguiente y hora", "Letras grandes y de alto contraste", "Se actualiza al instante"],
+    img: { src: "/landing/escenario.webp", w: 1600, h: 1000, alt: "Pantalla de escenario con la diapositiva actual y la siguiente" },
+  },
+  {
+    id: "remoto",
+    icon: Smartphone,
+    eyebrow: "Control remoto",
+    title: "Pasá las diapositivas desde el celular",
+    text: "El pastor o el líder de alabanza pueden avanzar, ocultar el texto o poner negro desde su teléfono, estén donde estén en el salón.",
+    points: ["Anterior y siguiente bien grandes", "Ver lo que viene a continuación", "Texto, negro, logo y limpiar"],
+    img: { src: "/landing/remoto.webp", w: 585, h: 1266, alt: "Control remoto en un celular con botones de anterior y siguiente" },
+    layout: "phone",
+  },
 ];
 
-export default function Home() {
-  const { t } = useI18n();
+const FAQ = [
+  {
+    q: "¿Tengo que instalar algo?",
+    a: "No. Mediahub funciona en Chrome, Edge o Safari, en Windows, Mac o Chromebook. Si querés, lo instalás como aplicación desde el navegador con un clic.",
+  },
+  {
+    q: "¿Funciona si se corta internet en medio del culto?",
+    a: "Sí. Las canciones, la Biblia y tus medios quedan guardados en el equipo. Podés proyectar sin conexión y los cambios se sincronizan cuando vuelve internet.",
+  },
+  {
+    q: "¿Puedo traer mis canciones de ProPresenter o EasyWorship?",
+    a: "Sí. El importador lee archivos de ProPresenter 6 y 7, bases de EasyWorship, OpenLyrics, OpenSong, ChordPro, FreeShow, Holyrics y texto copiado de SongSelect. Antes de guardar ves una vista previa de cada canción.",
+  },
+  {
+    q: "¿Cómo conecto el proyector?",
+    a: "Tocá «Abrir salida»: se abre una ventana que llevás a la segunda pantalla y ponés en pantalla completa. El escenario y el control remoto se abren igual, en otra pantalla o en el celular.",
+  },
+  {
+    q: "¿Qué pasa con los derechos de las letras?",
+    a: "Cargá el número de licencia CCLI de tu iglesia y Mediahub lo muestra al pie de la última diapositiva de cada canción. Proyectar letras con derechos sigue siendo responsabilidad de cada iglesia.",
+  },
+  {
+    q: "¿El plan gratuito es para siempre?",
+    a: "Sí. Free no vence ni pide tarjeta. Cuando tu equipo necesite más, pasás a Premium o Pro y podés volver a Free cuando quieras.",
+  },
+  {
+    q: "¿Quién puede ver los datos de mi iglesia?",
+    a: "Solo las personas que invitás a tu espacio. Cada iglesia tiene sus datos separados y entrás con tu cuenta de Google, sin contraseñas nuevas.",
+  },
+];
+
+const TESTIMONIALS = [
+  {
+    quote: "Antes tardábamos una hora en preparar las letras del domingo. Ahora el servicio queda listo el sábado en diez minutos.",
+    who: "Laura",
+    role: "Equipo de medios",
+  },
+  {
+    quote: "Se cortó la luz del router a mitad de la alabanza y nadie se dio cuenta. Siguió proyectando como si nada.",
+    who: "Andrés",
+    role: "Operador de sonido y proyección",
+  },
+  {
+    quote: "Paso las diapositivas desde el celular mientras predico. Ya no tengo que hacerle señas a nadie.",
+    who: "Pastor Daniel",
+    role: "Iglesia local",
+  },
+];
+
+const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? "https://mediahub-theta.vercel.app";
+
+const JSON_LD = [
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    name: "Mediahub",
+    applicationCategory: "MultimediaApplication",
+    operatingSystem: "Web, Windows, macOS, ChromeOS, Android, iOS",
+    description: DESCRIPTION,
+    url: SITE,
+    inLanguage: "es",
+    offers: [
+      { "@type": "Offer", name: "Free", price: "0", priceCurrency: "USD" },
+      { "@type": "Offer", name: "Premium", price: "8", priceCurrency: "USD" },
+      { "@type": "Offer", name: "Pro", price: "20", priceCurrency: "USD" },
+    ],
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: FAQ.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
+  },
+];
+
+const NAV = [
+  { href: "#como-funciona", label: "Cómo funciona" },
+  { href: "#funciones", label: "Funciones" },
+  { href: "#precios", label: "Precios" },
+  { href: "#preguntas", label: "Preguntas" },
+];
+
+function SectionHead({ eyebrow, title, text, id }: { eyebrow: string; title: string; text?: string; id?: string }) {
   return (
-    <div className="relative min-h-dvh overflow-hidden bg-bg">
-      <div className="pointer-events-none absolute -top-40 left-1/2 h-[520px] w-[900px] -translate-x-1/2 rounded-full bg-accent/20 blur-[140px]" aria-hidden />
-      <header className="relative mx-auto flex max-w-7xl items-center justify-between px-6 py-5">
-        <Wordmark />
-        <Button asChild variant="secondary" size="sm">
-          <Link href="/login">{t("auth.signInGoogle")}</Link>
-        </Button>
-      </header>
+    <div className="reveal mx-auto max-w-2xl text-center">
+      <p className="label-tech text-sand">{eyebrow}</p>
+      <h2 id={id} className="font-display mt-3 text-balance text-4xl leading-[1.05] sm:text-5xl">
+        {title}
+      </h2>
+      {text ? <p className="mt-4 text-pretty text-lg text-muted">{text}</p> : null}
+    </div>
+  );
+}
 
-      <main className="relative mx-auto max-w-7xl px-6 pb-24">
-        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, ease: "easeOut" }} className="mx-auto max-w-3xl pt-14 text-center">
-          <p className="mx-auto inline-flex items-center gap-2 rounded-full border border-border bg-surface/70 px-3 py-1 text-[12px] font-medium text-muted">
-            <Sparkles className="size-3.5 text-accent" /> Letras · Biblia · Loops · Anuncios
-          </p>
-          <h1 className="font-display mt-6 text-balance text-5xl leading-[1.02] sm:text-7xl">Proyectá el culto con calma.</h1>
-          <p className="mx-auto mt-5 max-w-xl text-lg text-muted">{t("app.tagline")}</p>
-          <div className="mt-8 flex justify-center gap-3">
-            <Button asChild variant="brand" size="lg" className="rounded-full px-7">
-              <Link href="/app">{t("landing.cta")}</Link>
-            </Button>
-          </div>
-        </motion.div>
-
-        <motion.div
-          initial={{ opacity: 0, y: 24 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.1, ease: "easeOut" }}
-          className="mx-auto mt-14 max-w-5xl overflow-hidden rounded-2xl border border-white/10 bg-surface shadow-2xl shadow-black/50"
-        >
-          <div className="flex h-10 items-center gap-2 border-b border-black/30 px-4">
-            <span className="size-3 rounded-full bg-[#ff5f57]" />
-            <span className="size-3 rounded-full bg-[#febc2e]" />
-            <span className="size-3 rounded-full bg-[#28c840]" />
-            <span className="ml-3 text-[12px] text-muted">Culto · domingo 10:00</span>
-          </div>
-          <div className="grid grid-cols-[180px_minmax(0,1fr)_240px] max-md:grid-cols-1">
-            <ul className="space-y-0.5 border-r border-black/30 p-2 text-[12px] max-md:hidden">
-              <li className="rounded-md px-2 py-1 font-semibold uppercase tracking-wide" style={{ background: "color-mix(in oklab, #30d158 22%, transparent)" }}>Antes del culto</li>
-              <li className="px-2 py-1 text-fg/80">Anuncios</li>
-              <li className="rounded-md px-2 py-1 font-semibold uppercase tracking-wide" style={{ background: "color-mix(in oklab, #6e4bff 30%, transparent)" }}>Alabanza</li>
-              <li className="rounded-md bg-accent px-2 py-1 text-white">Cuán grande es Él</li>
-              <li className="px-2 py-1 text-fg/80">Sublime gracia</li>
-              <li className="rounded-md px-2 py-1 font-semibold uppercase tracking-wide" style={{ background: "color-mix(in oklab, #bf5af2 22%, transparent)" }}>Mensaje</li>
-              <li className="px-2 py-1 text-fg/80">Juan 3:16</li>
-            </ul>
-            <div className="grid grid-cols-3 gap-2.5 bg-bg p-3">
-              {DEMO.map((s, i) => (
-                <div key={s.id} className={i === 2 ? "overflow-hidden rounded-md outline outline-[3px] outline-select" : "overflow-hidden rounded-md outline outline-1 outline-white/5"}>
-                  <SlideRenderer slide={s} background={BG} stillBackground />
-                  <div className="flex h-5 items-center justify-between px-1.5 text-[10px] font-semibold text-white" style={{ background: groupColor(s.group) }}>
-                    <span>{s.label}</span>
-                    <span className="opacity-80">{i + 1}</span>
-                  </div>
-                </div>
-              ))}
-            </div>
-            <div className="space-y-2 border-l border-black/30 p-3 max-md:hidden">
-              <p className="label-tech">En vivo</p>
-              <div className="overflow-hidden rounded-md ring-2 ring-select">
-                <SlideRenderer slide={DEMO[2]} background={BG} />
-              </div>
-              <div className="grid grid-cols-2 gap-1.5 pt-1 text-[11px] text-muted">
-                {["Texto", "Fondo", "Negro", "Logo"].map((l) => (
-                  <span key={l} className="rounded-md bg-surface-2 py-2 text-center">
-                    {l}
-                  </span>
-                ))}
-              </div>
-            </div>
-          </div>
-        </motion.div>
-
-        <ul className="mx-auto mt-14 grid max-w-5xl gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {FEATURES.map((f) => (
-            <li key={f.key} className="rounded-xl border border-border bg-surface p-5">
-              <span className="flex size-9 items-center justify-center rounded-lg bg-accent/15 text-accent [&_svg]:size-[18px]">{f.icon}</span>
-              <p className="mt-3 text-sm text-muted">{t(f.key)}</p>
+function ModuleRow({ m, flip }: { m: Module; flip: boolean }) {
+  const Icon = m.icon;
+  const tall = m.layout === "portrait" || m.layout === "phone";
+  return (
+    <article id={m.id} aria-labelledby={`${m.id}-t`} className="reveal grid items-center gap-10 lg:grid-cols-12">
+      <div className={flip ? "lg:order-2 lg:col-span-5" : "lg:col-span-5"}>
+        <p className="flex items-center gap-2 text-sm font-semibold text-sand">
+          <span className="flex size-8 items-center justify-center rounded-full bg-accent/15 text-accent">
+            <Icon className="size-4" aria-hidden />
+          </span>
+          {m.eyebrow}
+        </p>
+        <h3 id={`${m.id}-t`} className="font-display mt-4 text-balance text-3xl leading-tight sm:text-4xl">
+          {m.title}
+        </h3>
+        <p className="mt-4 text-pretty text-muted">{m.text}</p>
+        <ul className="mt-6 space-y-2 text-sm">
+          {m.points.map((p) => (
+            <li key={p} className="flex items-center gap-2.5">
+              <span className="size-1.5 rounded-full bg-orange" aria-hidden />
+              {p}
             </li>
           ))}
         </ul>
+      </div>
+      <div className={flip ? "lg:order-1 lg:col-span-7" : "lg:col-span-7"}>
+        {tall ? (
+          <div className="relative flex justify-center overflow-hidden rounded-3xl border border-border bg-[radial-gradient(120%_90%_at_50%_0%,color-mix(in_oklab,var(--accent)_28%,transparent),transparent_70%)] px-6 pt-10">
+            <Image
+              src={m.img.src}
+              width={m.img.w}
+              height={m.img.h}
+              alt={m.img.alt}
+              sizes="(max-width: 1024px) 80vw, 380px"
+              className={
+                m.layout === "phone"
+                  ? "h-[460px] w-auto rounded-t-[2.2rem] border-[6px] border-b-0 border-[#2a2836] shadow-2xl"
+                  : "h-[460px] w-auto rounded-t-xl border border-b-0 border-white/10 object-cover object-top shadow-2xl"
+              }
+            />
+          </div>
+        ) : (
+          <div className="overflow-hidden rounded-2xl border border-white/10 bg-surface shadow-[0_30px_80px_-40px_rgb(0_0_0/0.9)]">
+            <Image
+              src={m.img.src}
+              width={m.img.w}
+              height={m.img.h}
+              alt={m.img.alt}
+              sizes="(max-width: 1024px) 100vw, 720px"
+              className="h-auto w-full"
+            />
+          </div>
+        )}
+      </div>
+    </article>
+  );
+}
+
+export default function Home() {
+  return (
+    <div className="relative overflow-x-clip bg-bg">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD) }} />
+      <a href="#contenido" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-accent focus:px-4 focus:py-2 focus:text-white">
+        Saltar al contenido
+      </a>
+
+      <header className="sticky top-0 z-40 border-b border-transparent bg-bg/80 backdrop-blur-md supports-[backdrop-filter]:bg-bg/60">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-6 px-6">
+          <Link href="/" aria-label="Mediahub, inicio">
+            <Wordmark />
+          </Link>
+          <nav aria-label="Secciones" className="hidden items-center gap-7 text-sm text-muted md:flex">
+            {NAV.map((n) => (
+              <a key={n.href} href={n.href} className="transition-colors hover:text-fg">
+                {n.label}
+              </a>
+            ))}
+          </nav>
+          <div className="flex items-center gap-2">
+            <Link href="/login" className="hidden rounded-full px-4 py-2 text-sm text-muted transition-colors hover:text-fg sm:block">
+              Entrar
+            </Link>
+            <GoogleCta label="Empezar gratis" size="sm" showIcon={false} className="px-4" />
+          </div>
+        </div>
+      </header>
+
+      <main id="contenido">
+        {/* Portada */}
+        <section aria-labelledby="hero-t" className="relative">
+          <div className="hero-glow pointer-events-none absolute -top-48 left-1/2 h-[640px] w-[1100px] -translate-x-1/2 rounded-full" aria-hidden />
+          <div className="relative mx-auto max-w-7xl px-6 pb-20 pt-16 sm:pt-24">
+            <div className="hero-in mx-auto max-w-3xl text-center">
+              <p className="inline-flex items-center gap-2 rounded-full border border-border bg-surface/70 px-3 py-1 text-[12px] font-medium text-muted">
+                <LogoMark className="size-4" /> Proyección para iglesias · en el navegador
+              </p>
+              <h1 id="hero-t" className="font-display mt-6 text-balance text-5xl leading-[1.02] sm:text-7xl">
+                El culto en pantalla, <span className="text-gradient">sin estrés</span>.
+              </h1>
+              <p className="mx-auto mt-6 max-w-2xl text-pretty text-lg text-muted sm:text-xl">
+                Letras, Biblia, anuncios y fondos en movimiento en una sola cabina. Funciona sin internet y tu equipo la aprende en una tarde.
+              </p>
+              <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
+                <GoogleCta className="px-7" />
+                <Link
+                  href="#como-funciona"
+                  className="press inline-flex h-12 items-center rounded-full border border-border px-6 text-base text-fg transition-colors hover:bg-surface-2"
+                >
+                  Ver cómo funciona
+                </Link>
+              </div>
+              <p className="mt-4 text-[13px] text-muted">Gratis para siempre · sin tarjeta · en español</p>
+            </div>
+            <div className="hero-in-late mx-auto mt-16 max-w-6xl">
+              <HeroCabin />
+            </div>
+          </div>
+        </section>
+
+        {/* Franja de confianza */}
+        <section aria-label="Dónde funciona" className="border-y border-border bg-surface/40">
+          <ul className="mx-auto flex max-w-7xl flex-wrap items-center justify-center gap-x-10 gap-y-3 px-6 py-6 text-sm text-muted">
+            <li>Windows</li>
+            <li>Mac</li>
+            <li>Chromebook</li>
+            <li>Tablet y celular</li>
+            <li className="flex items-center gap-2"><CloudOff className="size-4" aria-hidden /> Sin conexión</li>
+            <li>Español · English · Português</li>
+          </ul>
+        </section>
+
+        {/* Cómo funciona */}
+        <section id="como-funciona" aria-labelledby="como-t" className="scroll-mt-20 py-24 sm:py-32">
+          <div className="mx-auto max-w-7xl px-6">
+            <SectionHead id="como-t" eyebrow="Cómo funciona" title="Del sábado al domingo en cuatro pasos" text="Sin cursos ni manuales: lo que ya hacés cada semana, más ordenado." />
+            <ol className="mt-16 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+              {STEPS.map((s, i) => {
+                const Icon = s.icon;
+                return (
+                  <li key={s.title} className="reveal relative rounded-2xl border border-border bg-surface p-6 transition-[transform,box-shadow] duration-300">
+                    <span className="absolute right-5 top-4 font-display text-5xl text-white/5" aria-hidden>
+                      {i + 1}
+                    </span>
+                    <span className="flex size-11 items-center justify-center rounded-full btn-brand">
+                      <Icon className="size-5" aria-hidden />
+                    </span>
+                    <h3 className="mt-5 text-lg font-bold">
+                      <span className="sr-only">Paso {i + 1}: </span>
+                      {s.title}
+                    </h3>
+                    <p className="mt-2 text-sm text-muted">{s.text}</p>
+                  </li>
+                );
+              })}
+            </ol>
+          </div>
+        </section>
+
+        {/* Funciones */}
+        <section id="funciones" aria-labelledby="funciones-t" className="scroll-mt-20 border-t border-border py-24 sm:py-32">
+          <div className="mx-auto max-w-7xl px-6">
+            <SectionHead id="funciones-t" eyebrow="Funciones" title="Todo lo que se proyecta, en un solo lugar" text="Capturas reales de Mediahub, tal como lo vas a usar." />
+            <nav aria-label="Funciones" className="mt-10 flex flex-wrap justify-center gap-2">
+              {[...MODULES.map((m) => ({ id: m.id, l: m.eyebrow })), { id: "offline", l: "Sin conexión" }, { id: "ia", l: "IA" }].map((m) => (
+                <a key={m.id} href={`#${m.id}`} className="press rounded-full border border-border bg-surface px-4 py-1.5 text-sm text-muted transition-colors hover:border-accent hover:text-fg">
+                  {m.l}
+                </a>
+              ))}
+            </nav>
+            <div className="mt-20 space-y-28">
+              {MODULES.map((m, i) => (
+                <ModuleRow key={m.id} m={m} flip={i % 2 === 1} />
+              ))}
+            </div>
+
+            <div className="mt-28 grid gap-5 lg:grid-cols-2">
+              <article id="offline" aria-labelledby="offline-t" className="reveal scroll-mt-24 overflow-hidden rounded-3xl border border-border bg-surface p-8 sm:p-10">
+                <p className="flex items-center gap-2 text-sm font-semibold text-sand">
+                  <span className="flex size-8 items-center justify-center rounded-full bg-accent/15 text-accent"><CloudOff className="size-4" aria-hidden /></span>
+                  Sin conexión
+                </p>
+                <h3 id="offline-t" className="font-display mt-4 text-3xl leading-tight">Si se cae internet, el culto sigue</h3>
+                <p className="mt-4 text-muted">
+                  Mediahub guarda todo en el equipo: canciones, Biblia, fondos y servicios. Proyectás igual, y cuando vuelve la conexión los cambios se sincronizan con el resto del equipo.
+                </p>
+                <div className="mt-8 space-y-2.5" aria-hidden>
+                  {[
+                    { l: "Sin conexión · proyectando", c: "bg-orange" },
+                    { l: "Cambios guardados en este equipo", c: "bg-sand" },
+                    { l: "Conectado · todo sincronizado", c: "bg-ok" },
+                  ].map((r, i) => (
+                    <div key={r.l} className="offline-row flex items-center gap-3 rounded-full border border-border bg-bg px-4 py-2.5 text-sm" style={{ animationDelay: `${i * 1.2}s` }}>
+                      <span className={`size-2 rounded-full ${r.c}`} />
+                      {r.l}
+                    </div>
+                  ))}
+                </div>
+              </article>
+              <article id="ia" aria-labelledby="ia-t" className="reveal scroll-mt-24 relative overflow-hidden rounded-3xl border border-accent/40 bg-[radial-gradient(120%_120%_at_100%_0%,color-mix(in_oklab,var(--accent)_30%,transparent),transparent_60%),var(--surface)] p-8 sm:p-10">
+                <span className="absolute right-6 top-6 rounded-full border border-orange/40 bg-orange/10 px-3 py-1 text-[12px] font-semibold text-orange">Próximamente</span>
+                <p className="flex items-center gap-2 text-sm font-semibold text-sand">
+                  <span className="flex size-8 items-center justify-center rounded-full bg-accent/15 text-accent"><Sparkles className="size-4" aria-hidden /></span>
+                  IA
+                </p>
+                <h3 id="ia-t" className="font-display mt-4 text-3xl leading-tight">Una mano extra para el equipo de medios</h3>
+                <p className="mt-4 text-muted">
+                  Estamos preparando funciones de IA para ahorrarte el trabajo repetitivo. Las claves y los modelos corren siempre en nuestros servidores, nunca en tu navegador.
+                </p>
+                <ul className="mt-8 grid gap-2.5 text-sm sm:grid-cols-2">
+                  {["Armar el servicio a partir del tema", "Traducir las letras en vivo", "Separar una letra pegada en secciones", "Sugerir fondos y colores"].map((t) => (
+                    <li key={t} className="rounded-2xl border border-border bg-bg/60 px-4 py-3">{t}</li>
+                  ))}
+                </ul>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        {/* Precios */}
+        <section id="precios" aria-labelledby="precios-t" className="scroll-mt-20 border-t border-border py-24 sm:py-32">
+          <div className="mx-auto max-w-6xl px-6">
+            <SectionHead id="precios-t" eyebrow="Precios" title="Empezá gratis y crecé cuando lo necesites" text="Un precio por iglesia, no por pantalla ni por computadora." />
+            <div className="reveal mt-12">
+              <Pricing />
+            </div>
+            <p className="mt-8 text-center text-[13px] text-muted">
+              Precios en dólares. Los pagos con tarjeta y Mercado Pago se habilitan en breve; mientras tanto, todas las iglesias empiezan en Free.
+            </p>
+          </div>
+        </section>
+
+        {/* Testimonios */}
+        <section aria-labelledby="testimonios-t" className="border-t border-border py-24 sm:py-32">
+          <div className="mx-auto max-w-7xl px-6">
+            <SectionHead id="testimonios-t" eyebrow="Testimonios de ejemplo" title="Lo que buscamos que digan los equipos" text="Estos testimonios son ilustrativos: los vamos a reemplazar por los de las primeras iglesias que usen Mediahub." />
+            <ul className="mt-14 grid gap-5 md:grid-cols-3">
+              {TESTIMONIALS.map((t) => (
+                <li key={t.who} className="reveal flex flex-col rounded-2xl border border-dashed border-border bg-surface p-7">
+                  <span className="self-start rounded-full bg-surface-2 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-muted">Ejemplo</span>
+                  <blockquote className="mt-5 flex-1 text-pretty text-lg leading-relaxed">“{t.quote}”</blockquote>
+                  <p className="mt-6 text-sm">
+                    <span className="font-semibold">{t.who}</span>
+                    <span className="text-muted"> · {t.role}</span>
+                  </p>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
+        {/* Preguntas */}
+        <section id="preguntas" aria-labelledby="preguntas-t" className="scroll-mt-20 border-t border-border py-24 sm:py-32">
+          <div className="mx-auto max-w-3xl px-6">
+            <SectionHead id="preguntas-t" eyebrow="Preguntas frecuentes" title="Lo que todos preguntan antes de empezar" />
+            <div className="mt-12 divide-y divide-border rounded-2xl border border-border bg-surface">
+              {FAQ.map((f) => (
+                <details key={f.q} className="faq group px-6">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-6 py-5 text-left font-semibold">
+                    {f.q}
+                    <Plus className="size-5 shrink-0 text-muted transition-transform duration-300 group-open:rotate-45" aria-hidden />
+                  </summary>
+                  <p className="pb-5 text-pretty text-muted">{f.a}</p>
+                </details>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Llamado final */}
+        <section aria-labelledby="final-t" className="px-6 pb-24">
+          <div className="reveal relative mx-auto max-w-6xl overflow-hidden rounded-[2rem] border border-accent/40 px-8 py-16 text-center sm:py-20">
+            <div className="hero-glow pointer-events-none absolute inset-0 opacity-70" aria-hidden />
+            <div className="relative">
+              <LogoMark className="mx-auto size-12" />
+              <h2 id="final-t" className="font-display mx-auto mt-6 max-w-2xl text-balance text-4xl leading-tight sm:text-5xl">
+                Este domingo, proyectá con Mediahub
+              </h2>
+              <p className="mx-auto mt-4 max-w-xl text-lg text-muted">Creá tu espacio en un minuto. Tenés un servicio de ejemplo esperándote.</p>
+              <div className="mt-8 flex justify-center">
+                <GoogleCta className="px-7" />
+              </div>
+            </div>
+          </div>
+        </section>
       </main>
+
+      <footer className="border-t border-border">
+        <div className="mx-auto grid max-w-7xl gap-10 px-6 py-14 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="space-y-3">
+            <Wordmark />
+            <p className="max-w-xs text-sm text-muted">La cabina de proyección para iglesias de habla hispana. En la nube y sin conexión.</p>
+          </div>
+          <nav aria-label="Producto" className="text-sm">
+            <p className="label-tech">Producto</p>
+            <ul className="mt-4 space-y-2.5 text-muted">
+              <li><a href="#funciones" className="hover:text-fg">Funciones</a></li>
+              <li><a href="#precios" className="hover:text-fg">Precios</a></li>
+              <li><a href="#preguntas" className="hover:text-fg">Preguntas frecuentes</a></li>
+            </ul>
+          </nav>
+          <nav aria-label="Funciones destacadas" className="text-sm">
+            <p className="label-tech">Funciones</p>
+            <ul className="mt-4 space-y-2.5 text-muted">
+              <li><a href="#letras" className="hover:text-fg">Letras</a></li>
+              <li><a href="#biblia" className="hover:text-fg">Biblia</a></li>
+              <li><a href="#loops" className="hover:text-fg">Loops</a></li>
+              <li><a href="#remoto" className="hover:text-fg">Control remoto</a></li>
+            </ul>
+          </nav>
+          <nav aria-label="Cuenta" className="text-sm">
+            <p className="label-tech">Cuenta</p>
+            <ul className="mt-4 space-y-2.5 text-muted">
+              <li><Link href="/login" className="hover:text-fg">Entrar</Link></li>
+              <li><Link href="/app" className="hover:text-fg">Abrir la cabina</Link></li>
+            </ul>
+          </nav>
+        </div>
+        <div className="border-t border-border">
+          <p className="mx-auto max-w-7xl px-6 py-6 text-[13px] text-muted">© 2026 Mediahub. ProPresenter, EasyWorship, SongSelect y CCLI son marcas de sus respectivos dueños.</p>
+        </div>
+      </footer>
     </div>
   );
 }

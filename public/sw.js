@@ -4,13 +4,13 @@
  * - Biblias (/bibles/*.json): caché primero con actualización en segundo plano.
  * - Supabase y /api: nunca se cachean aquí (los datos viven en IndexedDB).
  */
-const VERSION = "mediahub-v12";
+const VERSION = "mediahub-v13";
 const PAGES = `${VERSION}-pages`;
 const STATIC = `${VERSION}-static`;
 const DATA = `${VERSION}-data`;
 /** Tipografías de Google Fonts del kit de marca: no dependen de la versión, sobreviven a las actualizaciones. */
 const FONTS = "mediahub-fonts";
-const SHELL = ["/", "/app", "/app/letras", "/app/biblia", "/app/servicios", "/app/ajustes", "/app/medios", "/app/anuncios", "/present", "/stage", "/remote", "/login", "/offline", "/manifest.webmanifest", "/fonts/google-fonts.json"];
+const SHELL = ["/", "/app", "/app/letras", "/app/biblia", "/app/servicios", "/app/ajustes", "/app/medios", "/app/anuncios", "/present", "/stage", "/remote", "/login", "/offline", "/manifest.webmanifest", "/fonts/google-fonts.json", "/fonts/brand/open-sauce-one-latin-400-normal.woff2", "/fonts/brand/open-sauce-one-latin-500-normal.woff2", "/fonts/brand/open-sauce-one-latin-700-normal.woff2", "/fonts/brand/open-sauce-one-latin-800-normal.woff2", "/fonts/brand/raleway-latin-400-normal.woff2", "/fonts/brand/raleway-latin-500-normal.woff2", "/fonts/brand/raleway-latin-700-normal.woff2"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -89,7 +89,7 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(networkFirst(request));
     return;
   }
-  if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/icons/")) {
+  if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/icons/") || url.pathname.startsWith("/fonts/brand/")) {
     event.respondWith(cacheFirst(request, STATIC));
     return;
   }

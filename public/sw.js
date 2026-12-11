@@ -4,7 +4,7 @@
  * - Biblias (/bibles/*.json): caché primero con actualización en segundo plano.
  * - Supabase y /api: nunca se cachean aquí (los datos viven en IndexedDB).
  */
-const VERSION = "mediahub-v8";
+const VERSION = "mediahub-v9";
 const PAGES = `${VERSION}-pages`;
 const STATIC = `${VERSION}-static`;
 const DATA = `${VERSION}-data`;

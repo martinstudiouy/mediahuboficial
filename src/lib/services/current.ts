@@ -23,6 +23,18 @@ export function useCurrentService(workspaceId: string | undefined) {
     async (item: ServiceItem, defaultTitle: string): Promise<Service> => {
       if (!workspaceId) throw new Error("Sin espacio");
       let target = service && !service.deleted_at ? service : undefined;
+      // Puede que el servicio activo todavía no haya cargado en pantalla: se lee de la base.
+      if (!target) {
+        const id = (await getDB().meta.get(key))?.value as string | undefined;
+        const stored = id ? await getDB().services.get(id) : undefined;
+        if (stored && !stored.deleted_at) target = stored;
+        // Sin servicio elegido: el más reciente (igual que la cabina), así no se duplica.
+        if (!target && !id) {
+          const rows = await getDB().services.where("workspace_id").equals(workspaceId).toArray();
+          target = rows.filter((s) => !s.deleted_at).sort((a, b) => (b.starts_at ?? "").localeCompare(a.starts_at ?? ""))[0];
+          if (target) await setMeta(key, target.id);
+        }
+      }
       if (!target) {
         const start = new Date();
         start.setMinutes(0, 0, 0);

@@ -70,7 +70,7 @@ type Module = {
   text: string;
   points: string[];
   img: { src: string; w: number; h: number; alt: string };
-  layout?: "portrait" | "phone";
+  layout?: "portrait" | "phone" | "monitor";
 };
 
 const MODULES: Module[] = [
@@ -81,7 +81,7 @@ const MODULES: Module[] = [
     title: "Cada canción, con el estilo que merece",
     text: "Editá la letra por secciones, dividí o uní diapositivas, y elegí tipografía, tamaño, contorno y sombra para toda la canción o para una sola diapositiva.",
     points: ["Más de 1.900 tipografías de Google", "Arreglos para cada versión", "Buscador de letras integrado"],
-    img: { src: "/landing/letras.webp", w: 1600, h: 1000, alt: "Editor de letras con el panel de estilo abierto" },
+    img: { src: "/landing/letras.webp", w: 2880, h: 1800, alt: "Editor de letras con el panel de estilo abierto" },
   },
   {
     id: "biblia",
@@ -90,7 +90,7 @@ const MODULES: Module[] = [
     title: "El pasaje en pantalla antes de que termine de citarlo",
     text: "Escribí la referencia o una palabra, compará versiones y proyectá o sumá el pasaje al servicio. Mediahub lo reparte en diapositivas legibles.",
     points: ["Reina-Valera 1909, KJV y Bíblia Livre incluidas", "Búsqueda por referencia o por texto", "Disponible sin conexión"],
-    img: { src: "/landing/biblia.webp", w: 1600, h: 800, alt: "Pantalla de Biblia mostrando Juan 3:16-18 y sus diapositivas" },
+    img: { src: "/landing/biblia.webp", w: 2880, h: 1800, alt: "Cabina con Juan 3:16-17 al aire sobre un fondo en movimiento y la pestaña Biblia abierta" },
   },
   {
     id: "anuncios",
@@ -99,7 +99,7 @@ const MODULES: Module[] = [
     title: "Los avisos pasan solos mientras llega la gente",
     text: "Armá una rotación con título, texto e imagen, elegí cuántos segundos dura cada una y dejala corriendo en bucle antes del culto.",
     points: ["Diseños de solo texto, imagen y texto o imagen completa", "Usa el fondo en vivo o uno propio", "Se mezcla con el resto del servicio"],
-    img: { src: "/landing/anuncios.webp", w: 1600, h: 1000, alt: "Editor de anuncios con una rotación de bienvenida" },
+    img: { src: "/landing/anuncios.webp", w: 2880, h: 1800, alt: "Editor de anuncios con un aviso de retiro de jóvenes con imagen y texto" },
   },
   {
     id: "loops",
@@ -108,7 +108,7 @@ const MODULES: Module[] = [
     title: "Fondos en movimiento, creados en tu equipo",
     text: "Elegí un estilo, ajustá colores y velocidad, y guardá un loop que se repite sin cortes. También podés exportarlo como video.",
     points: ["12 estilos cinematográficos y 32 puntos de partida", "Colores de tu marca con un clic", "Exportá en MP4 o WebM"],
-    img: { src: "/landing/loops.webp", w: 1600, h: 1000, alt: "Creador de loops con vista previa y controles" },
+    img: { src: "/landing/loops.webp", w: 2880, h: 1800, alt: "Creador de loops cinematográficos con el estilo Luz de gloria y sus capas" },
   },
   {
     id: "marca",
@@ -117,7 +117,7 @@ const MODULES: Module[] = [
     title: "Todo lo que se proyecta se ve como tu iglesia",
     text: "Definí colores, tipografías y logos una vez. Las letras, la Biblia y los anuncios los toman solos, y la licencia CCLI aparece al pie cuando corresponde.",
     points: ["Paleta, tipografías y logos", "Estilos por tipo de diapositiva", "Licencia CCLI en la última diapositiva"],
-    img: { src: "/landing/marca.webp", w: 1600, h: 1000, alt: "Ajustes del kit de marca con vista previa de diapositivas" },
+    img: { src: "/landing/marca.webp", w: 2880, h: 1800, alt: "Ajustes del kit de marca con vista previa de diapositivas" },
   },
   {
     id: "transiciones",
@@ -126,7 +126,7 @@ const MODULES: Module[] = [
     title: "Cambios suaves, nunca un salto brusco",
     text: "Elegí la transición general de la salida, una distinta para cada canción o incluso para una sola diapositiva, con su duración y su curva.",
     points: ["Corte, fundido, disolver y por negro", "Zoom, deslizar y desenfoque en Premium", "Animación de entrada del texto"],
-    img: { src: "/landing/transiciones.webp", w: 900, h: 1185, alt: "Panel de transición de la salida con tipos y duración" },
+    img: { src: "/landing/transiciones.webp", w: 1200, h: 1580, alt: "Panel de transición de la salida con tipos y duración" },
     layout: "portrait",
   },
   {
@@ -136,7 +136,8 @@ const MODULES: Module[] = [
     title: "Los músicos saben qué viene, sin mirar atrás",
     text: "Una pantalla para el escenario con la diapositiva actual en grande, la siguiente y el reloj. Se abre en cualquier monitor o televisor.",
     points: ["Actual, siguiente y hora", "Letras grandes y de alto contraste", "Se actualiza al instante"],
-    img: { src: "/landing/escenario.webp", w: 1600, h: 1000, alt: "Pantalla de escenario con la diapositiva actual y la siguiente" },
+    img: { src: "/landing/escenario.webp", w: 2880, h: 1800, alt: "Pantalla de escenario con la diapositiva actual y la siguiente" },
+    layout: "monitor",
   },
   {
     id: "remoto",
@@ -145,7 +146,7 @@ const MODULES: Module[] = [
     title: "Pasá las diapositivas desde el celular",
     text: "El pastor o el líder de alabanza pueden avanzar, ocultar el texto o poner negro desde su teléfono, estén donde estén en el salón.",
     points: ["Anterior y siguiente bien grandes", "Ver lo que viene a continuación", "Texto, negro, logo y limpiar"],
-    img: { src: "/landing/remoto.webp", w: 585, h: 1266, alt: "Control remoto en un celular con botones de anterior y siguiente" },
+    img: { src: "/landing/remoto.webp", w: 780, h: 1688, alt: "Control remoto en un celular con botones de anterior y siguiente" },
     layout: "phone",
   },
 ];
@@ -245,7 +246,7 @@ function SectionHead({ eyebrow, title, text, id }: { eyebrow: string; title: str
 
 function ModuleRow({ m, flip }: { m: Module; flip: boolean }) {
   const Icon = m.icon;
-  const tall = m.layout === "portrait" || m.layout === "phone";
+  const tall = m.layout === "portrait";
   return (
     <article id={m.id} aria-labelledby={`${m.id}-t`} className="reveal grid items-center gap-10 lg:grid-cols-12">
       <div className={flip ? "lg:order-2 lg:col-span-5" : "lg:col-span-5"}>
@@ -277,13 +278,28 @@ function ModuleRow({ m, flip }: { m: Module; flip: boolean }) {
               height={m.img.h}
               alt={m.img.alt}
               sizes="(max-width: 1024px) 80vw, 380px"
-              className={
-                m.layout === "phone"
-                  ? "h-[460px] w-auto rounded-t-[2.2rem] border-[6px] border-b-0 border-[#2a2836] shadow-2xl"
-                  : "h-[460px] w-auto rounded-t-xl border border-b-0 border-white/10 object-cover object-top shadow-2xl"
-              }
+              className="h-[460px] w-auto rounded-t-xl border border-b-0 border-white/10 object-cover object-top shadow-2xl"
             />
           </div>
+        ) : m.layout === "phone" ? (
+          <div className="flex justify-center rounded-3xl border border-border bg-[radial-gradient(120%_90%_at_50%_0%,color-mix(in_oklab,var(--accent)_28%,transparent),transparent_70%)] py-10">
+            <div className="relative rounded-[2.6rem] bg-[linear-gradient(160deg,#3a3650,#15141e)] p-[9px] shadow-[0_40px_80px_-30px_rgb(0_0_0/0.95)] ring-1 ring-white/10">
+              <div className="overflow-hidden rounded-[2.05rem] bg-[#0b0a10] pt-8">
+                <span className="absolute left-1/2 top-[17px] h-[20px] w-[78px] -translate-x-1/2 rounded-full bg-black ring-1 ring-white/5" aria-hidden />
+                <Image src={m.img.src} width={m.img.w} height={m.img.h} alt={m.img.alt} sizes="260px" className="h-[520px] w-auto" />
+              </div>
+            </div>
+          </div>
+        ) : m.layout === "monitor" ? (
+          <figure className="mx-auto max-w-[680px]">
+            <div className="rounded-[18px] border border-white/10 bg-[linear-gradient(180deg,#2a2836,#15141e)] p-2.5 shadow-[0_40px_90px_-40px_rgb(0_0_0/0.95)]">
+              <div className="overflow-hidden rounded-[10px] ring-1 ring-black/60">
+                <Image src={m.img.src} width={m.img.w} height={m.img.h} alt={m.img.alt} sizes="(max-width: 1024px) 92vw, 660px" className="h-auto w-full" />
+              </div>
+            </div>
+            <div className="mx-auto h-10 w-24 bg-[linear-gradient(180deg,#1e1c2a,#15141e)] [clip-path:polygon(18%_0,82%_0,100%_100%,0_100%)]" aria-hidden />
+            <div className="mx-auto h-2 w-56 rounded-full bg-[#1e1c2a] shadow-[0_10px_30px_-8px_rgb(0_0_0/0.9)]" aria-hidden />
+          </figure>
         ) : (
           <div className="overflow-hidden rounded-2xl border border-white/10 bg-surface shadow-[0_30px_80px_-40px_rgb(0_0_0/0.9)]">
             <Image

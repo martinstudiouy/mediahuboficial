@@ -101,6 +101,7 @@ async function baseSlides(item: ServiceItem, songs: Map<string, Song>, opts: Sli
         mediaId: s.media_id ?? undefined,
         background: s.background,
         layout: s.layout,
+        stickers: s.stickers?.length ? s.stickers : undefined,
       }));
     }
   }

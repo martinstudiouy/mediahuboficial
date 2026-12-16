@@ -127,6 +127,8 @@ export function OutputPanel({ onPrev, onNext, canPrev, canNext }: { onPrev: () =
             animate
             transition={s.transition}
             transitionsAdvanced={s.transitionsAdvanced}
+            countdown={s.countdown}
+            stickers={s.stickers}
           />
         </div>
         {s.nav ? <p className="mt-1.5 truncate text-[12px] text-muted">{s.nav.title}</p> : null}

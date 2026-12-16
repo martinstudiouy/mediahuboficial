@@ -324,6 +324,7 @@ export function deckToSlides(deck: AnnouncementDeck) {
     mediaId: s.media_id ?? undefined,
     background: s.background,
     layout: s.layout,
+    stickers: s.stickers?.length ? s.stickers : undefined,
   }));
 }
 

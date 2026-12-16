@@ -6,9 +6,12 @@ import { AnimatedLines, BackgroundTransition, TransitionLayer } from "@/componen
 import { DEFAULT_TRANSITION, effectiveTransition, mergeTransition, type TransitionSpec } from "@/lib/live/transitions";
 import { BackgroundLayer, MediaImage } from "@/components/media/background-layer";
 import { DEFAULT_KIT, fontStack, resolveColor, type BrandKitData, type TextRole } from "@/lib/brand/kit";
-import type { Background, Slide } from "@/lib/live/types";
+import type { Background, CountdownState, PlacedSticker, Slide } from "@/lib/live/types";
+import { CountdownView } from "@/components/scene/countdown-view";
+import { StickerLayer } from "@/components/scene/sticker";
 import { LogoMark } from "@/components/brand";
 import { cn } from "@/lib/utils";
+import { countdownTemplate } from "@/lib/scene/countdown";
 import { useEnsureFont } from "@/lib/fonts/google";
 import { applyLyricStyle, lineBackground } from "@/lib/songs/style";
 
@@ -31,6 +34,10 @@ interface Props {
   transition?: TransitionSpec;
   /** El plan permite transiciones avanzadas y animación de texto. */
   transitionsAdvanced?: boolean;
+  /** Cuenta regresiva proyectada (encima del fondo; la de pantalla completa tapa el texto). */
+  countdown?: CountdownState | null;
+  /** Stickers de la salida (los del anuncio vienen en la diapositiva). */
+  stickers?: PlacedSticker[];
 }
 
 /** Estilo CSS de un rol de texto del kit (letras, versículo, referencia, título, anuncio). */
@@ -73,11 +80,14 @@ export function SlideRenderer({
   stillBackground = false,
   transition = DEFAULT_TRANSITION,
   transitionsAdvanced = false,
+  countdown = null,
+  stickers,
 }: Props) {
   const reducedMotion = useReducedMotion() ?? false;
   const spec = effectiveTransition(mergeTransition(transition, slide?.transition), { advanced: transitionsAdvanced, reducedMotion });
   const textAnim = animate ? spec.text : "none";
-  const showText = !blackout && !logo && !clearText && slide;
+  const fullCountdown = !!countdown && !blackout && countdownTemplate(countdown.template).mode === "full";
+  const showText = !blackout && !logo && !clearText && !fullCountdown && slide;
   const lineCount = Math.max(slide?.lines.length ?? 1, 1);
   const longest = Math.max(...(slide?.lines.map((l) => l.length) ?? [1]), 1);
   const totalChars = slide?.lines.reduce((n, l) => n + l.length, 0) ?? 1;
@@ -197,6 +207,9 @@ export function SlideRenderer({
       ) : (
         <div className="absolute inset-0">{content}</div>
       )}
+      {!blackout && !logo && !fullCountdown ? <StickerLayer key={slide?.id ?? "none"} stickers={showText ? slide?.stickers : undefined} animate={animate} /> : null}
+      {!blackout ? <StickerLayer stickers={stickers} animate={animate} /> : null}
+      {countdown && !blackout ? <CountdownView countdown={countdown} brand={brand} still={!animate} /> : null}
       {brand.logos.watermark && !blackout && !logo ? (
         <MediaImage id={brand.logos.watermark} className="pointer-events-none absolute right-[2.5cqw] top-[3cqh] h-[7cqh] w-auto object-contain opacity-50" />
       ) : null}

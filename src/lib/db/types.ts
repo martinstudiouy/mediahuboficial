@@ -5,7 +5,7 @@ import type { TransitionOverride } from "@/lib/live/transitions";
  * Registros locales. Los campos sincronizables usan los mismos nombres que las
  * columnas de Postgres (snake_case) para que la fusión por campo no necesite mapeos.
  */
-import type { Background } from "@/lib/live/types";
+import type { Background, PlacedSticker } from "@/lib/live/types";
 import type { LoopConfig } from "@/lib/loops/presets";
 import type { PlanId, SubscriptionInfo } from "@/lib/plans";
 
@@ -190,6 +190,8 @@ export interface AnnouncementSlide {
   media_id: string | null;
   layout: "text" | "image" | "split";
   background: Background | null;
+  /** Stickers sobre el anuncio (fase 2). */
+  stickers?: PlacedSticker[];
 }
 
 export interface AnnouncementDeck extends LibraryMeta {

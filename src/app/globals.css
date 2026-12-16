@@ -569,3 +569,21 @@ button:not(:disabled):active > svg,
 @media (prefers-reduced-motion: reduce) {
   .plan-crown { animation: none; }
 }
+
+/* Stickers (fase 2): entrada y animaciones en bucle. */
+.sticker-in { animation: sticker-in 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+.sticker-float { animation: sticker-in 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both, sticker-float 3.2s ease-in-out 0.5s infinite; }
+.sticker-pulse { animation: sticker-in 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both, sticker-pulse 1.6s ease-in-out 0.5s infinite; }
+.sticker-pop { animation: sticker-in 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both, sticker-pop 2.4s cubic-bezier(0.34, 1.56, 0.64, 1) 0.5s infinite; }
+.sticker-spin { animation: sticker-in 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both, sticker-spin 9s linear 0.5s infinite; }
+.sticker-swing { animation: sticker-in 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both, sticker-swing 2.2s ease-in-out 0.5s infinite; transform-origin: 50% 0%; }
+@keyframes sticker-in { from { transform: scale(0.2) rotate(-25deg); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes sticker-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6%); } }
+@keyframes sticker-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+@keyframes sticker-pop { 0%, 70%, 100% { transform: scale(1); } 80% { transform: scale(1.18) rotate(-4deg); } 90% { transform: scale(0.96); } }
+@keyframes sticker-spin { to { transform: rotate(360deg); } }
+@keyframes sticker-swing { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .sticker-in, .sticker-float, .sticker-pulse, .sticker-pop, .sticker-spin, .sticker-swing { animation: none; }
+}
+.countdown-done { animation: sticker-in 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) both; }

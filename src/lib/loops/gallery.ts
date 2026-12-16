@@ -6,7 +6,7 @@
 import { DEFAULT_CAMERA, DEFAULT_FINISH, FALLBACK_PRESET, newLayer, type CineCamera, type CineFinish, type CineLayer, type CineStyle } from "./cine";
 import { DEFAULT_LOOP, type LoopConfig } from "./presets";
 
-export const GALLERY_CATEGORIES = ["worship", "celebration", "reflection", "christmas", "easter", "youth"] as const;
+export const GALLERY_CATEGORIES = ["worship", "celebration", "reflection", "christmas", "easter", "youth", "minimal"] as const;
 export type GalleryCategory = (typeof GALLERY_CATEGORIES)[number];
 
 export interface GalleryPreset {
@@ -183,6 +183,75 @@ export const GALLERY: GalleryPreset[] = [
     ["shapes", ["#9b6bff", "#3dd6ff", "#ff6aa8"], { shape: 3, motion: 0, count: 10, size: 0.08, stroke: 0.12, spread: 0.85, sides: 6, glow: 0.5 }, { blend: "screen" }],
   ], { speed: 1.2, finish: { chroma: 0.3 } }),
 ];
+
+/** Fase 2: más fondos (originales). */
+GALLERY.push(
+  preset("anointing", "worship", "#05040a", [
+    ["clouds", ["#2a1c4d", "#6E4BFF", "#ffd88a"], { sun: 0.6, cover: 0.5, glow: 1.3, horizon: 0.3 }],
+    ["rays", GOLD, { intensity: 1.2, count: 12, haze: 0.5, originY: -0.2 }, { blend: "screen", opacity: 0.7 }],
+  ], { finish: { grain: 0.12, vignette: 0.4, look: "warm", lookAmount: 0.4 } }),
+  preset("riverOfLife", "worship", "#020814", [
+    ["water", ["#0d3a8c", "#20c9a6", "#e8f1ff"], { caustics: 1.3, ripple: 0.6, shafts: 0.6 }],
+  ], { speed: 0.8, finish: { vignette: 0.45, look: "cool", lookAmount: 0.5 } }),
+  preset("holyFire", "worship", "#0a0203", [
+    ["smoke", ["#2a0606", "#6E4BFF", "#ff5a1a"], { density: 0.7, turbulence: 0.6, height: 0.6 }],
+    ["embers", ["#ff7a59", "#ffb03d", "#fff4dc"], { density: 1.1, rise: 0.6, size: 1.6 }, { blend: "add", opacity: 0.85 }],
+  ], { finish: { contrast: 1.1, grain: 0.18 } }),
+  preset("jubilee", "celebration", "#08040f", [
+    ["mesh", ["#6E4BFF", "#FF7A59", "#FF4D8D"], { softness: 0.8, motion: 0.6, swirl: 0.6 }],
+    ["bokeh", ["#ffffff", "#ffe08a", "#A996FF"], { count: 26, brightness: 0.8, drift: 0.6 }, { blend: "screen", opacity: 0.8 }],
+  ], { speed: 1.2, finish: { saturation: 1.15 } }),
+  preset("fiesta", "celebration", "#07060c", [
+    ["shapes", ["#FF7A59", "#A996FF", "#ffe08a"], { shape: 0, motion: 3, count: 34, size: 0.03, stroke: 0, spread: 1, glow: 0.4 }],
+    ["particles", ["#ffffff", "#ffe08a", "#ff9ad5"], { direction: 2, density: 0.8, size: 1.4 }, { blend: "add", opacity: 0.7 }],
+  ], { speed: 1.3 }),
+  preset("stillWaters", "reflection", "#03060c", [
+    ["water", ["#0a1a3a", "#3d6aff", "#a9c8ff"], { scale: 2, caustics: 0.6, ripple: 0.3, shafts: 0.2 }],
+  ], { speed: 0.5, finish: { vignette: 0.5, blur: 0.2 } }),
+  preset("candlelight", "reflection", "#080402", [
+    ["bokeh", ["#ffb347", "#ffd88a", "#ff7a45"], { count: 22, size: 0.12, brightness: 0.7, depth: 0.8, drift: 0.2 }],
+    ["flares", GOLD, { flare: 0.4, streak: 0.2, leaks: 0.6, drift: 0.3 }, { blend: "screen", opacity: 0.6 }],
+  ], { speed: 0.6, finish: { look: "golden", lookAmount: 0.6, grain: 0.15 } }),
+  preset("snowNight", "christmas", "#030612", [
+    ["nebula", ["#0a1a4a", "#1a2a6a", "#6a8aff"], { stars: 0.9, intensity: 0.6, swirl: 0.2 }],
+    ["particles", ["#ffffff", "#e8f1ff", "#cfe0ff"], { direction: 2, density: 1.3, size: 1.6, twinkle: 0.3 }, { blend: "add" }],
+  ], { speed: 0.7 }),
+  preset("sunriseTomb", "easter", "#0a0606", [
+    ["clouds", ["#3a1a2a", "#ff7a59", "#ffe08a"], { sun: 0.8, cover: 0.4, horizon: 0.7, glow: 1.5 }],
+  ], { finish: { look: "golden", lookAmount: 0.7, vignette: 0.35 } }),
+  preset("neonPulse", "youth", "#050310", [
+    ["shapes", ["#6E4BFF", "#2bf0ff", "#FF4D8D"], { shape: 4, motion: 1, count: 8, size: 0.25, stroke: 0.06, spread: 0.3, glow: 0.9 }],
+    ["smoke", ["#0b0a10", "#2a1a6b", "#6E4BFF"], { density: 0.5, scale: 2 }, { blend: "screen", opacity: 0.6 }],
+  ], { speed: 1.4, finish: { chroma: 0.4, grain: 0.2 } }),
+  preset("softGradient", "minimal", "#0B0A10", [
+    ["mesh", ["#15141E", "#2a1a6b", "#3a2a5a"], { softness: 1, motion: 0.25, swirl: 0.2 }],
+  ], { speed: 0.5, finish: { grain: 0.1, vignette: 0.3 } }),
+  preset("paperLight", "minimal", "#e9e4da", [
+    ["mesh", ["#F3F1EC", "#e2dccf", "#d6cfee"], { softness: 1, motion: 0.2 }],
+  ], { speed: 0.4, finish: { grain: 0.2, vignette: 0.15 } }),
+  preset("lilacHaze", "minimal", "#0B0A10", [
+    ["smoke", ["#15141E", "#6E4BFF", "#A996FF"], { density: 0.5, scale: 2.5, turbulence: 0.2, contrast: 0.8 }],
+  ], { speed: 0.5, finish: { vignette: 0.4 } }),
+  preset("orbits", "minimal", "#07060c", [
+    ["shapes", ["#A996FF", "#6E4BFF", "#F3F1EC"], { shape: 4, motion: 0, count: 6, size: 0.35, stroke: 0.02, spread: 0, glow: 0.2 }],
+  ], { speed: 0.6, finish: { grain: 0.12 } }),
+);
+
+/** Animaciones livianas para sumar encima de otro fondo (fondo negro: con "screen" queda transparente). */
+const OVERLAYS: GalleryPreset[] = [
+  preset("ov-dust", "minimal", "#000000", [["particles", ["#ffffff", "#ffe8c0", "#d6c8ff"], { density: 0.9, size: 1.1, direction: 1, twinkle: 0.6 }]], { finish: { vignette: 0, grain: 0 } }),
+  preset("ov-bokehSoft", "minimal", "#000000", [["bokeh", ["#ffffff", "#A996FF", "#ffd88a"], { count: 22, brightness: 0.7, drift: 0.5 }]], { finish: { vignette: 0, grain: 0 } }),
+  preset("ov-embers", "minimal", "#000000", [["embers", ["#ff7a59", "#ffb03d", "#ffe08a"], { density: 1, rise: 0.6 }]], { finish: { vignette: 0, grain: 0 } }),
+  preset("ov-rays", "minimal", "#000000", [["rays", ["#fff4dc", "#ffd88a", "#ffffff"], { intensity: 1.1, count: 14, haze: 0.3, originY: -0.2 }]], { finish: { vignette: 0, grain: 0 } }),
+  preset("ov-snow", "minimal", "#000000", [["particles", ["#ffffff", "#e8f1ff", "#ffffff"], { direction: 2, density: 1.4, size: 1.8, twinkle: 0.2 }]], { finish: { vignette: 0, grain: 0 } }),
+  preset("ov-stars", "minimal", "#000000", [["nebula", ["#000000", "#05050a", "#ffffff"], { stars: 1, twinkle: 0.8, intensity: 0.2, dust: 0 }]], { finish: { vignette: 0, grain: 0 } }),
+  preset("ov-flares", "minimal", "#000000", [["flares", ["#ffd88a", "#ff7a59", "#A996FF"], { flare: 0.7, leaks: 1.1, drift: 0.6 }]], { finish: { vignette: 0, grain: 0 } }),
+  preset("ov-rings", "minimal", "#000000", [["shapes", ["#A996FF", "#ffffff", "#6E4BFF"], { shape: 4, motion: 1, count: 6, size: 0.2, stroke: 0.04, spread: 0.6, glow: 0.6 }]], { finish: { vignette: 0, grain: 0 } }),
+];
+
+export function galleryPreset(id: string): GalleryPreset {
+  return OVERLAYS.find((p) => p.id === id) ?? GALLERY.find((p) => p.id === id) ?? GALLERY[0];
+}
 
 export function galleryByCategory(category: GalleryCategory): GalleryPreset[] {
   return GALLERY.filter((p) => p.category === category);

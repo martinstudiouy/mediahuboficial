@@ -9,8 +9,9 @@ test("2.0 fase 4: galería de loops cinematográficos y editor de capas", async 
 
   // Galería por categorías: Adoración abierta por defecto.
   const gallery = page.getByTestId("cine-gallery");
+  // 6 originales + 3 de la fase 2 de mejoras (Unción, Río de vida, Fuego santo).
   await expect(page.getByRole("tab", { name: "Adoración" })).toHaveAttribute("aria-selected", "true");
-  await expect(gallery.locator("[data-preset]")).toHaveCount(6);
+  await expect(gallery.locator("[data-preset]")).toHaveCount(9);
   await page.getByRole("tab", { name: "Navidad" }).click();
   await expect(gallery.getByText("Noche de paz")).toBeVisible();
   await page.getByRole("tab", { name: "Adoración" }).click();

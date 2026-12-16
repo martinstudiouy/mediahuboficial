@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpen, Images, Music, Presentation, Search } from "lucide-react";
+import { BookOpen, Images, Music, Presentation, Search, Sparkles } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/input";
@@ -15,9 +15,10 @@ import { AddToServiceButton, useLibraryDrag } from "@/components/services/servic
 import type { DragPayload } from "@/lib/library/drag";
 import { scriptureToSlides } from "@/lib/services/slides";
 import { MediaLibrary } from "./media-library";
+import { ScenePanel } from "@/components/scene/scene-panel";
 import { cn, normalize, toSuperscript, uid } from "@/lib/utils";
 
-export type LibraryTab = "songs" | "bible" | "media";
+export type LibraryTab = "songs" | "bible" | "media" | "scene";
 
 export function LibraryPanel({
   workspaceId,
@@ -68,7 +69,7 @@ export function LibraryPanel({
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="flex gap-1 border-b border-border p-1.5" role="tablist" data-tour="library">
-        {(["songs", "bible", "media"] as const).map((key) => (
+        {(["songs", "bible", "media", "scene"] as const).map((key) => (
           <button
             key={key}
             role="tab"
@@ -79,13 +80,15 @@ export function LibraryPanel({
               tab === key ? "bg-surface-2 text-fg shadow-sm" : "text-muted hover:text-fg",
             )}
           >
-            {key === "songs" ? <Music /> : key === "bible" ? <BookOpen /> : <Images />}
-            {key === "songs" ? t("nav.songs") : key === "bible" ? t("nav.bible") : t("nav.media")}
+            {key === "songs" ? <Music /> : key === "bible" ? <BookOpen /> : key === "media" ? <Images /> : <Sparkles />}
+            {key === "songs" ? t("nav.songs") : key === "bible" ? t("nav.bible") : key === "media" ? t("nav.media") : t("nav.scene")}
           </button>
         ))}
       </div>
 
-      {tab === "media" ? (
+      {tab === "scene" ? (
+        <ScenePanel />
+      ) : tab === "media" ? (
         <MediaLibrary workspaceId={workspaceId} canEdit={canEdit} onAdd={onAdd} />
       ) : tab === "songs" ? (
         <>

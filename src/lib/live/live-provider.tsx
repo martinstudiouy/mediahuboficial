@@ -4,7 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { createLiveBus, persistLiveState, readPersistedLiveState, type LiveBus } from "./channel";
 import { DEFAULT_KIT, type BrandKitData } from "@/lib/brand/kit";
 import { DEFAULT_TRANSITION, mergeTransition, type TransitionSpec } from "./transitions";
-import { INITIAL_LIVE, type Background, type LiveState, type RemoteCommand, type Slide } from "./types";
+import { INITIAL_LIVE, type Background, type CountdownState, type LiveState, type PlacedSticker, type RemoteCommand, type Slide } from "./types";
 
 type Pointer = { itemId: string | null; index: number };
 
@@ -27,6 +27,14 @@ interface LiveValue {
   pauseTimer: () => void;
   resumeTimer: () => void;
   resetTimer: () => void;
+  /** Cuenta regresiva proyectada. */
+  startCountdown: (opts: { seconds: number; template: string; title: string; doneText: string }) => void;
+  updateCountdown: (patch: Partial<Pick<CountdownState, "template" | "title" | "doneText">>) => void;
+  pauseCountdown: () => void;
+  resumeCountdown: () => void;
+  stopCountdown: () => void;
+  /** Stickers sobre la salida. */
+  setStickers: (stickers: PlacedSticker[]) => void;
   startRotation: (deck: { id: string; name: string; intervalSec: number }, slides: Slide[]) => void;
   stopRotation: () => void;
   /** El operador registra cómo responder a "siguiente/anterior" del control remoto. */
@@ -162,7 +170,7 @@ export function LiveProvider({
       clearAll: () => {
         stopRotationTimer();
         setPointer({ itemId: null, index: -1 });
-        publish((s) => ({ ...s, slide: null, next: null, nav: null, rotation: null, background: null, blackout: false, logo: false, clearText: false }));
+        publish((s) => ({ ...s, slide: null, next: null, nav: null, rotation: null, background: null, blackout: false, logo: false, clearText: false, countdown: null, stickers: [] }));
       },
       setBackground: (background) => publish((s) => ({ ...s, background, blackout: false })),
       setStageMessage: (stageMessage) => publish((s) => ({ ...s, stageMessage })),
@@ -183,6 +191,19 @@ export function LiveProvider({
       resumeTimer: () =>
         publish((s) => (s.timer && s.timer.endsAt === null ? { ...s, timer: { ...s.timer, endsAt: Date.now() + s.timer.remainingSec * 1000 } } : s)),
       resetTimer: () => publish((s) => ({ ...s, timer: null })),
+      startCountdown: ({ seconds, template, title, doneText }) =>
+        publish((s) => ({ ...s, blackout: false, countdown: { template, title, doneText, durationSec: seconds, endsAt: Date.now() + seconds * 1000, remainingSec: seconds } })),
+      updateCountdown: (patch) => publish((s) => (s.countdown ? { ...s, countdown: { ...s.countdown, ...patch } } : s)),
+      pauseCountdown: () =>
+        publish((s) =>
+          s.countdown && s.countdown.endsAt !== null
+            ? { ...s, countdown: { ...s.countdown, endsAt: null, remainingSec: Math.max(0, Math.ceil((s.countdown.endsAt - Date.now()) / 1000)) } }
+            : s,
+        ),
+      resumeCountdown: () =>
+        publish((s) => (s.countdown && s.countdown.endsAt === null ? { ...s, countdown: { ...s.countdown, endsAt: Date.now() + s.countdown.remainingSec * 1000 } } : s)),
+      stopCountdown: () => publish((s) => ({ ...s, countdown: null })),
+      setStickers: (stickers) => publish((s) => ({ ...s, stickers })),
       startRotation: (deck, slides) => {
         if (slides.length === 0) return;
         stopRotationTimer();

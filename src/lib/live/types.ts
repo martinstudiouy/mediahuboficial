@@ -42,13 +42,56 @@ export interface Slide {
   style?: LyricStyle;
   /** Origen en la canción: sección y posición (para editar desde la cabina). */
   ref?: { sectionId: string; index: number };
+  /** Stickers propios de la diapositiva (anuncios). */
+  stickers?: PlacedSticker[];
 }
 
-/** Fondo en vivo: un loop generativo o un archivo (imagen/video) de la biblioteca local. */
-export type Background =
+/** Modos de fusión de una animación sobre el fondo. */
+export type OverlayBlend = "screen" | "lighten" | "overlay" | "soft-light" | "normal";
+
+/** Animación que se suma encima de un fondo (Mediahub fase 2: fondos en capas). */
+export interface OverlayLayer {
+  id: string;
+  name: string;
+  loop: LoopConfig;
+  blend: OverlayBlend;
+  /** 0 a 1. */
+  opacity: number;
+}
+
+/** Fondo simple (sin capas). */
+export type BaseBackground =
   | { kind: "loop"; id: string; name: string; loop: LoopConfig }
   | { kind: "media"; id: string; name: string; mediaType: "image" | "video" }
   | { kind: "color"; id: string; name: string; color: string };
+
+/** Sticker ubicado en la salida o en un anuncio. */
+export interface PlacedSticker {
+  id: string;
+  /** Id del catálogo (`src/lib/scene/stickers`). */
+  sticker: string;
+  /** Posición en una grilla de 3×3: 0 = arriba a la izquierda, 8 = abajo a la derecha. */
+  pos: number;
+  /** Escala 0,5 a 2. */
+  scale: number;
+  anim: "none" | "float" | "pulse" | "pop" | "spin" | "swing";
+  /** Texto de los stickers de palabras, fijado al colocarlo. */
+  text?: string;
+}
+
+/** Cuenta regresiva proyectada (distinta del temporizador del escenario). */
+export interface CountdownState {
+  template: string;
+  title: string;
+  /** Texto al llegar a cero. */
+  doneText: string;
+  durationSec: number;
+  endsAt: number | null;
+  remainingSec: number;
+}
+
+/** Fondo en vivo: un loop, un archivo de la biblioteca, un color o degradé, o un fondo con animaciones encima. */
+export type Background = BaseBackground | { kind: "layers"; id: string; name: string; base: BaseBackground; overlays: OverlayLayer[] };
 
 export interface TimerState {
   label: string;
@@ -93,6 +136,10 @@ export interface LiveState {
   transition: TransitionSpec;
   /** El plan permite transiciones avanzadas y animación de texto. */
   transitionsAdvanced: boolean;
+  /** Cuenta regresiva proyectada. */
+  countdown: CountdownState | null;
+  /** Stickers sobre la salida. */
+  stickers: PlacedSticker[];
   updatedAt: number;
 }
 
@@ -114,6 +161,8 @@ export const INITIAL_LIVE: LiveState = {
   stageShowSection: false,
   transition: DEFAULT_TRANSITION,
   transitionsAdvanced: false,
+  countdown: null,
+  stickers: [],
   updatedAt: 0,
 };
 

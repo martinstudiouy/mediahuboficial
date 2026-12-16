@@ -4,6 +4,7 @@ import { AlignCenter, AlignLeft, AlignRight, ArrowDownToLine, ArrowUpToLine, Bol
 import type { ReactNode } from "react";
 import { Slider } from "@/components/media/cine-editor";
 import { FontPicker } from "@/components/songs/font-picker";
+import { LyricTemplatePicker } from "@/components/scene/lyric-template-picker";
 import { useI18n } from "@/lib/i18n";
 import type { LyricStyle } from "@/lib/songs/style";
 import { cn } from "@/lib/utils";
@@ -80,6 +81,7 @@ export function StylePanel({
 
   return (
     <fieldset disabled={disabled} className="space-y-4 disabled:opacity-60">
+      <LyricTemplatePicker current={value} onPick={(st) => onChange(st)} />
       <Row label={t("style.font")} set={own("font")} onReset={() => set("font", undefined)}>
         <FontPicker value={effective.font} onChange={(f) => set("font", f)} label={t("style.font")} />
       </Row>

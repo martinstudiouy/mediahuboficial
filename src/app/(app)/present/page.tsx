@@ -75,6 +75,8 @@ export default function PresentPage() {
           animate
           transition={state.transition}
           transitionsAdvanced={state.transitionsAdvanced}
+          countdown={state.countdown}
+          stickers={state.stickers}
           className="h-full"
         />
       </div>

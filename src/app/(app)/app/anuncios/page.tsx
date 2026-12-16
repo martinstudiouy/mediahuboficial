@@ -12,7 +12,9 @@ import { Input, Label, Select, Textarea } from "@/components/ui/input";
 import { EmptyState } from "@/components/ui/misc";
 import { useToast } from "@/components/ui/toast";
 import type { AnnouncementDeck, AnnouncementSlide } from "@/lib/db/types";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, type MessageKey } from "@/lib/i18n";
+import { AnnouncementStickers, AnnouncementTemplatesButton } from "@/components/scene/announcement-extras";
+import { GRADIENTS, gradientBackground } from "@/lib/scene/backgrounds";
 import { useLive } from "@/lib/live/live-provider";
 import type { Background } from "@/lib/live/types";
 import {
@@ -79,10 +81,15 @@ function DeckEditor({ deck }: { deck: AnnouncementDeck }) {
   const images = (media ?? []).filter((m) => m.type === "image");
   const bgOptions: Array<{ key: string; label: string; bg: Background | null }> = [
     { key: "live", label: t("ann.useLive"), bg: null },
-    { key: "black", label: "Negro", bg: { kind: "color", id: "color-black", name: "Negro", color: "#000000" } },
+    { key: "black", label: t("ann.black"), bg: { kind: "color", id: "color-black", name: t("ann.black"), color: "#000000" } },
+    ...GRADIENTS.map((g) => ({ key: `grad:${g.id}`, label: `◐ ${t(`grad.${g.id}` as MessageKey)}`, bg: gradientBackground(g, t(`grad.${g.id}` as MessageKey)) as Background })),
     ...(loops ?? []).map((l) => ({ key: l.id, label: l.name, bg: { kind: "loop" as const, id: l.id, name: l.name, loop: l.config } })),
     ...(media ?? []).map((m) => ({ key: m.id, label: m.name, bg: { kind: "media" as const, id: m.id, name: m.name, mediaType: m.type } })),
   ];
+  // Fondo puesto por una plantilla (degradé o loop de la galería) que no está en la lista.
+  if (slide?.background && !bgOptions.some((o) => o.bg?.id === slide.background!.id)) {
+    bgOptions.push({ key: slide.background.id, label: slide.background.name, bg: slide.background });
+  }
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -147,6 +154,12 @@ function DeckEditor({ deck }: { deck: AnnouncementDeck }) {
             </span>
           </button>
         ))}
+        <AnnouncementTemplatesButton
+          onAdd={(ns) => {
+            void updateDeckSlides(deck.id, (all) => [...all, ns]);
+            setSelected(ns.id);
+          }}
+        />
         <button onClick={addSlide} className="flex aspect-video w-44 shrink-0 flex-col items-center justify-center gap-1 rounded-md border border-dashed border-border text-[12px] text-muted hover:border-muted hover:text-fg">
           <Plus className="size-5" /> {t("ann.addSlide")}
         </button>
@@ -241,9 +254,12 @@ function DeckEditor({ deck }: { deck: AnnouncementDeck }) {
                   <span className="block aspect-video w-20 shrink-0 overflow-hidden rounded">
                     <LoopCanvas config={slide.background.loop} still maxWidth={160} />
                   </span>
+                ) : slide.background?.kind === "color" ? (
+                  <span className="block aspect-video w-20 shrink-0 rounded" style={{ background: slide.background.color }} />
                 ) : null}
               </div>
             </div>
+            <AnnouncementStickers value={slide.stickers ?? []} onChange={(stickers) => patchSlide({ stickers })} />
             {deck.slides.length > 1 ? (
               <Button variant="danger" size="sm" onClick={() => removeSlide(slide.id)}>
                 <Trash2 /> {t("common.delete")}

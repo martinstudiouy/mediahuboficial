@@ -1,6 +1,7 @@
 "use client";
 
-import { ArrowLeft, ImagePlus, Lock, Palette, Plus, ShieldCheck, Type, Upload, X } from "lucide-react";
+import { CrownBadge } from "@/components/app-shell/plan-crown";
+import { ArrowLeft, ImagePlus, Palette, Plus, ShieldCheck, Type, Upload, X } from "lucide-react";
 import Link from "next/link";
 import { MediaImage } from "@/components/media/background-layer";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -209,7 +210,8 @@ export default function BrandPage() {
                 title={!canImportPalette ? t("tr.premium") : undefined}
                 onClick={() => paletteRef.current?.click()}
               >
-                {canImportPalette ? <ImagePlus /> : <Lock />} {t("brand.fromImage")}
+                <ImagePlus /> {t("brand.fromImage")}
+                {canImportPalette ? null : <CrownBadge tier="premium" size="xs" />}
               </Button>
             }
           >

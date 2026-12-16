@@ -17,6 +17,21 @@ export function translate(locale: Locale, key: MessageKey, vars?: Record<string,
   return text;
 }
 
+/** Primer idioma soportado entre los preferidos del navegador (es por defecto). */
+export function detectLocale(langs: readonly string[]): Locale {
+  for (const l of langs) {
+    const base = l.toLowerCase().slice(0, 2);
+    if (base === "es" || base === "en" || base === "pt") return base;
+  }
+  return "es";
+}
+
+export const LOCALES: { id: Locale; label: string; short: string }[] = [
+  { id: "es", label: "Español", short: "ES" },
+  { id: "en", label: "English", short: "EN" },
+  { id: "pt", label: "Português", short: "PT" },
+];
+
 interface I18nValue {
   locale: Locale;
   setLocale: (l: Locale) => void;
@@ -32,6 +47,10 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     const saved = localStorage.getItem(STORAGE_KEY) as Locale | null;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- hidrata desde almacenamiento del navegador al montar
     if (saved && saved in DICTS) setLocaleState(saved);
+    else {
+      const detected = detectLocale(navigator.languages ?? [navigator.language]);
+      if (detected !== "es") setLocaleState(detected);
+    }
   }, []);
 
   useEffect(() => {

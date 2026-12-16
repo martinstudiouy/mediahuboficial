@@ -1,5 +1,6 @@
 "use client";
 
+import { LimitCrown } from "@/components/app-shell/plan-crown";
 import { FileUp, Globe, ListMusic, Music, Plus, Search, CloudOff } from "lucide-react";
 import { LyricsFinder, type FoundLyrics } from "@/components/songs/lyrics-finder";
 import { useBrandKit } from "@/lib/brand/store";
@@ -132,8 +133,9 @@ function SongsInner() {
               >
                 <ListMusic />
               </Button>
-              <Button size="icon" variant="primary" onClick={() => void create()} aria-label={t("songs.new")} title={t("songs.new")}>
+              <Button size="icon" variant="primary" className="relative" onClick={() => void create()} aria-label={t("songs.new")} title={t("songs.new")}>
                 <Plus />
+                {canAdd(plan, "songs", songs?.length ?? 0) ? null : <LimitCrown plan={plan} size="xs" className="absolute -right-1 -top-1" />}
               </Button>
             </>
           ) : null}

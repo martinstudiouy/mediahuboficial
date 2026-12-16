@@ -18,7 +18,33 @@ describe("parseReference", () => {
     expect(parseReference(input)).toEqual(expected);
   });
 
+  it.each([
+    ["juan 3 16", 42, 3, 16, 16],
+    ["jn3:16", 42, 3, 16, 16],
+    ["jn3 16", 42, 3, 16, 16],
+    ["Juan 3.16", 42, 3, 16, 16],
+    ["JUAN 3 16-18", 42, 3, 16, 18],
+    ["juan 3 16 18", 42, 3, 16, 18],
+    ["juan 3:16 al 18", 42, 3, 16, 18],
+    ["  Juan   3 :  16  ", 42, 3, 16, 16],
+    ["San Juan 3:16", 42, 3, 16, 16],
+    ["Juan capítulo 3 versículo 16", 42, 3, 16, 16],
+    ["juan cap 3 v 16", 42, 3, 16, 16],
+    ["1ra de Juan 1 9", 61, 1, 9, 9],
+    ["primera corintios 13 4 al 7", 45, 13, 4, 7],
+    ["2da Timoteo 3:16", 54, 3, 16, 16],
+    ["I Juan 4:8", 61, 4, 8, 8],
+    ["salmo 23 v1", 18, 23, 1, 1],
+    ["genesis1 1", 0, 1, 1, 1],
+    ["Jn. 3.16.", 42, 3, 16, 16],
+    ["john 3 16", 42, 3, 16, 16],
+    ["joão 3 16", 42, 3, 16, 16],
+  ])("tolera espacios y formatos: %s", (input, book, chapter, verse, endVerse) => {
+    expect(parseReference(input)).toEqual({ book, chapter, verse, endChapter: chapter, endVerse });
+  });
+
   it("rechaza texto que no es referencia", () => {
+    expect(parseReference("amor de Dios 3")).not.toEqual(expect.objectContaining({ verse: 3 }));
     expect(parseReference("amor de Dios")).toBeNull();
     expect(parseReference("Jn 3:18-16")).toBeNull();
     expect(parseReference("Xyz 3:16")).toBeNull();

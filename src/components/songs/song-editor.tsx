@@ -23,6 +23,7 @@ import { cn, uid } from "@/lib/utils";
 
 function Chip({ id, label, onRemove }: { id: string; label: string; onRemove: () => void }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id });
+  const { t } = useI18n();
   return (
     <span
       ref={setNodeRef}
@@ -39,7 +40,7 @@ function Chip({ id, label, onRemove }: { id: string; label: string; onRemove: ()
         className="rounded p-0.5 text-muted hover:text-live"
         onPointerDown={(e) => e.stopPropagation()}
         onClick={onRemove}
-        aria-label="Quitar"
+        aria-label={t("a11y.remove")}
       >
         <X className="size-3" />
       </button>
@@ -370,7 +371,7 @@ export function SongEditor({
                   value={section.type}
                   disabled={readOnly}
                   className="h-8 w-36"
-                  aria-label="Tipo"
+                  aria-label={t("a11y.type")}
                   onChange={(e) => {
                     const type = e.target.value as SectionType;
                     const n = section.label.match(/\d+/)?.[0];
@@ -387,7 +388,7 @@ export function SongEditor({
                   value={section.label}
                   readOnly={readOnly}
                   className="h-8 max-w-48"
-                  aria-label="Etiqueta"
+                  aria-label={t("a11y.label")}
                   onChange={(e) => setSections(draft.sections.map((s) => (s.id === section.id ? { ...s, label: e.target.value } : s)))}
                 />
                 {!readOnly ? (

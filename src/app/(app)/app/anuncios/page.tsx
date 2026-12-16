@@ -1,5 +1,8 @@
 "use client";
 
+import { LimitCrown } from "@/components/app-shell/plan-crown";
+import { UpgradeNotice } from "@/components/app-shell/upgrade-notice";
+import { canAdd } from "@/lib/plans";
 import { Megaphone, Play, Plus, Square, Trash2, Upload } from "lucide-react";
 import { useRef, useState } from "react";
 import { LoopCanvas } from "@/components/media/loop-canvas";
@@ -157,11 +160,11 @@ function DeckEditor({ deck }: { deck: AnnouncementDeck }) {
           <div className="space-y-4">
             <div>
               <Label htmlFor="ann-title">{t("ann.headline")}</Label>
-              <Input id="ann-title" key={`${slide.id}-t`} defaultValue={slide.title} onChange={(e) => patchSlide({ title: e.target.value })} placeholder="Retiro de jóvenes" />
+              <Input id="ann-title" key={`${slide.id}-t`} defaultValue={slide.title} onChange={(e) => patchSlide({ title: e.target.value })} placeholder={t("ph.annTitle")} />
             </div>
             <div>
               <Label htmlFor="ann-body">{t("ann.body")}</Label>
-              <Textarea id="ann-body" key={`${slide.id}-b`} defaultValue={slide.body} onChange={(e) => patchSlide({ body: e.target.value })} placeholder="Sábado 14 · 18:00 · Inscripciones en recepción" />
+              <Textarea id="ann-body" key={`${slide.id}-b`} defaultValue={slide.body} onChange={(e) => patchSlide({ body: e.target.value })} placeholder={t("ph.annBody")} />
             </div>
             <div>
               <Label>{t("ann.layout")}</Label>
@@ -255,9 +258,11 @@ function DeckEditor({ deck }: { deck: AnnouncementDeck }) {
 
 export default function AnnouncementsPage() {
   const { t } = useI18n();
-  const { current } = useWorkspace();
+  const { current, plan } = useWorkspace();
   const wsId = current!.id;
   const decks = useDecks(wsId);
+  const canNewDeck = canAdd(plan, "decks", (decks ?? []).length);
+  const [limitHit, setLimitHit] = useState(false);
   const live = useLive();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   // Recién creada: se muestra al instante aunque la consulta en vivo todavía no la traiga,
@@ -269,6 +274,7 @@ export default function AnnouncementsPage() {
     decks?.[0];
 
   const create = async () => {
+    if (!canNewDeck) return setLimitHit(true);
     const d = await createDeck(wsId, (decks ?? []).length === 0 ? t("ann.defaultDeck") : t("ann.newDeck"));
     setCreated(d);
     setSelectedId(d.id);
@@ -280,9 +286,11 @@ export default function AnnouncementsPage() {
         <div className="border-b border-border p-4">
           <h1 className="font-display text-2xl leading-tight">{t("ann.title")}</h1>
           <p className="mt-2 text-[13px] text-muted">{t("ann.subtitle")}</p>
-          <Button variant="primary" size="sm" className="mt-3 w-full" onClick={() => void create()}>
+          <Button variant="primary" size="sm" className="mt-3 w-full" onClick={() => void create()} data-testid="new-deck">
             <Plus /> {t("ann.newDeck")}
+            {canNewDeck ? null : <LimitCrown plan={plan} size="xs" />}
           </Button>
+          {limitHit && !canNewDeck ? <UpgradeNotice kind="decks" plan={plan} className="mt-3" /> : null}
         </div>
         <ul className="min-h-0 flex-1 overflow-y-auto p-2">
           {(decks ?? []).map((d) => (

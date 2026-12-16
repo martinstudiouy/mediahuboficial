@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpen, CalendarDays, ChevronDown, Film, LogOut, Megaphone, Monitor, Music, Presentation, Search, Settings, Smartphone, SquareUser, CircleHelp } from "lucide-react";
+import { BookOpen, CalendarDays, ChevronDown, Film, LogOut, Plus, Megaphone, Monitor, Music, Presentation, Search, Settings, Smartphone, SquareUser, CircleHelp } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
@@ -14,6 +14,11 @@ import { useWorkspace } from "@/lib/workspace/workspace-provider";
 import { cn } from "@/lib/utils";
 import { LogoMark, WordmarkText } from "@/components/brand";
 import { CommandPalette } from "./command-palette";
+import { LanguageSwitcher } from "./language-switcher";
+import { FeatureCrown, LimitCrown, UpsellDialog } from "./plan-crown";
+import { useOwnerPlan } from "./new-workspace";
+import { NewWorkspaceDialog } from "./new-workspace";
+import { canAdd, hasFeature, requiredPlan } from "@/lib/plans";
 import { Clock } from "./clock";
 import { SaveStatus } from "./save-status";
 
@@ -31,9 +36,19 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { t } = useI18n();
   const pathname = usePathname();
   const { user, signOut } = useAuth();
-  const { current, workspaces, select } = useWorkspace();
+  const { current, workspaces, select, plan } = useWorkspace();
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [newWsOpen, setNewWsOpen] = useState(false);
+  const [upsell, setUpsell] = useState<"premium" | "pro" | null>(null);
+  const owner = useOwnerPlan();
+  const canNewWs = canAdd(owner.plan, "workspaces", owner.owned);
+  /** Abre la función o, si el plan no la incluye, explica cuál hace falta. */
+  const gated = (feature: "stage" | "remote", open: () => void) => () => {
+    if (hasFeature(plan, feature)) return open();
+    const need = requiredPlan(feature);
+    setUpsell(need === "pro" ? "pro" : "premium");
+  };
   const trial = trialDaysLeft(current?.subscription ?? null);
 
   useEffect(() => {
@@ -55,7 +70,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <WordmarkText className="hidden xl:inline" />
         </Link>
 
-        <nav className="flex h-full items-stretch overflow-x-auto" aria-label="Principal">
+        <nav className="flex h-full items-stretch overflow-x-auto" aria-label={t("a11y.mainNav")}>
           {NAV.map((item) => {
             const active = item.href === "/app" ? pathname === "/app" : pathname.startsWith(item.href);
             return (
@@ -87,20 +102,22 @@ export function AppShell({ children }: { children: ReactNode }) {
           </Button>
           <div className="hidden h-10 items-stretch overflow-hidden rounded-md bg-surface-2 md:flex">
             <button
-              onClick={() => void openOutputWindow("/stage")}
-              className="flex flex-col items-center justify-center gap-0.5 px-2.5 text-[10px] text-muted hover:bg-surface-2 hover:text-fg [&_svg]:size-4"
+              onClick={gated("stage", () => void openOutputWindow("/stage"))}
+              className="relative flex flex-col items-center justify-center gap-0.5 px-2.5 text-[10px] text-muted hover:bg-surface-2 hover:text-fg [&_svg]:size-4"
               title={t("nav.stage")}
             >
               <SquareUser />
               {t("nav.stage")}
+              <FeatureCrown feature="stage" size="xs" className="absolute right-0.5 top-0.5" />
             </button>
             <button
-              onClick={() => window.open(`/remote?ws=${current?.id ?? ""}`, "mediahub-remote", "popup,width=420,height=800")}
-              className="flex flex-col items-center justify-center gap-0.5 border-l border-black/20 px-2.5 text-[10px] text-muted hover:bg-surface-2 hover:text-fg [&_svg]:size-4"
+              onClick={gated("remote", () => window.open(`/remote?ws=${current?.id ?? ""}`, "mediahub-remote", "popup,width=420,height=800"))}
+              className="relative flex flex-col items-center justify-center gap-0.5 border-l border-black/20 px-2.5 text-[10px] text-muted hover:bg-surface-2 hover:text-fg [&_svg]:size-4"
               title={t("remote.title")}
             >
               <Smartphone />
               {t("nav.remote")}
+              <FeatureCrown feature="remote" size="xs" className="absolute right-0.5 top-0.5" />
             </button>
           </div>
           <Button
@@ -156,7 +173,22 @@ export function AppShell({ children }: { children: ReactNode }) {
                     <span className="text-xs text-muted">{t(`role.${w.role}`)}</span>
                   </button>
                 ))}
+                <button
+                  role="menuitem"
+                  className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm text-accent hover:bg-surface-2"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    setNewWsOpen(true);
+                  }}
+                >
+                  <Plus className="size-4" /> <span className="flex-1">{t("ws.new")}</span>
+                  {canNewWs ? null : <LimitCrown plan={owner.plan} size="xs" />}
+                </button>
                 <div className="my-1 h-px bg-border" />
+                <div className="flex items-center justify-between px-3 py-1.5">
+                  <span className="text-xs text-muted">{t("lang.label")}</span>
+                  <LanguageSwitcher />
+                </div>
                 {user?.email ? <p className="truncate px-3 py-1 text-xs text-muted">{user.email}</p> : null}
                 <button role="menuitem" className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm text-muted hover:bg-surface-2 hover:text-fg" onClick={() => void signOut()}>
                   <LogOut className="size-4" /> {t("auth.signOut")}
@@ -168,6 +200,8 @@ export function AppShell({ children }: { children: ReactNode }) {
       </header>
       <main className="min-h-0 flex-1">{children}</main>
       <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
+      <NewWorkspaceDialog open={newWsOpen} onOpenChange={setNewWsOpen} />
+      <UpsellDialog tier={upsell} open={upsell !== null} onOpenChange={(o) => !o && setUpsell(null)} />
     </div>
   );
 }

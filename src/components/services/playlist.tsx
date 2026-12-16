@@ -128,6 +128,7 @@ function HeaderRow({
   dropInto?: boolean;
   entering?: boolean;
 }) {
+  const { t } = useI18n();
   const [picking, setPicking] = useState(false);
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: item.id, disabled: !editable });
   return (
@@ -145,11 +146,11 @@ function HeaderRow({
       data-drop-into={dropInto ? "true" : undefined}
     >
       {dropBefore ? <span className="drop-line absolute -top-1.5 left-0 right-0" aria-hidden /> : null}
-      <button className="text-fg/60 hover:text-fg" onClick={onToggle} aria-expanded={!collapsed} aria-label={collapsed ? "Expandir sección" : "Plegar sección"}>
+      <button className="text-fg/60 hover:text-fg" onClick={onToggle} aria-expanded={!collapsed} aria-label={collapsed ? t("a11y.expandSection") : t("a11y.collapseSection")}>
         {collapsed ? <ChevronRight className="size-3.5" /> : <ChevronDown className="size-3.5" />}
       </button>
       {editable ? (
-        <button className="cursor-grab text-fg/40 hover:text-fg active:cursor-grabbing" aria-label="Reordenar" {...attributes} {...listeners}>
+        <button className="cursor-grab text-fg/40 hover:text-fg active:cursor-grabbing" aria-label={t("a11y.reorder")} {...attributes} {...listeners}>
           <GripVertical className="size-3.5" />
         </button>
       ) : null}
@@ -158,14 +159,14 @@ function HeaderRow({
           className="size-3 shrink-0 rounded-full ring-1 ring-white/20"
           style={{ background: item.color }}
           onClick={editable ? () => setPicking((v) => !v) : undefined}
-          aria-label="Color de la sección"
+          aria-label={t("a11y.sectionColor")}
           aria-expanded={editable ? picking : undefined}
           tabIndex={editable ? 0 : -1}
         />
         {picking ? (
           <span
             role="listbox"
-            aria-label="Elegir color"
+            aria-label={t("a11y.pickColor")}
             className="absolute left-0 top-5 z-30 flex gap-1 rounded-full border border-border bg-surface p-1.5 shadow-xl"
             onKeyDown={(e) => e.key === "Escape" && setPicking(false)}
           >
@@ -191,7 +192,7 @@ function HeaderRow({
           className="min-w-0 flex-1 bg-transparent text-[12px] font-semibold uppercase tracking-wider text-fg outline-none placeholder:text-fg/40"
           defaultValue={item.title}
           key={item.title}
-          aria-label="Encabezado"
+          aria-label={t("a11y.header")}
           onBlur={(e) => e.target.value !== item.title && onRename(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
         />
@@ -204,7 +205,7 @@ function HeaderRow({
         {formatDuration(total)}
       </span>
       {editable ? (
-        <button className="text-fg/40 opacity-0 hover:text-live group-hover:opacity-100 focus:opacity-100" onClick={onRemove} aria-label="Quitar">
+        <button className="text-fg/40 opacity-0 hover:text-live group-hover:opacity-100 focus:opacity-100" onClick={onRemove} aria-label={t("a11y.remove")}>
           <X className="size-3.5" />
         </button>
       ) : null}
@@ -241,6 +242,7 @@ function Row({
   inDropSection?: boolean;
   entering?: boolean;
 }) {
+  const { t } = useI18n();
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: item.id, disabled: !editable });
   return (
     <li
@@ -256,7 +258,7 @@ function Row({
     >
       {dropBefore ? <span className="drop-line absolute -top-[3px] left-0 right-0" aria-hidden /> : null}
       {editable ? (
-        <button className="cursor-grab text-muted/40 hover:text-fg active:cursor-grabbing" aria-label="Reordenar" {...attributes} {...listeners}>
+        <button className="cursor-grab text-muted/40 hover:text-fg active:cursor-grabbing" aria-label={t("a11y.reorder")} {...attributes} {...listeners}>
           <GripVertical className="size-3.5" />
         </button>
       ) : null}
@@ -267,12 +269,12 @@ function Row({
       >
         {ICONS[item.kind]}
         <span className="truncate">{label}</span>
-        {live ? <span className="ml-1 shrink-0 rounded bg-select px-1 text-[9px] font-bold tracking-wide text-black" aria-label="En vivo">AIRE</span> : null}
+        {live ? <span className="ml-1 shrink-0 rounded bg-select px-1 text-[9px] font-bold tracking-wide text-black" aria-label={t("a11y.live")}>{t("a11y.liveBadge")}</span> : null}
       </button>
       {startTime ? <span className="hidden text-[11px] text-muted tabular-nums 2xl:inline">{startTime}</span> : null}
       {editable ? (
         <input
-          aria-label="Duración"
+          aria-label={t("a11y.duration")}
           className="w-11 border border-transparent bg-transparent px-1 text-right text-[11px] text-muted tabular-nums hover:border-border focus:border-accent focus:outline-none"
           defaultValue={formatDuration(item.duration_sec)}
           key={item.duration_sec}
@@ -286,7 +288,7 @@ function Row({
         <span className="text-[11px] text-muted tabular-nums">{formatDuration(item.duration_sec)}</span>
       )}
       {editable ? (
-        <button className="text-muted/50 opacity-0 hover:text-live group-hover:opacity-100 focus:opacity-100" onClick={onRemove} aria-label="Quitar">
+        <button className="text-muted/50 opacity-0 hover:text-live group-hover:opacity-100 focus:opacity-100" onClick={onRemove} aria-label={t("a11y.remove")}>
           <X className="size-3.5" />
         </button>
       ) : null}

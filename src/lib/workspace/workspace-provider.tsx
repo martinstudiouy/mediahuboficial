@@ -5,7 +5,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { useAuth } from "@/lib/auth/auth-provider";
 import { getDB, getMeta, setMeta } from "@/lib/db/database";
 import type { Role, WorkspaceRecord } from "@/lib/db/types";
-import { effectivePlan, loadCachedPlanFeatures, parsePlanLimitError, setRemotePlanFeatures, type LimitKind, type PlanId, type SubscriptionInfo } from "@/lib/plans";
+import { bestPlan, effectivePlan, loadCachedPlanFeatures, parsePlanLimitError, setRemotePlanFeatures, type LimitKind, type PlanId, type SubscriptionInfo } from "@/lib/plans";
 import { getSupabase } from "@/lib/supabase/client";
 import { SyncEngine } from "@/lib/sync/engine";
 import { uid } from "@/lib/utils";
@@ -86,6 +86,13 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
           is_local: false,
         };
       });
+    // El servidor decide el plan real (los espacios extra heredan el plan pago del dueño).
+    await Promise.all(
+      records.map(async (r) => {
+        const { data: serverPlan } = await supabase.rpc("workspace_plan", { ws: r.id });
+        if (serverPlan === "free" || serverPlan === "premium" || serverPlan === "pro") r.plan_hint = serverPlan;
+      }),
+    );
     await db.transaction("rw", db.workspaces, async () => {
       await db.workspaces.clear();
       await db.workspaces.bulkPut(records);
@@ -149,7 +156,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     [user, mode, refresh, select],
   );
 
-  const plan: PlanId = current ? (current.is_local ? "free" : effectivePlan(current.subscription)) : "free";
+  const plan: PlanId = current ? workspacePlan(current) : "free";
   const role: Role = current?.role ?? "viewer";
 
   const value = useMemo<WorkspaceValue>(
@@ -170,6 +177,15 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   );
 
   return <WorkspaceContext.Provider value={value}>{children}</WorkspaceContext.Provider>;
+}
+
+/** Plan efectivo de un espacio: su suscripción o lo que informó el servidor (herencia del dueño). */
+export function workspacePlan(w: WorkspaceRecord): PlanId {
+  if (w.is_local) return "free";
+  const own = effectivePlan(w.subscription);
+  // Un "pro" del servidor en un espacio en prueba sale de la propia prueba: su vencimiento lo resuelve `effectivePlan`.
+  const hint = w.subscription?.status === "trialing" && w.plan_hint === "pro" ? "free" : (w.plan_hint ?? "free");
+  return bestPlan(own, hint);
 }
 
 export function useWorkspace(): WorkspaceValue {

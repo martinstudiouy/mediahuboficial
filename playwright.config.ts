@@ -10,6 +10,8 @@ export default defineConfig({
   use: {
     baseURL: `http://localhost:${PORT}`,
     trace: "retain-on-failure",
+    // La interfaz detecta el idioma del navegador: las pruebas corren en español.
+    locale: "es-UY",
     viewport: { width: 1440, height: 900 },
   },
   projects: [

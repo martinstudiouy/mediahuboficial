@@ -553,3 +553,19 @@ button:not(:disabled):active > svg,
   .zoomable:hover img { transform: none; }
   .hero-spot { display: none; }
 }
+
+/* Coronita de plan: aparece con un pequeño salto y brilla al pasar el mouse. */
+.plan-crown {
+  animation: crown-in 0.32s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+:where(button, a, label, [role="menuitem"]):hover > .plan-crown,
+:where(button, a, label, [role="menuitem"]):hover .plan-crown {
+  filter: brightness(1.15) drop-shadow(0 0 6px rgba(169, 150, 255, 0.55));
+}
+@keyframes crown-in {
+  from { transform: scale(0.4) rotate(-20deg); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .plan-crown { animation: none; }
+}

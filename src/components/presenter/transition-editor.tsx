@@ -1,6 +1,7 @@
 "use client";
 
-import { Lock, RotateCcw } from "lucide-react";
+import { CrownBadge } from "@/components/app-shell/plan-crown";
+import { RotateCcw } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useI18n } from "@/lib/i18n";
@@ -88,12 +89,12 @@ export function TransitionEditor({
                 className={cn(
                   "press relative flex flex-col items-center gap-1 rounded-md px-1 py-1.5 text-[11px]",
                   active ? "bg-accent/20 text-fg ring-1 ring-accent" : "bg-surface-2 text-muted hover:text-fg",
-                  locked && "cursor-not-allowed opacity-45",
+                  locked && "cursor-not-allowed [&>:not(.plan-crown)]:opacity-45",
                 )}
               >
                 <KindGlyph kind={kind} />
                 <span className="truncate">{t(`tr.k.${kind}`)}</span>
-                {locked ? <Lock className="absolute right-1 top-1 size-3" /> : null}
+                {locked ? <CrownBadge tier="premium" size="xs" className="absolute -right-1 -top-1" /> : null}
               </button>
             );
           })}
@@ -140,7 +141,7 @@ export function TransitionEditor({
       <div>
         <p className="label-tech mb-1.5 flex items-center gap-1.5">
           {t("tr.text")}
-          {!advanced ? <Lock className="size-3" aria-label={t("tr.premium")} /> : null}
+          {!advanced ? <CrownBadge tier="premium" size="xs" /> : null}
         </p>
         <div className="flex flex-wrap gap-1">
           {TEXT_ANIMATIONS.map((a) => (

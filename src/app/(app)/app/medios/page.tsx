@@ -1,6 +1,7 @@
 "use client";
 
-import { Clapperboard, CloudUpload, Download, Film, Image as ImageIcon, Lock, Plus, Radio, Save, Shuffle, Sparkles, Trash2, Upload, X } from "lucide-react";
+import { CrownBadge } from "@/components/app-shell/plan-crown";
+import { Clapperboard, CloudUpload, Download, Film, Image as ImageIcon, Plus, Radio, Save, Shuffle, Sparkles, Trash2, Upload, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { UpgradeNotice } from "@/components/app-shell/upgrade-notice";
 import { CineEditor, Slider } from "@/components/media/cine-editor";
@@ -175,7 +176,7 @@ export default function MediaPage() {
             {cine && !webgl ? <p className="text-xs text-muted">{t("cine.noWebgl")}</p> : null}
             {locked ? (
               <div className="flex items-start gap-2 rounded-lg border border-accent/30 bg-accent/10 p-3 text-sm" role="note" data-testid="cine-locked">
-                <Lock className="mt-0.5 size-4 shrink-0 text-accent" />
+                <CrownBadge tier="premium" className="mt-0.5" />
                 <span>
                   {canCine ? t("cine.layersLocked") : t("cine.locked")} <span className="text-muted">{t("plan.upgradeSoon")}</span>
                 </span>
@@ -253,7 +254,7 @@ export default function MediaPage() {
                     >
                       <div className="relative aspect-video overflow-hidden rounded-md outline outline-1 outline-white/5 transition group-hover:outline-muted">
                         <LoopCanvas config={g.config} still maxWidth={280} />
-                        {!canCine ? <Lock className="absolute right-1.5 top-1.5 size-3.5 text-white/80" /> : null}
+                        {!canCine ? <CrownBadge tier="premium" className="absolute right-1.5 top-1.5" /> : null}
                       </div>
                       <span className="mt-1 block truncate text-[12px] text-muted group-hover:text-fg">{t(`cine.p.${g.id}` as MessageKey)}</span>
                     </button>

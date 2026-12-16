@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canAdd, effectivePlan, hasFeature, parsePlanLimitError, trialDaysLeft } from "@/lib/plans";
+import { bestPlan, canAdd, effectivePlan, hasFeature, parsePlanLimitError, PLANS, requiredPlan, trialDaysLeft } from "@/lib/plans";
 
 describe("planes", () => {
   const now = new Date("2026-12-10T12:00:00Z");
@@ -29,5 +29,25 @@ describe("planes", () => {
   it("traduce errores del servidor", () => {
     expect(parsePlanLimitError('P0001: PLAN_LIMIT:songs')).toBe("songs");
     expect(parsePlanLimitError("otro error")).toBeNull();
+  });
+});
+
+describe("tabla de planes v2", () => {
+  it("Premium permite 3 espacios y Free 1 rotación de anuncios", () => {
+    expect(PLANS.premium.maxWorkspacesPerOwner).toBe(3);
+    expect(canAdd("free", "decks", 0)).toBe(true);
+    expect(canAdd("free", "decks", 1)).toBe(false);
+    expect(canAdd("premium", "decks", 50)).toBe(true);
+  });
+  it("Free incluye loops y anuncios, pero no escenario ni remoto", () => {
+    expect(hasFeature("free", "loops")).toBe(true);
+    expect(hasFeature("free", "announcements")).toBe(true);
+    expect(hasFeature("free", "stage")).toBe(false);
+  });
+  it("la coronita pide el plan más barato que incluye la función", () => {
+    expect(requiredPlan("stage")).toBe("premium");
+    expect(requiredPlan("streaming")).toBe("pro");
+    expect(requiredPlan("presentation")).toBe("free");
+    expect(bestPlan("free", "pro", "premium")).toBe("pro");
   });
 });

@@ -11,6 +11,8 @@ export function UpgradeNotice({ kind, plan, className }: { kind: LimitKind; plan
   const limit =
     kind === "songs" ? PLANS[plan].maxSongs
     : kind === "members" ? PLANS[plan].maxMembers
+    : kind === "workspaces" ? PLANS[plan].maxWorkspacesPerOwner
+    : kind === "decks" ? PLANS[plan].maxAnnouncementDecks
     : kind === "storage" ? `${Math.round(PLANS[plan].storageMb / 1024) || PLANS[plan].storageMb / 1000} GB`
     : null;
   return (

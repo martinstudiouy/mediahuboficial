@@ -1,5 +1,6 @@
 "use client";
 
+import { LimitCrown } from "@/components/app-shell/plan-crown";
 import { Check, ChevronRight, Copy, Loader2, Trash2, UserPlus } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
@@ -175,7 +176,7 @@ function Team() {
         >
           <div>
             <Label htmlFor="inv-email">{t("settings.inviteEmail")}</Label>
-            <Input id="inv-email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="nombre@iglesia.org" />
+            <Input id="inv-email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder={t("ph.inviteEmail")} />
           </div>
           <div>
             <Label htmlFor="inv-role">{t("settings.role")}</Label>
@@ -190,6 +191,7 @@ function Team() {
           <div className="flex items-end">
             <Button type="submit" variant="primary" disabled={busy || !email.trim()}>
               {busy ? <Loader2 className="animate-spin" /> : <UserPlus />} {t("settings.invite")}
+              {canAdd(plan, "members", members.length + invites.length) ? null : <LimitCrown plan={plan} size="xs" />}
             </Button>
           </div>
         </form>

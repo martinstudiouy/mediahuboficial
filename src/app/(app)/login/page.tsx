@@ -3,6 +3,7 @@
 import { Loader2, WifiOff } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
+import { LanguageSwitcher } from "@/components/app-shell/language-switcher";
 import { LogoMark, WordmarkText } from "@/components/brand";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/auth/auth-provider";
@@ -37,9 +38,7 @@ function LoginInner() {
       <div className="relative w-full max-w-sm overflow-hidden rounded-2xl border border-border bg-surface shadow-2xl shadow-black/40">
         <div className="flex items-center justify-between border-b border-border px-4 py-2">
           <WordmarkText className="text-[11px]" />
-          <span className="flex items-center gap-1.5 text-[12px] text-muted">
-            <span className="size-1.5 rounded-full bg-accent" /> listo
-          </span>
+          <LanguageSwitcher />
         </div>
         <div className="space-y-6 p-8">
         <div className="space-y-3">

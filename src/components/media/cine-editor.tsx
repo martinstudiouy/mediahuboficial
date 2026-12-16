@@ -1,6 +1,7 @@
 "use client";
 
-import { ChevronDown, ChevronUp, Eye, EyeOff, Lock, Palette, Plus, Shuffle, Trash2 } from "lucide-react";
+import { CrownBadge } from "@/components/app-shell/plan-crown";
+import { ChevronDown, ChevronUp, Eye, EyeOff, Palette, Plus, Shuffle, Trash2 } from "lucide-react";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Label, Select } from "@/components/ui/input";
@@ -143,7 +144,8 @@ export function CineEditor({
             onActive(layers.length);
           }}
         >
-          {canLayers ? <Plus /> : <Lock />} {t("cine.addLayer")}
+          <Plus /> {t("cine.addLayer")}
+          {canLayers ? null : <CrownBadge tier="premium" size="xs" />}
         </Button>
 
         <div className="space-y-3 border-t border-border pt-3" data-testid="layer-panel">

@@ -43,6 +43,8 @@ export interface Plan {
   maxSongs: number | null;
   maxWorkspacesPerOwner: number | null;
   maxBibleVersions: number | null;
+  /** Rotaciones de anuncios (null = sin tope). */
+  maxAnnouncementDecks: number | null;
   storageMb: number;
   aiMonthlyRequests: number;
   watermark: boolean;
@@ -59,10 +61,11 @@ export const PLANS: Record<PlanId, Plan> = {
     maxSongs: 50,
     maxWorkspacesPerOwner: 1,
     maxBibleVersions: 2,
+    maxAnnouncementDecks: 1,
     storageMb: 500,
     aiMonthlyRequests: 0,
     watermark: true,
-    features: ["presentation", "offline", "library_folders", "service_sections", "transitions_basic", "brand_kit", "canva_import"],
+    features: ["presentation", "offline", "announcements", "loops", "library_folders", "service_sections", "transitions_basic", "brand_kit", "canva_import"],
   },
   premium: {
     id: "premium",
@@ -71,8 +74,9 @@ export const PLANS: Record<PlanId, Plan> = {
     priceYearlyUsd: 80,
     maxMembers: 5,
     maxSongs: null,
-    maxWorkspacesPerOwner: 1,
+    maxWorkspacesPerOwner: 3,
     maxBibleVersions: null,
+    maxAnnouncementDecks: null,
     storageMb: 10240,
     aiMonthlyRequests: 100,
     watermark: false,
@@ -91,6 +95,7 @@ export const PLANS: Record<PlanId, Plan> = {
     maxSongs: null,
     maxWorkspacesPerOwner: null,
     maxBibleVersions: null,
+    maxAnnouncementDecks: null,
     storageMb: 102400,
     aiMonthlyRequests: 2000,
     watermark: false,
@@ -161,7 +166,19 @@ export function hasFeature(plan: PlanId, feature: Feature): boolean {
   return (remoteFeatures.get(plan) ?? PLANS[plan].features).includes(feature);
 }
 
-export type LimitKind = "songs" | "members" | "workspaces" | "bible_versions" | "storage";
+export const PLAN_RANK: Record<PlanId, number> = { free: 0, premium: 1, pro: 2 };
+
+export function bestPlan(...plans: PlanId[]): PlanId {
+  return plans.reduce<PlanId>((best, p) => (PLAN_RANK[p] > PLAN_RANK[best] ? p : best), "free");
+}
+
+/** Plan más barato que incluye la función (para la coronita). null si ninguno la incluye. */
+export function requiredPlan(feature: Feature): PlanId | null {
+  for (const id of ["free", "premium", "pro"] as const) if (hasFeature(id, feature)) return id;
+  return null;
+}
+
+export type LimitKind = "songs" | "members" | "workspaces" | "bible_versions" | "storage" | "decks";
 
 export function canAdd(plan: PlanId, kind: LimitKind, currentCount: number): boolean {
   const p = PLANS[plan];
@@ -169,6 +186,7 @@ export function canAdd(plan: PlanId, kind: LimitKind, currentCount: number): boo
     kind === "songs" ? p.maxSongs
     : kind === "members" ? p.maxMembers
     : kind === "workspaces" ? p.maxWorkspacesPerOwner
+    : kind === "decks" ? p.maxAnnouncementDecks
     : kind === "storage" ? null // se controla en el servidor por bytes, no por cantidad
     : p.maxBibleVersions;
   return limit === null || currentCount < limit;

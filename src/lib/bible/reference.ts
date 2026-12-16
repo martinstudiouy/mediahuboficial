@@ -48,7 +48,41 @@ const REF_RE =
 /**
  * Interpreta referencias como "Jn 3:16-18", "Juan 3", "1 Co 13:4-7", "Sal 23-24", "Gn 1:31-2:3".
  */
+/**
+ * Lleva a la forma "Libro cap:vers-vers" lo que la gente escribe de verdad:
+ * "juan 3 16", "jn3 16", "Juan 3.16", "1ra de Juan 1 9", "primera corintios 13 4 al 7",
+ * "Juan capítulo 3 versículo 16", "San Juan 3:16", "Salmo 23 v 1".
+ */
+export function tidyReference(input: string): string {
+  let s = input
+    .replace(/[\u00a0\s]+/g, " ")
+    .replace(/[;,.!?)]+\s*$/, "")
+    .trim();
+  // Ordinales al principio: 1ra / 1era / 1a / 1º / primera / I / 2da / segunda / II / 3ra / tercera / III
+  s = s
+    .replace(/^(?:1\s*(?:ra|era|er|a|o|º|ª|st)|primer[ao]?|first|i)\s+(?:de\s+|del\s+|of\s+)?/i, "1 ")
+    .replace(/^(?:2\s*(?:da|do|a|o|º|ª|nd)|segund[ao]|second|ii)\s+(?:de\s+|del\s+|of\s+)?/i, "2 ")
+    .replace(/^(?:3\s*(?:ra|era|er|a|o|º|ª|rd)|tercer[ao]?|third|iii)\s+(?:de\s+|del\s+|of\s+)?/i, "3 ")
+    .replace(/^([1-3])\s*(?:de|del|of)\s+/i, "$1 ");
+  // "San Juan", "Evangelio de/según Juan", "el libro de", "Book of"
+  s = s.replace(/^(?:(?:el\s+)?evangelio\s+(?:de|seg[uú]n)\s+|(?:el\s+)?libro\s+de\s+|book\s+of\s+|san\s+|s\.\s*|st\.?\s+|são\s+)/i, "");
+  // Palabras de capítulo y versículo
+  s = s
+    .replace(/\s*\b(?:cap[ií]tulos?|caps?\.?|chapters?|ch\.?)\s*/gi, " ")
+    .replace(/\s*\b(?:vers[ií]culos?|vers[ií]c\.?|verses?|vv?\.?|vs\.?)\s*(?=\d)/gi, ":")
+    .replace(/(\d)\s+(?:al|a|hasta|to|até|ao)\s+(\d)/gi, "$1-$2")
+    .replace(/(\d)\s*y\s*(\d)/gi, "$1-$2");
+  // "3 16" → "3:16" y "3 16 18" → "3:16-18" (solo números sueltos al final)
+  s = s.replace(/(\d{1,3})\s+(\d{1,3})\s*[-–—]\s*(\d{1,3})\s*$/, "$1:$2-$3").replace(/(\d{1,3})\s+(\d{1,3})\s+(\d{1,3})\s*$/, "$1:$2-$3").replace(/(\d{1,3})\s+(\d{1,3})\s*$/, "$1:$2");
+  s = s.replace(/(\d{1,3})\s*:\s*:\s*/, "$1:").replace(/\s+:/g, ":").replace(/:\s+/g, ":");
+  return s.trim();
+}
+
 export function parseReference(input: string, locale: Locale = "es"): BibleReference | null {
+  return parseStrict(input, locale) ?? parseStrict(tidyReference(input), locale);
+}
+
+function parseStrict(input: string, locale: Locale): BibleReference | null {
   const m = input.match(REF_RE);
   if (!m) return null;
   const book = findBook(m[1], locale);

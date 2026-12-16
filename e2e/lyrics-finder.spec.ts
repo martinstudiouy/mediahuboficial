@@ -8,7 +8,7 @@ const RESULTS = {
 };
 
 test("buscador de letras: buscar, agregar a la biblioteca y licencia CCLI en la última diapositiva", async ({ page, context }) => {
-  await context.addInitScript(() => localStorage.setItem("mediahub-tour-done", "1"));
+  await context.addInitScript(() => { localStorage.setItem("mediahub-tour-done", "1"); localStorage.setItem("mediahub-demo", "1"); });
   // La consulta real pasa por el servidor hacia LRCLIB; en la prueba se simula la respuesta.
   await page.route("**/api/lyrics/search?**", (route) => route.fulfill({ json: RESULTS }));
   await page.goto("/login");

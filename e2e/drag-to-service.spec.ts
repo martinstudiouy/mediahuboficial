@@ -20,7 +20,7 @@ const labels = (page: Page) =>
 const indexOf = (list: string[], re: RegExp) => list.findIndex((x) => re.test(x));
 
 test("arrastrar al servicio: línea de destino, sección resaltada, Deshacer y menú Agregar en…", async ({ page, context }) => {
-  await context.addInitScript(() => localStorage.setItem("mediahub-tour-done", "1"));
+  await context.addInitScript(() => { localStorage.setItem("mediahub-tour-done", "1"); localStorage.setItem("mediahub-demo", "1"); });
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/login");
   await page.getByRole("button", { name: "Empezar en este equipo" }).click();
@@ -59,7 +59,7 @@ test("arrastrar al servicio: línea de destino, sección resaltada, Deshacer y m
 });
 
 test("arrastrar desde la página Letras al panel Servicio", async ({ page, context }) => {
-  await context.addInitScript(() => localStorage.setItem("mediahub-tour-done", "1"));
+  await context.addInitScript(() => { localStorage.setItem("mediahub-tour-done", "1"); localStorage.setItem("mediahub-demo", "1"); });
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/login");
   await page.getByRole("button", { name: "Empezar en este equipo" }).click();
@@ -78,7 +78,7 @@ test("arrastrar desde la página Letras al panel Servicio", async ({ page, conte
 
 test("arrastrar con el dedo (tablet)", async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, hasTouch: true });
-  await context.addInitScript(() => localStorage.setItem("mediahub-tour-done", "1"));
+  await context.addInitScript(() => { localStorage.setItem("mediahub-tour-done", "1"); localStorage.setItem("mediahub-demo", "1"); });
   const page = await context.newPage();
   await page.goto("/login");
   await page.getByRole("button", { name: "Empezar en este equipo" }).click();

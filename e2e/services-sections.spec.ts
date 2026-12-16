@@ -12,7 +12,7 @@ async function drag(page: Page, from: Locator, to: Locator) {
 }
 
 test("servicios: crear, renombrar, colorear, reordenar y borrar secciones e ítems", async ({ page, context }) => {
-  await context.addInitScript(() => localStorage.setItem("mediahub-tour-done", "1"));
+  await context.addInitScript(() => { localStorage.setItem("mediahub-tour-done", "1"); localStorage.setItem("mediahub-demo", "1"); });
   await page.goto("/login");
   await page.getByRole("button", { name: "Empezar en este equipo" }).click();
   await expect(page).toHaveURL(/\/app$/);

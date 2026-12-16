@@ -4,7 +4,7 @@ const stored = (page: import("@playwright/test").Page) =>
   page.evaluate(() => JSON.parse(localStorage.getItem("mediahub-cabin-layout") ?? "null"));
 
 test("cabina: paneles redimensionables, plegables, presets y diseño guardado", async ({ page, context }) => {
-  await context.addInitScript(() => localStorage.setItem("mediahub-tour-done", "1"));
+  await context.addInitScript(() => { localStorage.setItem("mediahub-tour-done", "1"); localStorage.setItem("mediahub-demo", "1"); });
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/login");
   await page.getByRole("button", { name: "Empezar en este equipo" }).click();
@@ -61,7 +61,7 @@ test("cabina: paneles redimensionables, plegables, presets y diseño guardado", 
 });
 
 test("cabina: en pantallas chicas los paneles se apilan", async ({ page, context }) => {
-  await context.addInitScript(() => localStorage.setItem("mediahub-tour-done", "1"));
+  await context.addInitScript(() => { localStorage.setItem("mediahub-tour-done", "1"); localStorage.setItem("mediahub-demo", "1"); });
   await page.setViewportSize({ width: 800, height: 900 });
   await page.goto("/login");
   await page.getByRole("button", { name: "Empezar en este equipo" }).click();

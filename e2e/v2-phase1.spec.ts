@@ -1,6 +1,32 @@
 import { expect, test } from "@playwright/test";
 
+test("cuenta nueva: arranca vacía, sin culto, canciones, anuncios ni loops de ejemplo", async ({ page }) => {
+  await page.goto("/login");
+  await page.getByRole("button", { name: "Empezar en este equipo" }).click();
+  await expect(page).toHaveURL(/\/app$/);
+  await page.getByRole("button", { name: "Saltar" }).click();
+  await page.waitForTimeout(1500);
+  const counts = await page.evaluate(
+    () =>
+      new Promise<Record<string, number>>((resolve) => {
+        const req = indexedDB.open("mediahub");
+        req.onsuccess = () => {
+          const db = req.result;
+          const names = ["songs", "services", "loops", "decks"].filter((n) => db.objectStoreNames.contains(n));
+          const tx = db.transaction(names, "readonly");
+          const out: Record<string, number> = {};
+          names.forEach((n) => (tx.objectStore(n).count().onsuccess = (e) => (out[n] = (e.target as IDBRequest<number>).result)));
+          tx.oncomplete = () => resolve(out);
+        };
+      }),
+  );
+  expect(counts).toEqual({ songs: 0, services: 0, loops: 0, decks: 0 });
+  await page.goto("/app/letras");
+  await expect(page.getByText("Santo, Santo, Santo")).toHaveCount(0);
+});
+
 test("2.0 fase 1: culto de ejemplo, secciones, biblioteca con carpetas y arrastrar al servicio", async ({ page, context }) => {
+  await context.addInitScript(() => localStorage.setItem("mediahub-demo", "1"));
   await page.goto("/login");
   await page.getByRole("button", { name: "Empezar en este equipo" }).click();
   await expect(page).toHaveURL(/\/app$/);

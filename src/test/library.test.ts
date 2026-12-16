@@ -50,12 +50,12 @@ describe("biblioteca en la nube", () => {
   });
 
   it("los loops de ejemplo tienen ids fijos por espacio", async () => {
-    await seedLoops(WS);
+    await seedLoops(WS, { force: true });
     const ids = (await getDB().loops.toArray()).map((l) => l.id).sort();
     expect(ids).toHaveLength(5);
     expect(ids[0]).toMatch(/^12345678-1234-1234-1234-[0-9a-f]{12}$/);
     await getDB().meta.clear();
-    await seedLoops(WS);
+    await seedLoops(WS, { force: true });
     expect(await getDB().loops.count()).toBe(5);
   });
 });

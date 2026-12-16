@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 test("2.0 fase 4: galería de loops cinematográficos y editor de capas", async ({ page, context }) => {
-  await context.addInitScript(() => localStorage.setItem("mediahub-tour-done", "1"));
+  await context.addInitScript(() => { localStorage.setItem("mediahub-tour-done", "1"); localStorage.setItem("mediahub-demo", "1"); });
   await page.goto("/login");
   await page.getByRole("button", { name: "Empezar en este equipo" }).click();
   await expect(page).toHaveURL(/\/app$/);

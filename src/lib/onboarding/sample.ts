@@ -8,6 +8,7 @@ import { emitWrite } from "@/lib/db/repo";
 import type { AnnouncementDeck, Service, ServiceItem, Song } from "@/lib/db/types";
 import { parseLyricsText } from "@/lib/songs/parse";
 import { defaultFolderId, seedLoops } from "@/lib/media/store";
+import { demoContentEnabled } from "./demo";
 
 // "Santo, Santo, Santo", traducción de Juan Bautista Cabrera (1837–1916), dominio público.
 const LYRICS = `Verso 1
@@ -40,13 +41,14 @@ export interface SampleTexts {
 
 /** Crea el culto de ejemplo una sola vez por equipo, y solo si el espacio no tiene servicios. */
 export async function seedSampleService(workspaceId: string, texts: SampleTexts): Promise<string | null> {
+  if (!demoContentEnabled()) return null;
   const db = getDB();
   const flag = `sample-seeded:${workspaceId}`;
   if (await db.meta.get(flag)) return null;
   await db.meta.put({ key: flag, value: true });
   const existing = await db.services.where("workspace_id").equals(workspaceId).filter((s) => !s.deleted_at).count();
   if (existing > 0) return null;
-  await seedLoops(workspaceId);
+  await seedLoops(workspaceId, { force: true });
 
   const songId = fixedId(workspaceId, 1);
   const serviceId = fixedId(workspaceId, 2);

@@ -4,7 +4,7 @@ import { expect, test } from "@playwright/test";
 const fixture = (name: string) => join(__dirname, "fixtures/bibles", name);
 
 test("importar una Biblia: vista previa, guardar, usarla en Biblia y en la cabina, renombrar y borrar", async ({ page, context }) => {
-  await context.addInitScript(() => localStorage.setItem("mediahub-tour-done", "1"));
+  await context.addInitScript(() => { localStorage.setItem("mediahub-tour-done", "1"); localStorage.setItem("mediahub-demo", "1"); });
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/login");
   await page.getByRole("button", { name: "Empezar en este equipo" }).click();
@@ -69,7 +69,7 @@ test("importar una Biblia: vista previa, guardar, usarla en Biblia y en la cabin
 });
 
 test("importar USFM, CSV y XML tipo Beblia", async ({ page, context }) => {
-  await context.addInitScript(() => localStorage.setItem("mediahub-tour-done", "1"));
+  await context.addInitScript(() => { localStorage.setItem("mediahub-tour-done", "1"); localStorage.setItem("mediahub-demo", "1"); });
   await page.goto("/login");
   await page.getByRole("button", { name: "Empezar en este equipo" }).click();
   await expect(page).toHaveURL(/\/app$/);

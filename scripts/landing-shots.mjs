@@ -101,6 +101,7 @@ const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH 
 const context = await browser.newContext({ viewport: VIEW, deviceScaleFactor: SCALE, locale: "es-AR" });
 await context.addInitScript(() => {
   localStorage.setItem("mediahub-tour-done", "1");
+  localStorage.setItem("mediahub-demo", "1");
   localStorage.setItem("mediahub-library-tab", "media");
 });
 const page = await context.newPage();

@@ -1,4 +1,5 @@
 "use client";
+import { demoContentEnabled } from "@/lib/onboarding/demo";
 
 /**
  * Biblioteca de medios: archivos de imagen/video, loops generativos y anuncios.
@@ -224,7 +225,9 @@ export function defaultFolderId(workspaceId: string, key: DefaultFolderKey): str
 const SEED_DATE = "2000-01-01T00:00:00.000Z";
 
 /** Loops de ejemplo para que la bandeja no arranque vacía. */
-export async function seedLoops(workspaceId: string): Promise<void> {
+export async function seedLoops(workspaceId: string, opts: { force?: boolean } = {}): Promise<void> {
+  // Solo en modo demostración (pruebas y capturas): las cuentas reales arrancan vacías.
+  if (!opts.force && !demoContentEnabled()) return;
   const db = getDB();
   const seeded = await db.meta.get(`loops-seeded:${workspaceId}`);
   if (seeded) return;

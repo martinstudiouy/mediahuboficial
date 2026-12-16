@@ -5,7 +5,7 @@ import { expect, test } from "@playwright/test";
 const DIR = join(__dirname, "fixtures/import");
 
 test("importadores: lote con vista previa, informe de errores e importación", async ({ page, context }) => {
-  await context.addInitScript(() => localStorage.setItem("mediahub-tour-done", "1"));
+  await context.addInitScript(() => { localStorage.setItem("mediahub-tour-done", "1"); localStorage.setItem("mediahub-demo", "1"); });
   await page.goto("/login");
   await page.getByRole("button", { name: "Empezar en este equipo" }).click();
   await expect(page).toHaveURL(/\/app$/);

@@ -1044,4 +1044,8 @@ export const en: Dictionary = {
   "present.mute": "Mute videos",
   "present.unmute": "Unmute videos",
   "present.volume": "Volume",
+  "present.loop": "Loop",
+  "present.once": "Once",
+  "present.loopOn": "Videos loop. Tap to play them once.",
+  "present.loopOff": "Videos play once and hold the last frame. Tap to loop them.",
 };

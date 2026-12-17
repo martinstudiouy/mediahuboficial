@@ -35,4 +35,12 @@ test("los videos suenan solo en la salida, con silenciar y volumen desde la cabi
   await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.muted)).toBe(true);
   await page.getByTestId("video-sound").click();
   await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.muted)).toBe(false);
+
+  // Reproducir una sola vez.
+  await expect(video).toHaveAttribute("data-video-loop", "on");
+  await page.getByTestId("video-loop").click();
+  await expect(video).toHaveAttribute("data-video-loop", "off");
+  await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.loop)).toBe(false);
+  await page.getByTestId("video-loop").click();
+  await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.loop)).toBe(true);
 });

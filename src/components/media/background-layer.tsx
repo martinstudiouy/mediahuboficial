@@ -47,6 +47,8 @@ function VideoBackground({ url }: { url: string }) {
   const audio = useVideoAudio();
   const tick = useUnlockTick();
   const wantSound = !!audio && !audio.muted && audio.volume > 0;
+  // Fuera de la salida (miniaturas, vista previa) siempre en bucle; en la salida, según la cabina.
+  const loop = audio ? audio.loop !== false : true;
 
   useEffect(() => {
     const v = ref.current;
@@ -68,7 +70,7 @@ function VideoBackground({ url }: { url: string }) {
     });
   }, [wantSound, audio?.volume, tick]);
 
-  return <video ref={ref} src={url} className="absolute inset-0 h-full w-full object-cover" autoPlay muted loop playsInline data-video-sound={wantSound ? "on" : "off"} />;
+  return <video ref={ref} src={url} className="absolute inset-0 h-full w-full object-cover" autoPlay muted loop={loop} playsInline data-video-loop={loop ? "on" : "off"} data-video-sound={wantSound ? "on" : "off"} />;
 }
 
 export function MediaImage({ id, className }: { id: string; className?: string }) {

@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, Eraser, Image as ImageIcon, Layers, MessageSquare, Pause, Play, SlidersHorizontal, Square, Timer, Volume2, VolumeX, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Eraser, Image as ImageIcon, Layers, MessageSquare, Pause, Play, SlidersHorizontal, Square, Repeat, Repeat1, Timer, Volume2, VolumeX, X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { FloatingPanel, TransitionEditor } from "@/components/presenter/transition-editor";
 import { mergeTransition, type TransitionKind } from "@/lib/live/transitions";
@@ -34,14 +34,15 @@ function SectionTitle({ children, right }: { children: React.ReactNode; right?: 
 function VideoAudioControl() {
   const { t } = useI18n();
   const live = useLive();
-  const audio = live.state.audio ?? { muted: false, volume: 1 };
+  const audio = live.state.audio ?? { muted: false, volume: 1, loop: true };
+  const loop = audio.loop !== false;
   const silent = audio.muted || audio.volume === 0;
   return (
     <div className="px-3 pb-3">
       <div className="flex items-center gap-2 rounded-lg bg-bg/60 px-2 py-1 ring-1 ring-border" role="group" aria-label={t("present.videoSound")}>
         <button
           type="button"
-          onClick={() => live.setAudio({ muted: !silent ? true : false, volume: audio.volume === 0 ? 1 : audio.volume })}
+          onClick={() => live.setAudio({ ...audio, muted: !silent ? true : false, volume: audio.volume === 0 ? 1 : audio.volume })}
           aria-pressed={!silent}
           aria-label={silent ? t("present.unmute") : t("present.mute")}
           title={silent ? t("present.unmute") : t("present.mute")}
@@ -57,11 +58,22 @@ function VideoAudioControl() {
           max={1}
           step={0.05}
           value={audio.muted ? 0 : audio.volume}
-          onChange={(e) => live.setAudio({ muted: false, volume: Number(e.target.value) })}
+          onChange={(e) => live.setAudio({ ...audio, muted: false, volume: Number(e.target.value) })}
           aria-label={t("present.volume")}
           className="min-w-0 flex-1 accent-[var(--accent)]"
         />
         <span className="w-8 text-right text-[11px] tabular-nums text-muted">{Math.round((audio.muted ? 0 : audio.volume) * 100)}%</span>
+        <button
+          type="button"
+          onClick={() => live.setAudio({ ...audio, loop: !loop })}
+          aria-pressed={loop}
+          title={loop ? t("present.loopOn") : t("present.loopOff")}
+          className={cn("press flex h-7 items-center gap-1 rounded-md px-2 text-[11px]", loop ? "text-accent" : "text-muted hover:text-fg")}
+          data-testid="video-loop"
+        >
+          {loop ? <Repeat className="size-4" /> : <Repeat1 className="size-4" />}
+          {loop ? t("present.loop") : t("present.once")}
+        </button>
       </div>
     </div>
   );

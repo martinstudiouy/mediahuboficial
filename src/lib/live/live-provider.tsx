@@ -269,7 +269,7 @@ export function readAudioPref(): LiveState["audio"] | null {
     const raw = localStorage.getItem(AUDIO_PREF_KEY);
     if (!raw) return null;
     const a = JSON.parse(raw) as Partial<LiveState["audio"]>;
-    return { muted: !!a.muted, volume: typeof a.volume === "number" ? Math.max(0, Math.min(1, a.volume)) : 1 };
+    return { muted: !!a.muted, volume: typeof a.volume === "number" ? Math.max(0, Math.min(1, a.volume)) : 1, loop: a.loop !== false };
   } catch {
     return null;
   }

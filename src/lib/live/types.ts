@@ -141,7 +141,7 @@ export interface LiveState {
   /** Stickers sobre la salida. */
   stickers: PlacedSticker[];
   /** Sonido de los videos en la salida. */
-  audio: { muted: boolean; volume: number };
+  audio: { muted: boolean; volume: number; /** false = el video se reproduce una vez y queda en el último cuadro. */ loop?: boolean };
   updatedAt: number;
 }
 
@@ -165,7 +165,7 @@ export const INITIAL_LIVE: LiveState = {
   transitionsAdvanced: false,
   countdown: null,
   stickers: [],
-  audio: { muted: false, volume: 1 },
+  audio: { muted: false, volume: 1, loop: true },
   updatedAt: 0,
 };
 

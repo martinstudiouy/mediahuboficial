@@ -15,9 +15,11 @@ export interface VideoAudio {
   muted: boolean;
   /** 0 a 1. */
   volume: number;
+  /** Repetir en bucle (por defecto sí). */
+  loop?: boolean;
 }
 
-export const DEFAULT_AUDIO: VideoAudio = { muted: false, volume: 1 };
+export const DEFAULT_AUDIO: VideoAudio = { muted: false, volume: 1, loop: true };
 
 const Ctx = createContext<VideoAudio | null>(null);
 

@@ -1044,4 +1044,8 @@ export const pt: Dictionary = {
   "present.mute": "Silenciar vídeos",
   "present.unmute": "Ativar som dos vídeos",
   "present.volume": "Volume",
+  "present.loop": "Repetir",
+  "present.once": "Uma vez",
+  "present.loopOn": "Os vídeos se repetem. Toque para tocar uma só vez.",
+  "present.loopOff": "Os vídeos tocam uma vez e param no último quadro. Toque para repetir.",
 };

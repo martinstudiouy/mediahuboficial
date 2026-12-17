@@ -1042,6 +1042,10 @@ export const es = {
   "present.mute": "Silenciar videos",
   "present.unmute": "Activar sonido de videos",
   "present.volume": "Volumen",
+  "present.loop": "Repetir",
+  "present.once": "Una vez",
+  "present.loopOn": "Los videos se repiten. Tocá para reproducirlos una sola vez.",
+  "present.loopOff": "Los videos se reproducen una vez y quedan en el último cuadro. Tocá para repetirlos.",
 };
 
 export type Dictionary = Record<keyof typeof es, string>;

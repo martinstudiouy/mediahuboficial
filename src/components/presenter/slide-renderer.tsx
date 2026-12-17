@@ -6,9 +6,11 @@ import { AnimatedLines, BackgroundTransition, TransitionLayer } from "@/componen
 import { DEFAULT_TRANSITION, effectiveTransition, mergeTransition, type TransitionSpec } from "@/lib/live/transitions";
 import { BackgroundLayer, MediaImage } from "@/components/media/background-layer";
 import { DEFAULT_KIT, fontStack, resolveColor, type BrandKitData, type TextRole } from "@/lib/brand/kit";
-import type { Background, CountdownState, PlacedSticker, Slide } from "@/lib/live/types";
+import type { Background, CountdownState, LowerThirdState, PlacedSticker, Slide } from "@/lib/live/types";
 import { CountdownView } from "@/components/scene/countdown-view";
 import { StickerLayer } from "@/components/scene/sticker";
+import { DesignLayer } from "@/components/design/design-layer";
+import { LowerThirdView } from "@/components/design/lower-third";
 import { LogoMark } from "@/components/brand";
 import { cn } from "@/lib/utils";
 import { countdownTemplate } from "@/lib/scene/countdown";
@@ -38,6 +40,8 @@ interface Props {
   countdown?: CountdownState | null;
   /** Stickers de la salida (los del anuncio vienen en la diapositiva). */
   stickers?: PlacedSticker[];
+  /** Tercio inferior al aire. */
+  lowerThird?: LowerThirdState | null;
 }
 
 /** Estilo CSS de un rol de texto del kit (letras, versículo, referencia, título, anuncio). */
@@ -82,6 +86,7 @@ export function SlideRenderer({
   transitionsAdvanced = false,
   countdown = null,
   stickers,
+  lowerThird = null,
 }: Props) {
   const reducedMotion = useReducedMotion() ?? false;
   const spec = effectiveTransition(mergeTransition(transition, slide?.transition), { advanced: transitionsAdvanced, reducedMotion });
@@ -121,7 +126,9 @@ export function SlideRenderer({
   };
   const logoId = brand.logos.light ?? brand.logos.dark ?? null;
 
-  const content = showText && isAnnouncement ? (
+  const content = showText && isAnnouncement && slide.design ? (
+    <DesignLayer design={slide.design} brand={brand} animate={animate} />
+  ) : showText && isAnnouncement ? (
     <div className={cn("flex h-full w-full", layout === "split" ? "flex-row" : "flex-col")}>
       {slide.mediaId && layout !== "text" ? (
         <div className={cn("relative overflow-hidden", layout === "split" ? "h-full w-1/2" : "absolute inset-0")}>
@@ -207,8 +214,9 @@ export function SlideRenderer({
       ) : (
         <div className="absolute inset-0">{content}</div>
       )}
-      {!blackout && !logo && !fullCountdown ? <StickerLayer key={slide?.id ?? "none"} stickers={showText ? slide?.stickers : undefined} animate={animate} /> : null}
+      {!blackout && !logo && !fullCountdown ? <StickerLayer key={slide?.id ?? "none"} stickers={showText && !slide?.design ? slide?.stickers : undefined} animate={animate} /> : null}
       {!blackout ? <StickerLayer stickers={stickers} animate={animate} /> : null}
+      {!blackout ? <LowerThirdView state={lowerThird} brand={brand} animate={animate} /> : null}
       {countdown && !blackout ? <CountdownView countdown={countdown} brand={brand} still={!animate} /> : null}
       {brand.logos.watermark && !blackout && !logo ? (
         <MediaImage id={brand.logos.watermark} className="pointer-events-none absolute right-[2.5cqw] top-[3cqh] h-[7cqh] w-auto object-contain opacity-50" />

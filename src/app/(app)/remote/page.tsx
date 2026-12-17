@@ -57,6 +57,7 @@ export default function RemotePage() {
             transitionsAdvanced={state.transitionsAdvanced}
             countdown={state.countdown}
             stickers={state.stickers}
+          lowerThird={state.lowerThird}
           />
         </div>
         <p className="truncate text-sm text-muted">

@@ -91,6 +91,7 @@ export default function PresentPage() {
           transitionsAdvanced={state.transitionsAdvanced}
           countdown={state.countdown}
           stickers={state.stickers}
+          lowerThird={state.lowerThird}
           className="h-full"
         />
         </VideoAudioProvider>

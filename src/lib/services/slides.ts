@@ -1,3 +1,4 @@
+import { designTitle } from "@/lib/design/ops";
 import { slideStyle } from "@/lib/songs/style";
 import { loadBible, getPassage, splitPassage } from "@/lib/bible/data";
 import { cleanOverride } from "@/lib/live/transitions";
@@ -96,12 +97,13 @@ async function baseSlides(item: ServiceItem, songs: Map<string, Song>, opts: Sli
         kind: "announcement" as const,
         lines: s.title ? [s.title] : [],
         subtitle: s.body || undefined,
-        label: s.title || `${deck.name} ${i + 1}`,
+        label: (s.design ? designTitle(s.design) : s.title) || `${deck.name} ${i + 1}`,
         group: "announcement" as const,
         mediaId: s.media_id ?? undefined,
         background: s.background,
         layout: s.layout,
         stickers: s.stickers?.length ? s.stickers : undefined,
+        design: s.design,
       }));
     }
   }

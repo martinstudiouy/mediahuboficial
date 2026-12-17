@@ -1,6 +1,6 @@
 "use client";
 
-import { Layers, Pause, Play, Plus, Square, Sticker as StickerIcon, Timer, Trash2, Wallpaper, X } from "lucide-react";
+import { Captions, Layers, Pause, Play, Plus, Square, Sticker as StickerIcon, Timer, Trash2, Wallpaper, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { LoopCanvas } from "@/components/media/loop-canvas";
 import { Slider } from "@/components/media/cine-editor";
@@ -18,10 +18,11 @@ import { STICKER_ANIMS, STICKER_CATEGORIES, STICKERS, type StickerCategory } fro
 import { cn, uid } from "@/lib/utils";
 import { useWorkspace } from "@/lib/workspace/workspace-provider";
 import { CountdownView } from "./countdown-view";
+import { LowerThirdSegment } from "./lower-third-panel";
 import { StickerArt } from "./sticker";
 import { useNow } from "@/components/presenter/output-panel";
 
-type Segment = "backgrounds" | "countdown" | "stickers";
+type Segment = "backgrounds" | "countdown" | "stickers" | "props";
 
 /** Pestaña "Escena" de la cabina: fondos listos, capas, cuentas regresivas y stickers. */
 export function ScenePanel() {
@@ -33,8 +34,8 @@ export function ScenePanel() {
   };
   return (
     <div className="flex min-h-0 flex-1 flex-col" data-testid="scene-panel">
-      <div className="flex gap-1 px-2 pt-2" role="tablist" aria-label={t("scene.title")}>
-        {(["backgrounds", "countdown", "stickers"] as const).map((s) => (
+      <div className="flex flex-wrap gap-1 px-2 pt-2" role="tablist" aria-label={t("scene.title")}>
+        {(["backgrounds", "countdown", "stickers", "props"] as const).map((s) => (
           <button
             key={s}
             role="tab"
@@ -45,13 +46,13 @@ export function ScenePanel() {
               seg === s ? "bg-accent text-white" : "bg-surface-2 text-muted hover:text-fg",
             )}
           >
-            {s === "backgrounds" ? <Wallpaper /> : s === "countdown" ? <Timer /> : <StickerIcon />}
+            {s === "backgrounds" ? <Wallpaper /> : s === "countdown" ? <Timer /> : s === "stickers" ? <StickerIcon /> : <Captions />}
             {t(`scene.${s}`)}
           </button>
         ))}
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto p-2">
-        {seg === "backgrounds" ? <BackgroundsSegment /> : seg === "countdown" ? <CountdownSegment /> : <StickersSegment />}
+        {seg === "backgrounds" ? <BackgroundsSegment /> : seg === "countdown" ? <CountdownSegment /> : seg === "stickers" ? <StickersSegment /> : <LowerThirdSegment />}
       </div>
     </div>
   );

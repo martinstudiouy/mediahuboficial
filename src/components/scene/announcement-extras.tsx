@@ -1,7 +1,7 @@
 "use client";
 
 import { LayoutTemplate, X } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { SlideRenderer } from "@/components/presenter/slide-renderer";
 import { Slider } from "@/components/media/cine-editor";
 import { Button } from "@/components/ui/button";
@@ -18,7 +18,14 @@ import { PositionGrid } from "./scene-panel";
 import { StickerArt } from "./sticker";
 
 /** Botón + ventana de plantillas worship para anuncios. */
-export function AnnouncementTemplatesButton({ onAdd }: { onAdd: (slide: AnnouncementSlide) => void }) {
+export function AnnouncementTemplatesButton({
+  onAdd,
+  before,
+}: {
+  onAdd: (slide: AnnouncementSlide) => void;
+  /** Secciones de arriba (diseños libres y plantillas propias). Reciben cómo cerrar la ventana. */
+  before?: (close: () => void) => ReactNode;
+}) {
   const { t } = useI18n();
   const live = useLive();
   const [open, setOpen] = useState(false);
@@ -52,7 +59,10 @@ export function AnnouncementTemplatesButton({ onAdd }: { onAdd: (slide: Announce
       </button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent title={t("ann.tpl.title")} description={t("ann.tpl.body")} className="max-w-4xl">
-          <div className="grid max-h-[65vh] grid-cols-2 gap-3 overflow-y-auto pr-1 sm:grid-cols-3">
+          <div className="max-h-[70vh] overflow-y-auto pr-1">
+          {before ? before(() => setOpen(false)) : null}
+          {before ? <h3 className="label-tech mb-2 mt-5">{t("ann.tpl.quick")}</h3> : null}
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             {previews.map((p) => (
               <button
                 key={p.id}
@@ -70,6 +80,7 @@ export function AnnouncementTemplatesButton({ onAdd }: { onAdd: (slide: Announce
                 <span className="mt-1 block text-[12px] text-muted group-hover:text-fg">{t(`ann.tpl.${p.id}.name` as MessageKey)}</span>
               </button>
             ))}
+          </div>
           </div>
         </DialogContent>
       </Dialog>

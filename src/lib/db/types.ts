@@ -130,7 +130,17 @@ export interface LibraryMeta {
   _syncError?: string | null;
 }
 
-export type LibraryTable = "folders" | "loops" | "decks" | "media" | "brand";
+export type LibraryTable = "folders" | "loops" | "decks" | "media" | "brand" | "templates";
+
+/** Plantilla de diseño o tercio inferior guardado por la iglesia (fase 3). */
+export interface DesignTemplateRecord extends LibraryMeta {
+  id: string;
+  workspace_id: string;
+  name: string;
+  kind: "announcement" | "lower_third";
+  data: import("@/lib/design/types").DesignTemplateData;
+  created_at: string;
+}
 
 /** Kit de marca del espacio (uno por espacio: id = id del espacio). */
 export interface BrandKitRecord extends LibraryMeta, BrandKitData {
@@ -192,6 +202,8 @@ export interface AnnouncementSlide {
   background: Background | null;
   /** Stickers sobre el anuncio (fase 2). */
   stickers?: PlacedSticker[];
+  /** Diseño libre (fase 3, editor tipo Canva). Si está, reemplaza lo anterior. */
+  design?: import("@/lib/design/types").Design;
 }
 
 export interface AnnouncementDeck extends LibraryMeta {

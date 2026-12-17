@@ -3,7 +3,7 @@
 import { LimitCrown } from "@/components/app-shell/plan-crown";
 import { UpgradeNotice } from "@/components/app-shell/upgrade-notice";
 import { canAdd } from "@/lib/plans";
-import { Megaphone, Play, Plus, Square, Trash2, Upload } from "lucide-react";
+import { Megaphone, PenTool, Play, Plus, Square, Trash2, Undo2, Upload } from "lucide-react";
 import { useRef, useState } from "react";
 import { LoopCanvas } from "@/components/media/loop-canvas";
 import { SlideRenderer } from "@/components/presenter/slide-renderer";
@@ -32,6 +32,10 @@ import {
   useMediaUrl,
 } from "@/lib/media/store";
 import { cn } from "@/lib/utils";
+import { DesignEditor } from "@/components/design/design-editor";
+import { CanvaImportButton, DesignTemplateSections, SaveTemplateButton } from "@/components/design/design-tools";
+import { designTitle, newText, slideToDesign } from "@/lib/design/ops";
+import type { Design } from "@/lib/design/types";
 import { useWorkspace } from "@/lib/workspace/workspace-provider";
 
 function Thumb({ id }: { id: string }) {
@@ -60,11 +64,21 @@ function DeckEditor({ deck }: { deck: AnnouncementDeck }) {
     void updateDeckSlides(deck.id, (all) => all.map((s) => (s.id === slideId ? { ...s, ...p } : s)));
   };
 
+  // Diapositiva nueva: lienzo libre con un título para empezar.
   const addSlide = () => {
-    const s = newAnnouncementSlide();
+    const title = newText("title", t("design.default.title"));
+    const s = { ...newAnnouncementSlide(), title: title.text ?? "", design: [title] };
     void updateDeckSlides(deck.id, (all) => [...all, s]);
     setSelected(s.id);
   };
+
+  const addSlides = (list: AnnouncementSlide[]) => {
+    if (!list.length) return;
+    void updateDeckSlides(deck.id, (all) => [...all, ...list]);
+    setSelected(list[0].id);
+  };
+
+  const setDesign = (design: Design) => patchSlide({ design, title: designTitle(design) });
 
   const removeSlide = (id: string) => {
     const rest = deck.slides.filter((s) => s.id !== id);
@@ -90,6 +104,32 @@ function DeckEditor({ deck }: { deck: AnnouncementDeck }) {
   if (slide?.background && !bgOptions.some((o) => o.bg?.id === slide.background!.id)) {
     bgOptions.push({ key: slide.background.id, label: slide.background.name, bg: slide.background });
   }
+
+  const bgControl = slide ? (
+    <div>
+              <Label htmlFor="ann-bg">{t("ann.slideBg")}</Label>
+              <div className="flex items-center gap-2">
+                <Select
+                  id="ann-bg"
+                  value={slide.background?.id ?? "live"}
+                  onChange={(e) => patchSlide({ background: bgOptions.find((o) => o.key === e.target.value || o.bg?.id === e.target.value)?.bg ?? null })}
+                >
+                  {bgOptions.map((o) => (
+                    <option key={o.key} value={o.bg?.id ?? "live"}>
+                      {o.label}
+                    </option>
+                  ))}
+                </Select>
+                {slide.background?.kind === "loop" ? (
+                  <span className="block aspect-video w-20 shrink-0 overflow-hidden rounded">
+                    <LoopCanvas config={slide.background.loop} still maxWidth={160} />
+                  </span>
+                ) : slide.background?.kind === "color" ? (
+                  <span className="block aspect-video w-20 shrink-0 rounded" style={{ background: slide.background.color }} />
+                ) : null}
+              </div>
+            </div>
+  ) : null;
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -159,18 +199,65 @@ function DeckEditor({ deck }: { deck: AnnouncementDeck }) {
             void updateDeckSlides(deck.id, (all) => [...all, ns]);
             setSelected(ns.id);
           }}
+          before={(close) => <DesignTemplateSections workspaceId={wsId} onAdd={(ns) => addSlides([ns])} close={close} />}
         />
+        <CanvaImportButton workspaceId={wsId} onAdd={addSlides} />
         <button onClick={addSlide} className="flex aspect-video w-44 shrink-0 flex-col items-center justify-center gap-1 rounded-md border border-dashed border-border text-[12px] text-muted hover:border-muted hover:text-fg">
           <Plus className="size-5" /> {t("ann.addSlide")}
         </button>
       </div>
 
-      {slide ? (
+      {slide?.design ? (
+        <DesignEditor
+          key={slide.id}
+          value={slide.design}
+          onChange={setDesign}
+          brand={live.state.brand}
+          backdrop={<SlideRenderer slide={{ ...slides[index], design: [] }} brand={live.state.brand} background={live.state.background} />}
+          images={images.map((m) => ({ id: m.id, name: m.name }))}
+          onUpload={async (f) => {
+            try {
+              return (await addMediaFile(wsId, f)).id;
+            } catch {
+              toast(t("media.unsupported"));
+              return null;
+            }
+          }}
+          toolbarExtra={<SaveTemplateButton workspaceId={wsId} design={slide.design} background={slide.background} defaultName={designTitle(slide.design) || deck.name} />}
+          panelExtra={
+            <section className="space-y-3 rounded-xl border border-border bg-surface p-3">
+              {bgControl}
+              <div className="flex flex-wrap gap-2">
+                <Button size="sm" variant="ghost" onClick={() => patchSlide({ design: undefined })} data-testid="back-to-quick" title={t("design.backToQuickHint")}>
+                  <Undo2 /> {t("design.backToQuick")}
+                </Button>
+                {deck.slides.length > 1 ? (
+                  <Button variant="danger" size="sm" onClick={() => removeSlide(slide.id)}>
+                    <Trash2 /> {t("common.delete")}
+                  </Button>
+                ) : null}
+              </div>
+            </section>
+          }
+        />
+      ) : slide ? (
         <div className="grid min-h-0 flex-1 gap-6 overflow-y-auto p-5 xl:grid-cols-[minmax(0,1fr)_360px]">
           <div className="self-start overflow-hidden rounded-xl shadow-xl shadow-black/40">
             <SlideRenderer slide={slides[index]} brand={live.state.brand} background={live.state.background} />
           </div>
           <div className="space-y-4">
+            <button
+              type="button"
+              onClick={() => setDesign(slideToDesign(slide))}
+              className="press flex w-full items-center gap-3 rounded-xl bg-gradient-to-r from-accent to-[#A996FF] px-4 py-3 text-left text-white shadow-lg shadow-accent/20 transition hover:brightness-110"
+              data-testid="open-canvas"
+            >
+              <PenTool className="size-5 shrink-0" />
+              <span>
+                <span className="block text-sm font-semibold">{t("design.openCanvas")}</span>
+                <span className="block text-[12px] opacity-85">{t("design.openCanvasHint")}</span>
+              </span>
+            </button>
             <div>
               <Label htmlFor="ann-title">{t("ann.headline")}</Label>
               <Input id="ann-title" key={`${slide.id}-t`} defaultValue={slide.title} onChange={(e) => patchSlide({ title: e.target.value })} placeholder={t("ph.annTitle")} />
@@ -236,29 +323,7 @@ function DeckEditor({ deck }: { deck: AnnouncementDeck }) {
                 ))}
               </div>
             </div>
-            <div>
-              <Label htmlFor="ann-bg">{t("ann.slideBg")}</Label>
-              <div className="flex items-center gap-2">
-                <Select
-                  id="ann-bg"
-                  value={slide.background?.id ?? "live"}
-                  onChange={(e) => patchSlide({ background: bgOptions.find((o) => o.key === e.target.value || o.bg?.id === e.target.value)?.bg ?? null })}
-                >
-                  {bgOptions.map((o) => (
-                    <option key={o.key} value={o.bg?.id ?? "live"}>
-                      {o.label}
-                    </option>
-                  ))}
-                </Select>
-                {slide.background?.kind === "loop" ? (
-                  <span className="block aspect-video w-20 shrink-0 overflow-hidden rounded">
-                    <LoopCanvas config={slide.background.loop} still maxWidth={160} />
-                  </span>
-                ) : slide.background?.kind === "color" ? (
-                  <span className="block aspect-video w-20 shrink-0 rounded" style={{ background: slide.background.color }} />
-                ) : null}
-              </div>
-            </div>
+            {bgControl}
             <AnnouncementStickers value={slide.stickers ?? []} onChange={(stickers) => patchSlide({ stickers })} />
             {deck.slides.length > 1 ? (
               <Button variant="danger" size="sm" onClick={() => removeSlide(slide.id)}>

@@ -14,6 +14,7 @@ import { ensureMediaDownloaded } from "@/lib/sync/library";
 import type { AnnouncementDeck, AnnouncementSlide, FolderRecord, LibraryTable, LoopRecord, MediaRecord } from "@/lib/db/types";
 import { DEFAULT_LOOP, type LoopConfig } from "@/lib/loops/presets";
 import { uid } from "@/lib/utils";
+import { designTitle } from "@/lib/design/ops";
 
 export const MAX_MEDIA_BYTES = 300 * 1024 * 1024;
 
@@ -319,12 +320,13 @@ export function deckToSlides(deck: AnnouncementDeck) {
     kind: "announcement" as const,
     lines: s.title ? [s.title] : [],
     subtitle: s.body || undefined,
-    label: s.title || `${deck.name} ${i + 1}`,
+    label: (s.design ? designTitle(s.design) : s.title) || `${deck.name} ${i + 1}`,
     group: "announcement" as const,
     mediaId: s.media_id ?? undefined,
     background: s.background,
     layout: s.layout,
     stickers: s.stickers?.length ? s.stickers : undefined,
+    design: s.design,
   }));
 }
 
@@ -417,7 +419,7 @@ export async function deleteFolder(id: string): Promise<void> {
   emitWrite();
 }
 
-export type LibraryItemRef = { table: Exclude<LibraryTable, "folders" | "brand">; id: string };
+export type LibraryItemRef = { table: Exclude<LibraryTable, "folders" | "brand" | "templates">; id: string };
 
 export async function moveToFolder(ref: LibraryItemRef, folderId: string | null): Promise<void> {
   const table = itemTable(ref.table) as unknown as { update: (id: string, p: object) => Promise<number> };

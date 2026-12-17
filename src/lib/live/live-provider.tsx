@@ -3,8 +3,9 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createLiveBus, persistLiveState, readPersistedLiveState, type LiveBus } from "./channel";
 import { DEFAULT_KIT, type BrandKitData } from "@/lib/brand/kit";
+import { uid } from "@/lib/utils";
 import { DEFAULT_TRANSITION, mergeTransition, type TransitionSpec } from "./transitions";
-import { INITIAL_LIVE, type Background, type CountdownState, type LiveState, type PlacedSticker, type RemoteCommand, type Slide } from "./types";
+import { INITIAL_LIVE, type Background, type CountdownState, type LiveState, type LowerThirdContent, type PlacedSticker, type RemoteCommand, type Slide } from "./types";
 
 type Pointer = { itemId: string | null; index: number };
 
@@ -35,6 +36,9 @@ interface LiveValue {
   stopCountdown: () => void;
   /** Stickers sobre la salida. */
   setStickers: (stickers: PlacedSticker[]) => void;
+  /** Muestra un tercio inferior (se oculta solo a los `autoHideSec` segundos si es > 0). */
+  showLowerThird: (content: LowerThirdContent, autoHideSec?: number) => void;
+  hideLowerThird: () => void;
   /** Sonido de los videos en la salida (se recuerda en este equipo). */
   setAudio: (audio: LiveState["audio"]) => void;
   startRotation: (deck: { id: string; name: string; intervalSec: number }, slides: Slide[]) => void;
@@ -98,6 +102,15 @@ export function LiveProvider({
       busRef.current = null;
     };
   }, [workspaceId]);
+
+  // Tercio inferior con tiempo: se oculta solo (si sigue siendo el mismo).
+  const ltId = state.lowerThird?.id;
+  const ltHideAt = state.lowerThird?.hideAt ?? null;
+  useEffect(() => {
+    if (!ltId || !ltHideAt) return;
+    const t = setTimeout(() => publish((s) => (s.lowerThird?.id === ltId ? { ...s, lowerThird: null } : s)), Math.max(0, ltHideAt - Date.now()));
+    return () => clearTimeout(t);
+  }, [ltId, ltHideAt, publish]);
 
   // Marca de agua y nombre del espacio siguen al plan/espacio activo.
   useEffect(() => {
@@ -172,7 +185,7 @@ export function LiveProvider({
       clearAll: () => {
         stopRotationTimer();
         setPointer({ itemId: null, index: -1 });
-        publish((s) => ({ ...s, slide: null, next: null, nav: null, rotation: null, background: null, blackout: false, logo: false, clearText: false, countdown: null, stickers: [] }));
+        publish((s) => ({ ...s, slide: null, next: null, nav: null, rotation: null, background: null, blackout: false, logo: false, clearText: false, countdown: null, stickers: [], lowerThird: null }));
       },
       setBackground: (background) => publish((s) => ({ ...s, background, blackout: false })),
       setStageMessage: (stageMessage) => publish((s) => ({ ...s, stageMessage })),
@@ -206,6 +219,13 @@ export function LiveProvider({
         publish((s) => (s.countdown && s.countdown.endsAt === null ? { ...s, countdown: { ...s.countdown, endsAt: Date.now() + s.countdown.remainingSec * 1000 } } : s)),
       stopCountdown: () => publish((s) => ({ ...s, countdown: null })),
       setStickers: (stickers) => publish((s) => ({ ...s, stickers })),
+      showLowerThird: (content, autoHideSec = 0) =>
+        publish((s) => ({
+          ...s,
+          blackout: false,
+          lowerThird: { ...content, id: uid(), hideAt: autoHideSec > 0 ? Date.now() + autoHideSec * 1000 : null },
+        })),
+      hideLowerThird: () => publish((s) => (s.lowerThird ? { ...s, lowerThird: null } : s)),
       setAudio: (audio) => {
         try {
           localStorage.setItem(AUDIO_PREF_KEY, JSON.stringify(audio));

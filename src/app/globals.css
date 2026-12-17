@@ -635,3 +635,40 @@ button:not(:disabled):active > svg,
 @media (prefers-reduced-motion: reduce) {
   .sound-bars i { animation: none; transform: scaleY(0.6); }
 }
+
+/* Diseño libre: animaciones de entrada de cada capa (fase 3). */
+.design-in { animation-duration: 0.75s; animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); animation-fill-mode: both; }
+.design-in-fade { animation-name: design-fade; }
+.design-in-rise { animation-name: design-rise; }
+.design-in-drop { animation-name: design-drop; }
+.design-in-pop { animation-name: design-pop; animation-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1); }
+.design-in-slide-left { animation-name: design-slide-left; }
+.design-in-slide-right { animation-name: design-slide-right; }
+.design-in-blur { animation-name: design-blur; }
+@keyframes design-fade { from { opacity: 0; } }
+@keyframes design-rise { from { opacity: 0; transform: translateY(6cqh); } }
+@keyframes design-drop { from { opacity: 0; transform: translateY(-6cqh); } }
+@keyframes design-pop { from { opacity: 0; transform: scale(0.6); } }
+@keyframes design-slide-left { from { opacity: 0; transform: translateX(-10cqw); } }
+@keyframes design-slide-right { from { opacity: 0; transform: translateX(10cqw); } }
+@keyframes design-blur { from { opacity: 0; filter: blur(2cqh); } }
+@media (prefers-reduced-motion: reduce) {
+  .design-in { animation: none; }
+}
+
+/* Campos compactos del editor de diseño. */
+.field {
+  border-radius: 0.5rem;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  padding-inline: 0.5rem;
+  font-size: 12px;
+  color: var(--fg);
+  transition: border-color 0.15s ease;
+}
+.field:focus { border-color: var(--accent); outline: none; }
+
+/* Menús emergentes del editor. */
+.menu-pop { animation: menu-pop 0.16s cubic-bezier(0.22, 1, 0.36, 1); transform-origin: top left; }
+@keyframes menu-pop { from { opacity: 0; transform: translateY(-4px) scale(0.97); } }
+@media (prefers-reduced-motion: reduce) { .menu-pop { animation: none; } }

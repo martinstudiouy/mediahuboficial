@@ -44,6 +44,31 @@ export interface Slide {
   ref?: { sectionId: string; index: number };
   /** Stickers propios de la diapositiva (anuncios). */
   stickers?: PlacedSticker[];
+  /** Diseño libre (editor tipo Canva). Si está, reemplaza título, texto, imagen y stickers. */
+  design?: import("@/lib/design/types").Design;
+}
+
+/** Estilos de tercio inferior (orador, mensaje, redes). */
+export type LowerThirdTemplate = "classic" | "pill" | "bold" | "minimal" | "news" | "split" | "card" | "neon";
+
+/** Lo que dice un tercio inferior y cómo se ve. */
+export interface LowerThirdContent {
+  template: LowerThirdTemplate;
+  /** Nombre del orador o texto principal. */
+  title: string;
+  /** Cargo, ministerio, @usuario… */
+  subtitle?: string;
+  side: "left" | "center" | "right";
+  /** Color de acento propio (si no, el primario del kit de marca). */
+  accent?: string;
+}
+
+/** Tercio inferior al aire. */
+export interface LowerThirdState extends LowerThirdContent {
+  /** Cambia cada vez que se muestra (para repetir la animación de entrada). */
+  id: string;
+  /** Se oculta solo a esta hora (ms), o nunca. */
+  hideAt?: number | null;
 }
 
 /** Modos de fusión de una animación sobre el fondo. */
@@ -140,6 +165,8 @@ export interface LiveState {
   countdown: CountdownState | null;
   /** Stickers sobre la salida. */
   stickers: PlacedSticker[];
+  /** Tercio inferior al aire (orador, mensaje, redes). */
+  lowerThird?: LowerThirdState | null;
   /** Sonido de los videos en la salida. */
   audio: { muted: boolean; volume: number; /** false = el video se reproduce una vez y queda en el último cuadro. */ loop?: boolean };
   updatedAt: number;
@@ -165,6 +192,7 @@ export const INITIAL_LIVE: LiveState = {
   transitionsAdvanced: false,
   countdown: null,
   stickers: [],
+  lowerThird: null,
   audio: { muted: false, volume: 1, loop: true },
   updatedAt: 0,
 };

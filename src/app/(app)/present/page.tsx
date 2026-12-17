@@ -1,6 +1,7 @@
 "use client";
 
-import { Maximize } from "lucide-react";
+import { Maximize, Volume2 } from "lucide-react";
+import { DEFAULT_AUDIO, unlockAudio, useAudioBlocked, VideoAudioProvider } from "@/lib/live/video-audio";
 import { useEffect, useRef, useState } from "react";
 import { SlideRenderer } from "@/components/presenter/slide-renderer";
 import { BrandFonts } from "@/lib/brand/store";
@@ -43,6 +44,18 @@ export default function PresentPage() {
     };
   }, []);
 
+  const audioBlocked = useAudioBlocked();
+  // Cualquier toque en la salida habilita el sonido si el navegador lo había bloqueado.
+  useEffect(() => {
+    const onTouch = () => unlockAudio();
+    window.addEventListener("pointerdown", onTouch);
+    window.addEventListener("keydown", onTouch);
+    return () => {
+      window.removeEventListener("pointerdown", onTouch);
+      window.removeEventListener("keydown", onTouch);
+    };
+  }, []);
+
   const enterFullscreen = () => void rootRef.current?.requestFullscreen?.().catch(() => undefined);
 
   useEffect(() => {
@@ -63,6 +76,7 @@ export default function PresentPage() {
       {/* Mantiene 16:9 centrado en cualquier pantalla. */}
       <div className="h-full max-h-[calc(100vw*9/16)] w-full max-w-[calc(100vh*16/9)]">
         <BrandFonts brand={state.brand} />
+        <VideoAudioProvider audio={state.audio ?? DEFAULT_AUDIO}>
         <SlideRenderer
           slide={state.slide}
           brand={state.brand}
@@ -79,7 +93,17 @@ export default function PresentPage() {
           stickers={state.stickers}
           className="h-full"
         />
+        </VideoAudioProvider>
       </div>
+      {audioBlocked ? (
+        <button
+          onClick={unlockAudio}
+          className="absolute bottom-6 left-1/2 flex -translate-x-1/2 items-center gap-2 rounded-full bg-[linear-gradient(135deg,#6E4BFF,#FF7A59)] px-5 py-2.5 text-[14px] font-semibold text-white shadow-2xl"
+          data-testid="unlock-audio"
+        >
+          <Volume2 className="size-4" /> {t("present.enableSound")}
+        </button>
+      ) : null}
       {!fullscreen && !cursorHidden ? (
         <button
           onClick={enterFullscreen}

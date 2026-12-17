@@ -1,7 +1,9 @@
 "use client";
 
 import type { Background, OverlayLayer } from "@/lib/live/types";
+import { useEffect, useRef } from "react";
 import { useMediaUrl } from "@/lib/media/store";
+import { reportAudioBlocked, useUnlockTick, useVideoAudio } from "@/lib/live/video-audio";
 import { LoopCanvas } from "./loop-canvas";
 
 /** Capa de fondo de la diapositiva: loop generativo, imagen/video local o color. */
@@ -34,11 +36,39 @@ function OverlayCanvas({ layer, still }: { layer: OverlayLayer; still: boolean }
 function MediaBackground({ id, type, still }: { id: string; type: "image" | "video"; still: boolean }) {
   const url = useMediaUrl(id, still ? "thumb" : "blob");
   if (!url) return null;
-  if (type === "video" && !still) {
-    return <video key={url} src={url} className="absolute inset-0 h-full w-full object-cover" autoPlay muted loop playsInline />;
-  }
+  if (type === "video" && !still) return <VideoBackground key={url} url={url} />;
   // eslint-disable-next-line @next/next/no-img-element
   return <img src={url} alt="" className="absolute inset-0 h-full w-full object-cover" />;
+}
+
+/** Video de fondo: en silencio salvo en la ventana de salida, que habilita el sonido. */
+function VideoBackground({ url }: { url: string }) {
+  const ref = useRef<HTMLVideoElement>(null);
+  const audio = useVideoAudio();
+  const tick = useUnlockTick();
+  const wantSound = !!audio && !audio.muted && audio.volume > 0;
+
+  useEffect(() => {
+    const v = ref.current;
+    if (!v) return;
+    v.volume = Math.max(0, Math.min(1, audio?.volume ?? 1));
+    if (!wantSound) {
+      v.muted = true;
+      void v.play().catch(() => undefined);
+      return;
+    }
+    v.muted = false;
+    v.play().catch((err: unknown) => {
+      // El navegador no deja arrancar con sonido sin un toque: sigue en silencio y avisa.
+      if (err instanceof DOMException && err.name === "NotAllowedError") {
+        v.muted = true;
+        void v.play().catch(() => undefined);
+        reportAudioBlocked();
+      }
+    });
+  }, [wantSound, audio?.volume, tick]);
+
+  return <video ref={ref} src={url} className="absolute inset-0 h-full w-full object-cover" autoPlay muted loop playsInline data-video-sound={wantSound ? "on" : "off"} />;
 }
 
 export function MediaImage({ id, className }: { id: string; className?: string }) {

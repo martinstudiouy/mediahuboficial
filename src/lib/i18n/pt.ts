@@ -1039,4 +1039,9 @@ export const pt: Dictionary = {
   "ann.tpl.thanks.body": "Esperamos você no próximo domingo",
   "ann.black": "Preto",
   "cine.p.fiesta": "Festa",
+  "present.enableSound": "Toque para ativar o som dos vídeos",
+  "present.videoSound": "Som dos vídeos",
+  "present.mute": "Silenciar vídeos",
+  "present.unmute": "Ativar som dos vídeos",
+  "present.volume": "Volume",
 };

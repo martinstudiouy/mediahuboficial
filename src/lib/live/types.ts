@@ -140,6 +140,8 @@ export interface LiveState {
   countdown: CountdownState | null;
   /** Stickers sobre la salida. */
   stickers: PlacedSticker[];
+  /** Sonido de los videos en la salida. */
+  audio: { muted: boolean; volume: number };
   updatedAt: number;
 }
 
@@ -163,6 +165,7 @@ export const INITIAL_LIVE: LiveState = {
   transitionsAdvanced: false,
   countdown: null,
   stickers: [],
+  audio: { muted: false, volume: 1 },
   updatedAt: 0,
 };
 

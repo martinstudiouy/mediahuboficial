@@ -1037,6 +1037,11 @@ export const es = {
   "ann.tpl.thanks.body": "Te esperamos el próximo domingo",
   "ann.black": "Negro",
   "cine.p.fiesta": "Fiesta",
+  "present.enableSound": "Tocá para activar el sonido de los videos",
+  "present.videoSound": "Sonido de videos",
+  "present.mute": "Silenciar videos",
+  "present.unmute": "Activar sonido de videos",
+  "present.volume": "Volumen",
 };
 
 export type Dictionary = Record<keyof typeof es, string>;

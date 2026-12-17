@@ -35,6 +35,8 @@ interface LiveValue {
   stopCountdown: () => void;
   /** Stickers sobre la salida. */
   setStickers: (stickers: PlacedSticker[]) => void;
+  /** Sonido de los videos en la salida (se recuerda en este equipo). */
+  setAudio: (audio: LiveState["audio"]) => void;
   startRotation: (deck: { id: string; name: string; intervalSec: number }, slides: Slide[]) => void;
   stopRotation: () => void;
   /** El operador registra cómo responder a "siguiente/anterior" del control remoto. */
@@ -80,7 +82,7 @@ export function LiveProvider({
   useEffect(() => {
     const persisted = readPersistedLiveState();
     // Una rotación no sobrevive a la recarga: su reloj vive en esta ventana.
-    const restored = { ...persisted, rotation: null, transition: readTransitionPref() ?? persisted.brand?.transition ?? DEFAULT_TRANSITION };
+    const restored = { ...persisted, rotation: null, audio: readAudioPref() ?? persisted.audio ?? INITIAL_LIVE.audio, transition: readTransitionPref() ?? persisted.brand?.transition ?? DEFAULT_TRANSITION };
     // eslint-disable-next-line react-hooks/set-state-in-effect -- hidrata desde almacenamiento del navegador al montar
     setState(restored);
     stateRef.current = restored;
@@ -204,6 +206,14 @@ export function LiveProvider({
         publish((s) => (s.countdown && s.countdown.endsAt === null ? { ...s, countdown: { ...s.countdown, endsAt: Date.now() + s.countdown.remainingSec * 1000 } } : s)),
       stopCountdown: () => publish((s) => ({ ...s, countdown: null })),
       setStickers: (stickers) => publish((s) => ({ ...s, stickers })),
+      setAudio: (audio) => {
+        try {
+          localStorage.setItem(AUDIO_PREF_KEY, JSON.stringify(audio));
+        } catch {
+          // sin almacenamiento: vale solo para esta sesión
+        }
+        publish((s) => ({ ...s, audio }));
+      },
       startRotation: (deck, slides) => {
         if (slides.length === 0) return;
         stopRotationTimer();
@@ -252,6 +262,18 @@ export function LiveProvider({
 }
 
 const TRANSITION_PREF_KEY = "mediahub-transition";
+const AUDIO_PREF_KEY = "mediahub-video-audio";
+
+export function readAudioPref(): LiveState["audio"] | null {
+  try {
+    const raw = localStorage.getItem(AUDIO_PREF_KEY);
+    if (!raw) return null;
+    const a = JSON.parse(raw) as Partial<LiveState["audio"]>;
+    return { muted: !!a.muted, volume: typeof a.volume === "number" ? Math.max(0, Math.min(1, a.volume)) : 1 };
+  } catch {
+    return null;
+  }
+}
 
 function readTransitionPref(): TransitionSpec | null {
   try {

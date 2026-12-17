@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, Eraser, Image as ImageIcon, Layers, MessageSquare, Pause, Play, SlidersHorizontal, Square, Repeat, Repeat1, Timer, Volume2, VolumeX, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Eraser, Image as ImageIcon, Layers, MessageSquare, Pause, Play, SlidersHorizontal, Square, Repeat, Repeat1, RotateCcw, Timer, Volume2, VolumeX, X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { FloatingPanel, TransitionEditor } from "@/components/presenter/transition-editor";
 import { mergeTransition, type TransitionKind } from "@/lib/live/transitions";
@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Kbd } from "@/components/ui/misc";
 import { useI18n } from "@/lib/i18n";
 import { timerRemaining, useLive } from "@/lib/live/live-provider";
+import { formatVideoTime, restartLiveVideo, seekLiveVideo, useVideoProgress } from "@/lib/live/video-progress";
 import { cn, formatDuration, parseDuration } from "@/lib/utils";
 
 export function useNow(intervalMs = 500): number {
@@ -75,6 +76,48 @@ function VideoAudioControl() {
           {loop ? t("present.loop") : t("present.once")}
         </button>
       </div>
+      <VideoTimeline />
+    </div>
+  );
+}
+
+/** Línea de tiempo del video al aire, según lo que avisa la salida. */
+function VideoTimeline() {
+  const { t } = useI18n();
+  const p = useVideoProgress();
+  const now = useNow(250);
+  if (!p || p.duration <= 0) return null;
+  const running = !p.paused && !p.ended;
+  const time = Math.min(p.duration, p.time + (running ? Math.max(0, now - p.at) / 1000 : 0));
+  const pct = (time / p.duration) * 100;
+  return (
+    <div className="mt-1.5 flex items-center gap-2 rounded-lg bg-bg/60 px-2 py-1.5 ring-1 ring-border" data-testid="video-timeline">
+      <button
+        type="button"
+        onClick={restartLiveVideo}
+        title={t("present.videoRestart")}
+        aria-label={t("present.videoRestart")}
+        className="press flex size-6 shrink-0 items-center justify-center rounded-md text-muted hover:text-fg"
+        data-testid="video-restart"
+      >
+        <RotateCcw className="size-3.5" />
+      </button>
+      <span className="w-10 shrink-0 text-[11px] tabular-nums text-fg" data-testid="video-time">{formatVideoTime(time)}</span>
+      <input
+        type="range"
+        min={0}
+        max={p.duration}
+        step={0.1}
+        value={time}
+        onChange={(e) => seekLiveVideo(Number(e.target.value))}
+        aria-label={t("present.videoPosition")}
+        className="video-timeline min-w-0 flex-1"
+        style={{ "--pct": `${pct}%` } as React.CSSProperties}
+        data-testid="video-seek"
+      />
+      <span className="w-12 shrink-0 text-right text-[11px] tabular-nums text-muted" title={t("present.videoRemaining")}>
+        {p.ended ? t("present.videoEnded") : `-${formatVideoTime(p.duration - time)}`}
+      </span>
     </div>
   );
 }

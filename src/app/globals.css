@@ -587,3 +587,31 @@ button:not(:disabled):active > svg,
   .sticker-in, .sticker-float, .sticker-pulse, .sticker-pop, .sticker-spin, .sticker-swing { animation: none; }
 }
 .countdown-done { animation: sticker-in 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+
+/* Línea de tiempo del video al aire (cabina). */
+.video-timeline {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--live, #ff7a59) var(--pct, 0%), color-mix(in oklab, var(--fg) 15%, transparent) var(--pct, 0%));
+  cursor: pointer;
+}
+.video-timeline::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 0 0 2px var(--live, #ff7a59);
+  transition: transform 0.15s ease;
+}
+.video-timeline:hover::-webkit-slider-thumb { transform: scale(1.25); }
+.video-timeline::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border: 0;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 0 0 2px var(--live, #ff7a59);
+}

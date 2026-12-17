@@ -1048,4 +1048,8 @@ export const en: Dictionary = {
   "present.once": "Once",
   "present.loopOn": "Videos loop. Tap to play them once.",
   "present.loopOff": "Videos play once and hold the last frame. Tap to loop them.",
+  "present.videoRestart": "Restart the video",
+  "present.videoPosition": "Position of the live video",
+  "present.videoRemaining": "Time remaining",
+  "present.videoEnded": "Ended",
 };

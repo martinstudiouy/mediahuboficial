@@ -1046,6 +1046,10 @@ export const es = {
   "present.once": "Una vez",
   "present.loopOn": "Los videos se repiten. Tocá para reproducirlos una sola vez.",
   "present.loopOff": "Los videos se reproducen una vez y quedan en el último cuadro. Tocá para repetirlos.",
+  "present.videoRestart": "Volver a empezar el video",
+  "present.videoPosition": "Posición del video al aire",
+  "present.videoRemaining": "Tiempo restante",
+  "present.videoEnded": "Terminó",
 };
 
 export type Dictionary = Record<keyof typeof es, string>;

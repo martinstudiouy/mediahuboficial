@@ -43,4 +43,20 @@ test("los videos suenan solo en la salida, con silenciar y volumen desde la cabi
   await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.loop)).toBe(false);
   await page.getByTestId("video-loop").click();
   await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.loop)).toBe(true);
+
+  // Línea de tiempo en la cabina: muestra por dónde va, salta y vuelve a empezar.
+  const timeline = page.getByTestId("video-timeline");
+  await expect(timeline).toBeVisible();
+  await page.getByTestId("video-loop").click();
+  await page.getByTestId("video-restart").click();
+  await expect(timeline).toContainText("Terminó", { timeout: 6000 });
+  await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.ended)).toBe(true);
+  await page.getByTestId("video-restart").click();
+  await expect.poll(() => video.evaluate((v: HTMLVideoElement) => !v.ended && !v.paused)).toBe(true);
+  await page.getByTestId("video-seek").fill("1.5");
+  await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime)).toBeGreaterThan(1.4);
+
+  // Al cerrar la salida, la línea de tiempo desaparece.
+  await present.close();
+  await expect(timeline).toBeHidden({ timeout: 5000 });
 });

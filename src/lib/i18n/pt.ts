@@ -1048,4 +1048,8 @@ export const pt: Dictionary = {
   "present.once": "Uma vez",
   "present.loopOn": "Os vídeos se repetem. Toque para tocar uma só vez.",
   "present.loopOff": "Os vídeos tocam uma vez e param no último quadro. Toque para repetir.",
+  "present.videoRestart": "Reiniciar o vídeo",
+  "present.videoPosition": "Posição do vídeo no ar",
+  "present.videoRemaining": "Tempo restante",
+  "present.videoEnded": "Terminou",
 };

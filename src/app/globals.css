@@ -615,3 +615,23 @@ button:not(:disabled):active > svg,
   background: #fff;
   box-shadow: 0 0 0 2px var(--live, #ff7a59);
 }
+
+.sound-bars i {
+  display: block;
+  width: 2px;
+  height: 100%;
+  border-radius: 1px;
+  background: #30d158;
+  transform-origin: bottom;
+  animation: sound-bar 0.9s ease-in-out infinite;
+}
+.sound-bars i:nth-child(2) { animation-delay: -0.3s; }
+.sound-bars i:nth-child(3) { animation-delay: -0.6s; }
+.sound-bars i:nth-child(4) { animation-delay: -0.15s; }
+@keyframes sound-bar {
+  0%, 100% { transform: scaleY(0.3); }
+  50% { transform: scaleY(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sound-bars i { animation: none; transform: scaleY(0.6); }
+}

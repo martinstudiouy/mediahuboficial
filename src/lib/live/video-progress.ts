@@ -19,12 +19,17 @@ export interface VideoProgress {
   duration: number;
   paused: boolean;
   ended: boolean;
+  /** Qué pasa con el sonido en la salida. */
+  sound: VideoSound;
   /** Momento en que llegó el aviso (reloj local de la cabina). */
   at: number;
 }
 
+/** on = suena; muted = la salida lo tiene en silencio; none = el archivo no tiene audio. */
+export type VideoSound = "on" | "muted" | "none" | "unknown";
+
 type Msg =
-  | { type: "progress"; id: string; time: number; duration: number; paused: boolean; ended: boolean }
+  | { type: "progress"; id: string; time: number; duration: number; paused: boolean; ended: boolean; sound: VideoSound }
   | { type: "gone"; id: string }
   | { type: "seek"; time: number }
   | { type: "restart" };
@@ -59,17 +64,45 @@ const commandHandlers = new Set<(m: Extract<Msg, { type: "seek" | "restart" }>) 
 
 function onMessage(m: Msg) {
   if (!m || typeof m !== "object") return;
-  if (m.type === "progress") setCurrent({ id: m.id, time: m.time, duration: m.duration, paused: m.paused, ended: m.ended, at: Date.now() });
-  else if (m.type === "gone") {
+  if (m.type === "progress") {
+    // Puede haber más de un video avisando (dos ventanas de salida, o el fondo
+    // anterior durante una transición): la cabina sigue a uno solo hasta que se va.
+    if (current && current.id !== m.id) return;
+    setCurrent({ id: m.id, time: m.time, duration: m.duration, paused: m.paused, ended: m.ended, sound: m.sound ?? "unknown", at: Date.now() });
+  } else if (m.type === "gone") {
     if (current?.id === m.id) setCurrent(null);
   }
   else commandHandlers.forEach((h) => h(m));
 }
 
+/** ¿El archivo trae pista de audio? null = todavía no se sabe. */
+function hasAudioTrack(v: HTMLVideoElement): boolean | null {
+  const a = v as HTMLVideoElement & {
+    mozHasAudio?: boolean;
+    audioTracks?: { length: number };
+    webkitAudioDecodedByteCount?: number;
+  };
+  if (typeof a.mozHasAudio === "boolean") return a.mozHasAudio;
+  if (a.audioTracks && typeof a.audioTracks.length === "number") return a.audioTracks.length > 0;
+  if (typeof a.webkitAudioDecodedByteCount === "number") {
+    if (a.webkitAudioDecodedByteCount > 0) return true;
+    // Un segundo reproducido sin decodificar audio: el archivo no tiene.
+    return v.currentTime > 1 ? false : null;
+  }
+  return null;
+}
+
+export function videoSound(v: HTMLVideoElement): VideoSound {
+  const has = hasAudioTrack(v);
+  if (has === false) return "none";
+  if (v.muted || v.volume === 0) return "muted";
+  return has ? "on" : "unknown";
+}
+
 /** La salida avisa el estado de su video. */
 export function reportVideoProgress(id: string, v: HTMLVideoElement): void {
   const duration = Number.isFinite(v.duration) ? v.duration : 0;
-  getChannel()?.postMessage({ type: "progress", id, time: v.currentTime, duration, paused: v.paused, ended: v.ended } satisfies Msg);
+  getChannel()?.postMessage({ type: "progress", id, time: v.currentTime, duration, paused: v.paused, ended: v.ended, sound: videoSound(v) } satisfies Msg);
 }
 
 /** La salida avisa que ya no hay video al aire. */

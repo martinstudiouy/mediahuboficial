@@ -1050,6 +1050,12 @@ export const es = {
   "present.videoPosition": "Posición del video al aire",
   "present.videoRemaining": "Tiempo restante",
   "present.videoEnded": "Terminó",
+  "present.soundChecking": "Revisando el sonido…",
+  "present.soundNone": "Este video no tiene audio",
+  "present.soundBlocked": "Sin sonido: tocá una vez la ventana de salida",
+  "present.soundMuted": "Silenciado",
+  "present.soundOn": "Sonando en la salida",
+  "present.soundPaused": "Con sonido (en pausa)",
 };
 
 export type Dictionary = Record<keyof typeof es, string>;

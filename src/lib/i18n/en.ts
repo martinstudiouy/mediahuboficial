@@ -1052,4 +1052,10 @@ export const en: Dictionary = {
   "present.videoPosition": "Position of the live video",
   "present.videoRemaining": "Time remaining",
   "present.videoEnded": "Ended",
+  "present.soundChecking": "Checking sound…",
+  "present.soundNone": "This video has no audio",
+  "present.soundBlocked": "No sound: click the output window once",
+  "present.soundMuted": "Muted",
+  "present.soundOn": "Playing on the output",
+  "present.soundPaused": "Sound on (paused)",
 };

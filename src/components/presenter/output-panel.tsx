@@ -77,6 +77,7 @@ function VideoAudioControl() {
         </button>
       </div>
       <VideoTimeline />
+      <SoundStatus wantSound={!silent} />
     </div>
   );
 }
@@ -86,9 +87,18 @@ function VideoTimeline() {
   const { t } = useI18n();
   const p = useVideoProgress();
   const now = useNow(250);
+  // Mientras se arrastra, la barra muestra el punto elegido y salta recién al soltar.
+  const [drag, setDrag] = useState<number | null>(null);
   if (!p || p.duration <= 0) return null;
   const running = !p.paused && !p.ended;
-  const time = Math.min(p.duration, p.time + (running ? Math.max(0, now - p.at) / 1000 : 0));
+  // Entre avisos se adelanta con el reloj, como mucho 1,5 s (por si el video se trabó cargando).
+  const ahead = running ? Math.min(1.5, Math.max(0, now - p.at) / 1000) : 0;
+  const time = drag ?? Math.min(p.duration, p.time + ahead);
+  const commit = () => {
+    if (drag === null) return;
+    seekLiveVideo(drag);
+    setDrag(null);
+  };
   const pct = (time / p.duration) * 100;
   return (
     <div className="mt-1.5 flex items-center gap-2 rounded-lg bg-bg/60 px-2 py-1.5 ring-1 ring-border" data-testid="video-timeline">
@@ -109,7 +119,10 @@ function VideoTimeline() {
         max={p.duration}
         step={0.1}
         value={time}
-        onChange={(e) => seekLiveVideo(Number(e.target.value))}
+        onChange={(e) => setDrag(Number(e.target.value))}
+        onPointerUp={commit}
+        onKeyUp={commit}
+        onBlur={commit}
         aria-label={t("present.videoPosition")}
         className="video-timeline min-w-0 flex-1"
         style={{ "--pct": `${pct}%` } as React.CSSProperties}
@@ -119,6 +132,51 @@ function VideoTimeline() {
         {p.ended ? t("present.videoEnded") : `-${formatVideoTime(p.duration - time)}`}
       </span>
     </div>
+  );
+}
+
+/** Lo que pasa con el sonido en la ventana de salida, para chequearlo sin escuchar. */
+function SoundStatus({ wantSound }: { wantSound: boolean }) {
+  const { t } = useI18n();
+  const p = useVideoProgress();
+  if (!p || p.duration <= 0) return null;
+  const playing = !p.paused && !p.ended;
+  let tone: "ok" | "warn" | "off" = "off";
+  let text = t("present.soundChecking");
+  if (p.sound === "none") {
+    tone = "warn";
+    text = t("present.soundNone");
+  } else if (p.sound === "muted") {
+    // La cabina quiere sonido pero la salida sigue en silencio: el navegador lo bloqueó.
+    tone = wantSound ? "warn" : "off";
+    text = wantSound ? t("present.soundBlocked") : t("present.soundMuted");
+  } else if (p.sound === "on") {
+    tone = playing ? "ok" : "off";
+    text = playing ? t("present.soundOn") : t("present.soundPaused");
+  }
+  return (
+    <div className="mt-1.5 flex items-center gap-2 px-1 text-[11px]" data-testid="sound-status" data-sound={p.sound} aria-live="polite">
+      <span
+        className={cn(
+          "size-2 shrink-0 rounded-full",
+          tone === "ok" && "animate-pulse bg-[#30d158]",
+          tone === "warn" && "bg-[var(--live)]",
+          tone === "off" && "bg-muted/60",
+        )}
+        aria-hidden
+      />
+      <span className={cn(tone === "warn" ? "text-[var(--live)]" : tone === "ok" ? "text-fg" : "text-muted")}>{text}</span>
+      {tone === "ok" ? <SoundBars /> : null}
+    </div>
+  );
+}
+
+/** Barritas animadas de "sonando". */
+function SoundBars() {
+  return (
+    <span className="sound-bars ml-auto flex h-3 items-end gap-[2px]" aria-hidden>
+      <i /><i /><i /><i />
+    </span>
   );
 }
 

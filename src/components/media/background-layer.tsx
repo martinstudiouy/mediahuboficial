@@ -83,8 +83,9 @@ function VideoBackground({ url }: { url: string }) {
     const beat = setInterval(report, 1000);
     const off = onVideoCommand((m) => {
       const d = Number.isFinite(v.duration) ? v.duration : 0;
-      v.currentTime = m.type === "seek" ? Math.max(0, Math.min(d || m.time, m.time)) : 0;
-      if (m.type === "restart" || v.ended) void v.play().catch(() => undefined);
+      const wasStopped = v.ended || v.paused;
+      v.currentTime = m.type === "seek" ? Math.max(0, Math.min(d ? d - 0.05 : m.time, m.time)) : 0;
+      if (m.type === "restart" || wasStopped) void v.play().catch(() => undefined);
       report();
     });
     return () => {

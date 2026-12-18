@@ -21,3 +21,5 @@ psql -h "$DIR" -p "$PORT" -d postgres -v ON_ERROR_STOP=1 -q -f "$ROOT/supabase/m
 psql -h "$DIR" -p "$PORT" -d postgres -f "$ROOT/supabase/tests/50_plans_v2.sql"
 psql -h "$DIR" -p "$PORT" -d postgres -v ON_ERROR_STOP=1 -q -f "$ROOT/supabase/migrations/20261217160000_design_templates.sql"
 psql -h "$DIR" -p "$PORT" -d postgres -f "$ROOT/supabase/tests/60_design_templates.sql"
+psql -h "$DIR" -p "$PORT" -d postgres -v ON_ERROR_STOP=1 -q -f "$ROOT/supabase/migrations/20261218170000_output_links.sql"
+psql -h "$DIR" -p "$PORT" -d postgres -f "$ROOT/supabase/tests/70_output_links.sql"

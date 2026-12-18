@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpen, CalendarDays, ChevronDown, Film, LogOut, Plus, Megaphone, Monitor, Music, Presentation, Search, Settings, Smartphone, SquareUser, CircleHelp } from "lucide-react";
+import { BookOpen, CalendarDays, Cast, ChevronDown, Film, LogOut, Plus, Megaphone, Monitor, Music, Presentation, Search, Settings, Smartphone, SquareUser, CircleHelp } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
@@ -20,6 +20,7 @@ import { useOwnerPlan } from "./new-workspace";
 import { NewWorkspaceDialog } from "./new-workspace";
 import { canAdd, hasFeature, requiredPlan } from "@/lib/plans";
 import { Clock } from "./clock";
+import { ScreensDialog } from "@/components/output/screens-dialog";
 import { SaveStatus } from "./save-status";
 
 const NAV: Array<{ href: string; key: MessageKey; icon: ReactNode }> = [
@@ -41,6 +42,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [newWsOpen, setNewWsOpen] = useState(false);
   const [upsell, setUpsell] = useState<"premium" | "pro" | null>(null);
+  const [screensOpen, setScreensOpen] = useState(false);
   const owner = useOwnerPlan();
   const canNewWs = canAdd(owner.plan, "workspaces", owner.owned);
   /** Abre la función o, si el plan no la incluye, explica cuál hace falta. */
@@ -117,6 +119,16 @@ export function AppShell({ children }: { children: ReactNode }) {
             >
               <Smartphone />
               {t("nav.remote")}
+              <FeatureCrown feature="remote" size="xs" className="absolute right-0.5 top-0.5" />
+            </button>
+            <button
+              onClick={() => setScreensOpen(true)}
+              className="relative flex flex-col items-center justify-center gap-0.5 border-l border-black/20 px-2.5 text-[10px] text-muted hover:bg-surface-2 hover:text-fg [&_svg]:size-4"
+              title={t("screens.title")}
+              data-testid="open-screens"
+            >
+              <Cast />
+              {t("nav.screens")}
               <FeatureCrown feature="remote" size="xs" className="absolute right-0.5 top-0.5" />
             </button>
           </div>
@@ -202,6 +214,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
       <NewWorkspaceDialog open={newWsOpen} onOpenChange={setNewWsOpen} />
       <UpsellDialog tier={upsell} open={upsell !== null} onOpenChange={(o) => !o && setUpsell(null)} />
+      <ScreensDialog open={screensOpen} onOpenChange={setScreensOpen} />
     </div>
   );
 }

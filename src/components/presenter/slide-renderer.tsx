@@ -6,7 +6,8 @@ import { AnimatedLines, BackgroundTransition, TransitionLayer } from "@/componen
 import { DEFAULT_TRANSITION, effectiveTransition, mergeTransition, type TransitionSpec } from "@/lib/live/transitions";
 import { BackgroundLayer, MediaImage } from "@/components/media/background-layer";
 import { DEFAULT_KIT, fontStack, resolveColor, type BrandKitData, type TextRole } from "@/lib/brand/kit";
-import type { Background, CountdownState, LowerThirdState, PlacedSticker, Slide } from "@/lib/live/types";
+import type { Background, CountdownState, LowerThirdState, OutputOverlay, PlacedSticker, Slide } from "@/lib/live/types";
+import { CameraFeed } from "@/components/output/camera-feed";
 import { CountdownView } from "@/components/scene/countdown-view";
 import { StickerLayer } from "@/components/scene/sticker";
 import { DesignLayer } from "@/components/design/design-layer";
@@ -42,6 +43,8 @@ interface Props {
   stickers?: PlacedSticker[];
   /** Tercio inferior al aire. */
   lowerThird?: LowerThirdState | null;
+  /** Salida sobre video: fondo transparente, verde o la cámara, y letras abajo (OBS, letras sobre cámara). */
+  overlay?: OutputOverlay | null;
 }
 
 /** Estilo CSS de un rol de texto del kit (letras, versículo, referencia, título, anuncio). */
@@ -87,7 +90,10 @@ export function SlideRenderer({
   countdown = null,
   stickers,
   lowerThird = null,
+  overlay = null,
 }: Props) {
+  const keyed = overlay ? overlay.bg !== "normal" : false;
+  const lowerLyrics = overlay?.lyrics === "lower";
   const reducedMotion = useReducedMotion() ?? false;
   const spec = effectiveTransition(mergeTransition(transition, slide?.transition), { advanced: transitionsAdvanced, reducedMotion });
   const textAnim = animate ? spec.text : "none";
@@ -105,10 +111,12 @@ export function SlideRenderer({
     : slide?.kind === "title"
       ? 12
       : Math.max(5.2, Math.min(11, 62 / lineCount, 520 / longest));
+  // Letras abajo (sobre cámara u OBS): más chicas para dejar ver la imagen.
+  const sizeBase = lowerLyrics && slide?.kind !== "title" ? Math.min(base * 0.62, 6.4) : base;
   const ls = slide?.kind === "lyrics" ? slide.style : undefined;
   useEnsureFont(ls?.font);
-  const textStyle = applyLyricStyle(roleStyle(brand, role, base), ls, base * st.scale);
-  const position = ls?.position ?? st.position;
+  const textStyle = applyLyricStyle(roleStyle(brand, role, sizeBase), ls, sizeBase * st.scale);
+  const position = lowerLyrics ? "bottom" : (ls?.position ?? st.position);
   const lineBg = lineBackground(ls);
   const offset = ls?.offsetX || ls?.offsetY ? { transform: `translate(${ls.offsetX ?? 0}cqw, ${ls.offsetY ?? 0}cqh)` } : undefined;
   const ref = brand.styles.reference;
@@ -156,11 +164,17 @@ export function SlideRenderer({
       ) : null}
     </div>
   ) : showText ? (
-    <div className={cn("flex h-full w-full flex-col items-center", JUSTIFY[position])} style={{ padding: `${Math.max(st.margin, 4)}cqh ${st.margin}cqw` }}>
-      <div style={{ ...textStyle, ...offset }} className={cn("w-full", ls?.letterSpacing === undefined && "tracking-tight")} data-slide-text>
+    <div
+      className={cn("flex h-full w-full flex-col items-center", JUSTIFY[position])}
+      style={{ padding: lowerLyrics ? `4cqh ${st.margin}cqw ${slide.footer ? 9 : 6}cqh` : `${Math.max(st.margin, 4)}cqh ${st.margin}cqw` }}
+    >
+      {lowerLyrics && overlay?.bg !== "green" ? (
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[42cqh] bg-[linear-gradient(to_top,rgba(0,0,0,.78),rgba(0,0,0,.45)_55%,transparent)]" data-lower-band />
+      ) : null}
+      <div style={{ ...textStyle, ...(lowerLyrics ? undefined : offset) }} className={cn("relative w-full", ls?.letterSpacing === undefined && "tracking-tight")} data-slide-text>
         <AnimatedLines lines={slide.lines} animation={textAnim} lineClassName="text-balance" lineStyle={lineBg} />
         {slide.subtitle ? (
-          <p className="mt-[2cqh] font-normal opacity-75" style={{ fontSize: `${base * 0.45}cqh`, fontFamily: fontStack(brand.fonts.body) }}>
+          <p className="mt-[2cqh] font-normal opacity-75" style={{ fontSize: `${sizeBase * 0.45}cqh`, fontFamily: fontStack(brand.fonts.body) }}>
             {slide.subtitle}
           </p>
         ) : null}
@@ -191,15 +205,19 @@ export function SlideRenderer({
     </div>
   ) : null;
 
-  const bgShown = blackout || logo ? null : (slide?.background ?? background);
+  // Sobre video, solo los anuncios con fondo propio lo muestran; el resto deja ver la cámara o el programa.
+  const bgShown = blackout || logo ? null : keyed ? (showText && isAnnouncement ? (slide?.background ?? null) : null) : (slide?.background ?? background);
+  const rootBg = keyed ? (overlay?.bg === "green" ? "#00b140" : overlay?.bg === "camera" ? "#000" : "transparent") : blackout ? "#000" : brand.palette.background;
   const key = blackout ? "black" : logo ? "logo" : clearText || !slide ? "empty" : slide.id;
 
   return (
     <div
       className={cn("relative aspect-video w-full overflow-hidden select-none [container-type:size]", className)}
-      style={{ background: blackout ? "#000" : brand.palette.background }}
+      style={{ background: rootBg }}
       aria-live="polite"
+      data-overlay={keyed ? overlay?.bg : undefined}
     >
+      {overlay?.bg === "camera" && !blackout ? <CameraFeed deviceId={overlay.camera} className="absolute inset-0" /> : null}
       {animate ? (
         <BackgroundTransition spec={spec} bgKey={bgShown?.id ?? "none"}>
           <BackgroundLayer background={bgShown} still={stillBackground} />

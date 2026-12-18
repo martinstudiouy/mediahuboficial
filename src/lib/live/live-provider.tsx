@@ -4,6 +4,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { createLiveBus, persistLiveState, readPersistedLiveState, type LiveBus } from "./channel";
 import { DEFAULT_KIT, type BrandKitData } from "@/lib/brand/kit";
 import { uid } from "@/lib/utils";
+import { createOutPublisher, loadOutputLinks, useOutputLinks, type OutPublisher } from "./output-links";
+import { isCloudConfigured } from "@/lib/supabase/client";
 import { DEFAULT_TRANSITION, mergeTransition, type TransitionSpec } from "./transitions";
 import { INITIAL_LIVE, type Background, type CountdownState, type LiveState, type LowerThirdContent, type PlacedSticker, type RemoteCommand, type Slide } from "./types";
 
@@ -72,6 +74,7 @@ export function LiveProvider({
   const handlerRef = useRef<((cmd: RemoteCommand) => void) | null>(null);
   const rotationRef = useRef<{ slides: Slide[]; timer: ReturnType<typeof setInterval> } | null>(null);
   const commandRef = useRef<(cmd: RemoteCommand) => void>(() => undefined);
+  const outRef = useRef<OutPublisher[]>([]);
 
   const publish = useCallback((updater: (s: LiveState) => LiveState) => {
     const updated = updater(stateRef.current);
@@ -81,6 +84,7 @@ export function LiveProvider({
     setState(next);
     persistLiveState(next);
     busRef.current?.post({ type: "state", state: next });
+    for (const out of outRef.current) out.post(next);
   }, []);
 
   useEffect(() => {
@@ -102,6 +106,28 @@ export function LiveProvider({
       busRef.current = null;
     };
   }, [workspaceId]);
+
+  // Enlaces de salida (TV, otra PC, OBS): un canal por enlace activo del espacio.
+  const { links } = useOutputLinks(workspaceId);
+  const tokens = links.map((l) => l.token).join(",");
+  // Otro operador pudo crear o revocar enlaces: se revisa cada minuto.
+  useEffect(() => {
+    if (!isCloudConfigured || !workspaceId) return;
+    const id = setInterval(() => void loadOutputLinks(workspaceId), 60_000);
+    return () => clearInterval(id);
+  }, [workspaceId]);
+  useEffect(() => {
+    if (!tokens) return;
+    const pubs = tokens
+      .split(",")
+      .map((token) => createOutPublisher(token, () => stateRef.current))
+      .filter((p): p is OutPublisher => p !== null);
+    outRef.current = pubs;
+    return () => {
+      pubs.forEach((p) => p.close());
+      outRef.current = [];
+    };
+  }, [tokens]);
 
   // Tercio inferior con tiempo: se oculta solo (si sigue siendo el mismo).
   const ltId = state.lowerThird?.id;

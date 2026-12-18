@@ -71,6 +71,19 @@ export interface LowerThirdState extends LowerThirdContent {
   hideAt?: number | null;
 }
 
+/**
+ * Cómo dibuja la salida una pantalla en particular (no viaja en el estado en vivo):
+ * fondo normal, transparente (OBS), verde (croma) o la cámara del equipo, y letras normales o abajo.
+ */
+export interface OutputOverlay {
+  bg: "normal" | "transparent" | "green" | "camera";
+  lyrics: "normal" | "lower";
+  /** Ocultar anuncios (útil en la transmisión). */
+  ann: "show" | "hide";
+  /** Cámara elegida (deviceId) para el modo cámara. */
+  camera?: string;
+}
+
 /** Modos de fusión de una animación sobre el fondo. */
 export type OverlayBlend = "screen" | "lighten" | "overlay" | "soft-light" | "normal";
 

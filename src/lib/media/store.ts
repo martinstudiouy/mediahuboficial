@@ -7,7 +7,7 @@ import { demoContentEnabled } from "@/lib/onboarding/demo";
  * sincronización la sube a Supabase cuando hay sesión en la nube.
  */
 import { useLiveQuery } from "dexie-react-hooks";
-import { useEffect, useState } from "react";
+import { createContext, createElement, useContext, useEffect, useState, type ReactNode } from "react";
 import { getDB } from "@/lib/db/database";
 import { emitWrite } from "@/lib/db/repo";
 import { ensureMediaDownloaded } from "@/lib/sync/library";
@@ -85,8 +85,24 @@ export function useDecks(workspaceId: string | undefined): AnnouncementDeck[] | 
   );
 }
 
+/**
+ * Pantallas sin sesión (enlaces de salida): los archivos no están en este navegador y se piden
+ * por una dirección del servidor que valida el enlace.
+ */
+type MediaResolver = (id: string, which: "blob" | "thumb") => string;
+const MediaResolverContext = createContext<MediaResolver | null>(null);
+export function MediaResolverProvider({ resolve, children }: { resolve: MediaResolver | null; children: ReactNode }) {
+  return createElement(MediaResolverContext.Provider, { value: resolve }, children);
+}
+
 /** URL de objeto para un archivo de la biblioteca; se libera al desmontar. */
 export function useMediaUrl(id: string | null | undefined, which: "blob" | "thumb" = "blob"): string | null {
+  const resolve = useContext(MediaResolverContext);
+  const local = useLocalMediaUrl(resolve ? null : id, which);
+  return resolve ? (id ? resolve(id, which) : null) : local;
+}
+
+function useLocalMediaUrl(id: string | null | undefined, which: "blob" | "thumb"): string | null {
   const record = useLiveQuery(async () => (id ? getDB().media.get(id) : undefined), [id]);
   const [url, setUrl] = useState<string | null>(null);
   const blob = record ? (which === "thumb" ? (record.thumb ?? record.blob) : record.blob) : null;

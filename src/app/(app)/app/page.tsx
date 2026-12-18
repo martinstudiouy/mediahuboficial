@@ -162,9 +162,15 @@ export default function OperatorPage() {
 
   // Atajos de teclado del operador.
   useEffect(() => {
+    // Una ventana se cierra con Esc antes de que llegue acá: se mira si estaba abierta al empezar
+    // la tecla (fase de captura), así cerrar un diálogo no limpia la salida.
+    let dialogAtKeydown = false;
+    const onCapture = () => {
+      dialogAtKeydown = Boolean(document.querySelector("[role=dialog]"));
+    };
     const onKey = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey || isEditableTarget(e.target)) return;
-      if (document.querySelector("[role=dialog]")) return;
+      if (dialogAtKeydown || document.querySelector("[role=dialog]")) return;
       switch (e.key) {
         case " ":
         case "ArrowRight":
@@ -196,8 +202,12 @@ export default function OperatorPage() {
           break;
       }
     };
+    window.addEventListener("keydown", onCapture, true);
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onCapture, true);
+      window.removeEventListener("keydown", onKey);
+    };
   }, [next, prev, live]);
 
   // Transición por ítem o por diapositiva.

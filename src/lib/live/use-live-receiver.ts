@@ -10,22 +10,33 @@ import { uid } from "@/lib/utils";
  * del operador y, si hace falta, le mandan comandos. `workspaceId` habilita el canal
  * entre dispositivos cuando la nube está configurada.
  */
-export function useLiveReceiver(workspaceId: string | null = null): {
+export function useLiveReceiver(
+  workspaceId: string | null = null,
+  /** El control remoto pregunta cada 10 s si la cabina sigue abierta. */
+  heartbeat = false,
+): {
   state: LiveState;
   send: (command: RemoteCommand) => void;
   /** Pide datos a la cabina (control remoto). Rechaza si la cabina no contesta a tiempo. */
   request: <T>(req: RemoteRequest, timeoutMs?: number) => Promise<T>;
   connected: boolean;
+  /** La cabina contestó hace poco (no solo estado guardado de antes). */
+  cabinAlive: boolean;
 } {
   const [state, setState] = useState<LiveState>(INITIAL_LIVE);
   const busRef = useRef<LiveBus | null>(null);
   const pendingRef = useRef(new Map<string, (data: unknown) => void>());
+  const [lastHeard, setLastHeard] = useState(0);
+  const [now, setNow] = useState(0);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- hidrata desde almacenamiento del navegador al montar
     setState(readPersistedLiveState());
     const bus = createLiveBus(workspaceId, (msg) => {
-      if (msg.type === "state") setState(msg.state);
+      if (msg.type === "state") {
+        setState(msg.state);
+        setLastHeard(Date.now());
+      }
       if (msg.type === "response") {
         const done = pendingRef.current.get(msg.id);
         if (done) {
@@ -40,12 +51,19 @@ export function useLiveReceiver(workspaceId: string | null = null): {
       if (e.key === LIVE_STORAGE_KEY) setState(readPersistedLiveState());
     };
     window.addEventListener("storage", onStorage);
+    const beat = heartbeat
+      ? setInterval(() => {
+          bus.post({ type: "hello" });
+          setNow(Date.now());
+        }, 10_000)
+      : null;
     return () => {
+      if (beat) clearInterval(beat);
       bus.close();
       busRef.current = null;
       window.removeEventListener("storage", onStorage);
     };
-  }, [workspaceId]);
+  }, [workspaceId, heartbeat]);
 
   return {
     state,
@@ -67,5 +85,6 @@ export function useLiveReceiver(workspaceId: string | null = null): {
         bus.post({ type: "request", id, request: req });
       }),
     connected: state.updatedAt > 0,
+    cabinAlive: lastHeard > 0 && (now === 0 || now - lastHeard < 25_000),
   };
 }

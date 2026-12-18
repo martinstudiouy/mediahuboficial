@@ -48,6 +48,8 @@ interface LiveValue {
   stopRotation: () => void;
   /** El operador registra cómo responder a "siguiente/anterior" del control remoto. */
   setCommandHandler: (handler: ((cmd: RemoteCommand) => void) | null) => void;
+  /** Si la página Presentar no está abierta, alguien más atiende siguiente/anterior y proyectar desde el remoto. */
+  setFallbackCommandHandler: (handler: ((cmd: RemoteCommand) => void) | null) => void;
   /** La cabina contesta los pedidos del control remoto (servicio, canciones, Biblia, fondos). */
   setRequestHandler: (handler: ((req: RemoteRequest) => Promise<unknown>) | null) => void;
 }
@@ -76,6 +78,7 @@ export function LiveProvider({
   const busRef = useRef<LiveBus | null>(null);
   const handlerRef = useRef<((cmd: RemoteCommand) => void) | null>(null);
   const requestRef = useRef<((req: RemoteRequest) => Promise<unknown>) | null>(null);
+  const fallbackRef = useRef<((cmd: RemoteCommand) => void) | null>(null);
   const rotationRef = useRef<{ slides: Slide[]; timer: ReturnType<typeof setInterval> } | null>(null);
   const commandRef = useRef<(cmd: RemoteCommand) => void>(() => undefined);
   const outRef = useRef<OutPublisher[]>([]);
@@ -289,6 +292,9 @@ export function LiveProvider({
       setRequestHandler: (handler) => {
         requestRef.current = handler;
       },
+      setFallbackCommandHandler: (handler) => {
+        fallbackRef.current = handler;
+      },
     };
   }, [state, pointer, publish, stopRotationTimer]);
 
@@ -320,7 +326,8 @@ export function LiveProvider({
         }));
         return;
       }
-      handlerRef.current?.(cmd);
+      if (handlerRef.current) handlerRef.current(cmd);
+      else fallbackRef.current?.(cmd);
     };
   }, [value, publish]);
 

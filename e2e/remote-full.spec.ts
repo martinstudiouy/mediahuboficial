@@ -54,3 +54,31 @@ test("control remoto: elige diapositivas del servicio, canciones, Biblia y fondo
   await remote.getByRole("button", { name: "Fondo" }).first().click();
   await expect.poll(async () => (await liveState()).background).toBeNull();
 });
+
+test("control remoto: funciona con la cabina en otra pantalla y avisa si no hay cabina", async ({ page, context }) => {
+  await context.addInitScript(() => {
+    localStorage.setItem("mediahub-tour-done", "1");
+    localStorage.setItem("mediahub-demo", "1");
+  });
+  // Sin cabina abierta: lo dice claramente.
+  const remote = await context.newPage();
+  await remote.goto("/remote");
+  await expect(remote.getByText("Sin cabina")).toBeVisible();
+  await expect(remote.getByTestId("remote-status")).toContainText("La cabina no responde");
+
+  await page.goto("/login");
+  await page.getByRole("button", { name: "Empezar en este equipo" }).click();
+  await expect(page).toHaveURL(/\/app$/);
+  await expect(page.getByText("Santo, Santo, Santo").first()).toBeVisible();
+  await page.goto("/app/letras");
+  await remote.reload();
+  await expect(remote.getByText("Conectado")).toBeVisible();
+  await remote.getByTestId("remote-tab-songs").click();
+  await remote.getByTestId("remote-row").first().click();
+  await remote.getByTestId("remote-slide").first().click();
+  await expect(remote.getByTestId("remote-nav")).toContainText("· 1/");
+  await remote.getByTestId("remote-next").click();
+  await expect(remote.getByTestId("remote-nav")).toContainText("· 2/");
+  await remote.getByRole("button", { name: "Negro" }).click();
+  await expect.poll(() => remote.evaluate(() => JSON.parse(localStorage.getItem("mediahub-live-state") ?? "{}").blackout)).toBe(true);
+});

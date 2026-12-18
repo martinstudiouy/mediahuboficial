@@ -22,11 +22,8 @@ import type { ServiceItem } from "@/lib/db/types";
 import { useI18n } from "@/lib/i18n";
 import { ServiceDndProvider, ServiceDropArea } from "@/components/services/service-dnd";
 import { useLive } from "@/lib/live/live-provider";
-import type { RemoteCatalog, RemoteCommand, RemoteRequest, RemoteSlides, RemoteTarget } from "@/lib/live/types";
-import { bibleShape, targetSlides } from "@/lib/live/remote-host";
-import { useImportedVersions } from "@/lib/bible/imported";
-import { BIBLE_VERSIONS } from "@/lib/bible/versions";
-import { useLoops, useMediaList } from "@/lib/media/store";
+import type { RemoteCommand, RemoteSlides, RemoteTarget } from "@/lib/live/types";
+import { targetSlides } from "@/lib/live/remote-host";
 import { seedSampleService } from "@/lib/onboarding/sample";
 import { useCurrentService } from "@/lib/services/current";
 import { useBrandKit } from "@/lib/brand/store";
@@ -168,10 +165,7 @@ export default function OperatorPage() {
   }, [selectedItem, pointerOnSelected, live.pointer.index, goToItem, fire, pointerItemId, fireAdhoc]);
 
   // Control remoto: siguiente, anterior, ir a una diapositiva de cualquier ítem, canción o pasaje.
-  const { setCommandHandler, setRequestHandler } = live;
-  const imported = useImportedVersions(wsId);
-  const loops = useLoops(wsId);
-  const mediaList = useMediaList(wsId);
+  const { setCommandHandler } = live;
   const ccli = brandKit.church.showLicense ? brandKit.church.ccliLicense : "";
   const slideCtx = useMemo(
     () => ({
@@ -209,25 +203,6 @@ export default function OperatorPage() {
     });
     return () => setCommandHandler(null);
   }, [setCommandHandler, next, prev, fire, fireTarget, services, setCurrent]);
-  useEffect(() => {
-    setRequestHandler(async (req: RemoteRequest) => {
-      if (req.kind === "slides") return targetSlides(req.target, slideCtx);
-      if (req.kind === "bible") return bibleShape(req.versionId);
-      const catalog: RemoteCatalog = {
-        workspaceId: wsId,
-        services: (services ?? []).map((s) => ({ id: s.id, title: s.title || t("common.untitled"), startsAt: s.starts_at })),
-        serviceId: service?.id ?? null,
-        items: items.map((i) => ({ id: i.id, kind: i.kind, title: slideCtx.label(i), color: i.kind === "header" ? i.color : undefined })),
-        songs: (songs ?? []).map((s) => ({ id: s.id, title: s.title, author: s.author })),
-        versions: [...BIBLE_VERSIONS.filter((v) => v.bundled), ...imported].map((v) => ({ id: v.id, name: v.name })),
-        bibleVersion: prefs.bibleVersion,
-        loops: (loops ?? []).map((l) => ({ id: l.id, name: l.name, config: l.config })),
-        media: (mediaList ?? []).map((m) => ({ id: m.id, name: m.name, type: m.type })),
-      };
-      return catalog;
-    });
-    return () => setRequestHandler(null);
-  }, [setRequestHandler, slideCtx, wsId, services, service, items, songs, imported, prefs.bibleVersion, loops, mediaList, t]);
 
   // Atajos de teclado del operador.
   useEffect(() => {

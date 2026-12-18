@@ -10,6 +10,7 @@ import { useAuth } from "@/lib/auth/auth-provider";
 import { useI18n } from "@/lib/i18n";
 import { BrandFonts, useBrandKit } from "@/lib/brand/store";
 import { LiveProvider } from "@/lib/live/live-provider";
+import { RemoteBridge } from "@/components/presenter/remote-bridge";
 import { hasFeature, PLANS, type LimitKind } from "@/lib/plans";
 import { useWorkspace, WorkspaceProvider } from "@/lib/workspace/workspace-provider";
 
@@ -79,6 +80,7 @@ function WorkspaceGate({ children }: { children: ReactNode }) {
       brand={brand}
     >
       <BrandFonts brand={brand} />
+      <RemoteBridge workspaceId={current.id} />
       {children}
     </LiveProvider>
   );

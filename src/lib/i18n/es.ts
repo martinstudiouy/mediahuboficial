@@ -1276,7 +1276,7 @@ export const es = {
   "remote.tabSongs": "Canciones",
   "remote.tabBible": "Biblia",
   "remote.tabBackgrounds": "Fondos",
-  "remote.cabinOffline": "La cabina no responde. Abrí Mediahub en la computadora de proyección.",
+  "remote.cabinOffline": "La cabina no responde. Abrí Mediahub en la computadora de proyección (si ya estaba abierta, recargala con Ctrl+F5).",
   "remote.retry": "Reintentar",
   "remote.searchSongs": "Buscar canción o autor",
   "remote.noSongs": "No hay canciones con ese nombre.",
@@ -1292,6 +1292,7 @@ export const es = {
   "remote.kind.note": "Texto",
   "remote.kind.media": "Imagen o video",
   "remote.kind.deck": "Anuncios",
+  "remote.noCabin": "Sin cabina",
 };
 
 export type Dictionary = Record<keyof typeof es, string>;

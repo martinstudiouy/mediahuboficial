@@ -46,7 +46,7 @@ export default function RemotePage() {
     setWs(new URLSearchParams(window.location.search).get("ws"));
     document.title = `Mediahub · ${t("remote.title")}`;
   }, [t]);
-  const { state, send, request, connected } = useLiveReceiver(ws);
+  const { state, send, request, cabinAlive: connected } = useLiveReceiver(ws, true);
   const resolver = useMemo(() => (isCloudConfigured && ws ? createSignedResolver(ws) : null), [ws]);
 
   const [tab, setTab] = useState<Tab>("service");
@@ -96,7 +96,7 @@ export default function RemotePage() {
           <span className="font-display text-lg leading-none">{t("remote.title")}</span>
           <span className={cn("ml-auto flex items-center gap-1.5 text-[12px] font-medium", connected ? "text-ok" : "text-muted")}>
             <span className={cn("size-2 rounded-full", connected ? "bg-ok" : "bg-muted/50")} />
-            {connected ? t("remote.connected") : "…"}
+            {connected ? t("remote.connected") : t("remote.noCabin")}
           </span>
         </header>
 
@@ -115,7 +115,7 @@ export default function RemotePage() {
               }}
             />
           ) : catalogState !== "ok" || !catalog ? (
-            <CatalogStatus status={connected && catalogState === "error" ? "error" : "loading"} onRetry={loadCatalog} />
+            <CatalogStatus status={!connected || catalogState === "error" ? "error" : "loading"} onRetry={loadCatalog} />
           ) : tab === "service" ? (
             <ServiceTab
               catalog={catalog}

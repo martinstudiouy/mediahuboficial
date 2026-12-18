@@ -1278,7 +1278,7 @@ export const en: Dictionary = {
   "remote.tabSongs": "Songs",
   "remote.tabBible": "Bible",
   "remote.tabBackgrounds": "Backgrounds",
-  "remote.cabinOffline": "The booth isn't answering. Open Mediahub on the projection computer.",
+  "remote.cabinOffline": "The booth isn't answering. Open Mediahub on the projection computer (if it was already open, reload it with Ctrl+F5).",
   "remote.retry": "Retry",
   "remote.searchSongs": "Search song or author",
   "remote.noSongs": "No songs match.",
@@ -1294,4 +1294,5 @@ export const en: Dictionary = {
   "remote.kind.note": "Text",
   "remote.kind.media": "Image or video",
   "remote.kind.deck": "Announcements",
+  "remote.noCabin": "No booth",
 };

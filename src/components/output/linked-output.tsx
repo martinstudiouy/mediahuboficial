@@ -67,7 +67,13 @@ export function LinkedOutput({ kind }: { kind: OutputLinkKind }) {
   }, [token, kind, fromUrl]);
 
   const resolve = useMemo(
-    () => (isCloudConfigured && token ? (id: string, which: "blob" | "thumb") => `/api/out/media?t=${encodeURIComponent(token)}&id=${encodeURIComponent(id)}${which === "thumb" ? "&thumb=1" : ""}` : null),
+    () =>
+      isCloudConfigured && token
+        ? {
+            get: (id: string, which: "blob" | "thumb") => `/api/out/media?t=${encodeURIComponent(token)}&id=${encodeURIComponent(id)}${which === "thumb" ? "&thumb=1" : ""}`,
+            subscribe: () => () => undefined,
+          }
+        : null,
     [token],
   );
 

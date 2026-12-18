@@ -153,7 +153,7 @@ export interface LiveState {
   /** Siguiente diapositiva (para la vista de escenario y el control remoto). */
   next: Slide | null;
   /** Posición en el ítem actual. */
-  nav: { title: string; index: number; total: number } | null;
+  nav: { title: string; index: number; total: number; /** Qué lista está al aire (ítem del servicio o algo suelto), para marcarlo en el control remoto. */ key?: string } | null;
   background: Background | null;
   blackout: boolean;
   logo: boolean;
@@ -210,6 +210,36 @@ export const INITIAL_LIVE: LiveState = {
   updatedAt: 0,
 };
 
+/** Algo que el control remoto puede abrir y proyectar sin que esté en el servicio. */
+export type RemoteTarget =
+  | { kind: "item"; itemId: string }
+  | { kind: "song"; songId: string }
+  | { kind: "scripture"; reference: string; versionId: string };
+
+/** Pedidos del control remoto a la cabina (la cabina tiene la biblioteca; el celular no). */
+export type RemoteRequest =
+  | { kind: "catalog" }
+  | { kind: "slides"; target: RemoteTarget }
+  | { kind: "bible"; versionId: string };
+
+export interface RemoteCatalog {
+  services: { id: string; title: string; startsAt: string | null }[];
+  serviceId: string | null;
+  items: { id: string; kind: string; title: string; color?: string }[];
+  songs: { id: string; title: string; author: string }[];
+  versions: { id: string; name: string }[];
+  bibleVersion: string;
+  loops: { id: string; name: string; config: LoopConfig }[];
+  media: { id: string; name: string; type: "image" | "video" }[];
+  workspaceId: string;
+}
+
+export interface RemoteSlides {
+  key: string;
+  title: string;
+  slides: Slide[];
+}
+
 export type RemoteCommand =
   | { action: "next" }
   | { action: "prev" }
@@ -217,9 +247,17 @@ export type RemoteCommand =
   | { action: "black" }
   | { action: "logo" }
   | { action: "clearText" }
-  | { action: "clearAll" };
+  | { action: "clearAll" }
+  /** Proyecta una diapositiva de un ítem del servicio o de algo suelto (canción, versículo). */
+  | { action: "fire"; target: RemoteTarget; index: number }
+  /** Cambia el fondo (conserva las animaciones encima) o lo quita con null. */
+  | { action: "background"; background: Background | null }
+  /** Cambia el servicio abierto en la cabina. */
+  | { action: "service"; serviceId: string };
 
 export type LiveMessage =
   | { type: "state"; state: LiveState }
   | { type: "hello" }
-  | { type: "command"; command: RemoteCommand };
+  | { type: "command"; command: RemoteCommand }
+  | { type: "request"; id: string; request: RemoteRequest }
+  | { type: "response"; id: string; data: unknown };

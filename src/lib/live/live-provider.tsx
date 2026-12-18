@@ -4,10 +4,11 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { createLiveBus, persistLiveState, readPersistedLiveState, type LiveBus } from "./channel";
 import { DEFAULT_KIT, type BrandKitData } from "@/lib/brand/kit";
 import { uid } from "@/lib/utils";
+import { updateOverlays } from "@/lib/scene/backgrounds";
 import { createOutPublisher, loadOutputLinks, useOutputLinks, type OutPublisher } from "./output-links";
 import { isCloudConfigured } from "@/lib/supabase/client";
 import { DEFAULT_TRANSITION, mergeTransition, type TransitionSpec } from "./transitions";
-import { INITIAL_LIVE, type Background, type CountdownState, type LiveState, type LowerThirdContent, type PlacedSticker, type RemoteCommand, type Slide } from "./types";
+import { INITIAL_LIVE, type Background, type CountdownState, type LiveState, type LowerThirdContent, type PlacedSticker, type RemoteCommand, type RemoteRequest, type Slide } from "./types";
 
 type Pointer = { itemId: string | null; index: number };
 
@@ -47,6 +48,8 @@ interface LiveValue {
   stopRotation: () => void;
   /** El operador registra cómo responder a "siguiente/anterior" del control remoto. */
   setCommandHandler: (handler: ((cmd: RemoteCommand) => void) | null) => void;
+  /** La cabina contesta los pedidos del control remoto (servicio, canciones, Biblia, fondos). */
+  setRequestHandler: (handler: ((req: RemoteRequest) => Promise<unknown>) | null) => void;
 }
 
 const LiveContext = createContext<LiveValue | null>(null);
@@ -72,6 +75,7 @@ export function LiveProvider({
   const stateRef = useRef(state);
   const busRef = useRef<LiveBus | null>(null);
   const handlerRef = useRef<((cmd: RemoteCommand) => void) | null>(null);
+  const requestRef = useRef<((req: RemoteRequest) => Promise<unknown>) | null>(null);
   const rotationRef = useRef<{ slides: Slide[]; timer: ReturnType<typeof setInterval> } | null>(null);
   const commandRef = useRef<(cmd: RemoteCommand) => void>(() => undefined);
   const outRef = useRef<OutPublisher[]>([]);
@@ -98,6 +102,12 @@ export function LiveProvider({
       // Una salida, escenario o remoto nuevo pide el estado actual.
       if (msg.type === "hello") bus.post({ type: "state", state: stateRef.current });
       if (msg.type === "command") commandRef.current(msg.command);
+      if (msg.type === "request" && requestRef.current) {
+        const { id } = msg;
+        void requestRef.current(msg.request)
+          .then((data) => bus.post({ type: "response", id, data }))
+          .catch(() => bus.post({ type: "response", id, data: null }));
+      }
     });
     busRef.current = bus;
     bus.post({ type: "state", state: restored });
@@ -276,6 +286,9 @@ export function LiveProvider({
       setCommandHandler: (handler) => {
         handlerRef.current = handler;
       },
+      setRequestHandler: (handler) => {
+        requestRef.current = handler;
+      },
     };
   }, [state, pointer, publish, stopRotationTimer]);
 
@@ -286,6 +299,13 @@ export function LiveProvider({
       if (cmd.action === "logo") return value.toggleLogo();
       if (cmd.action === "clearText") return value.toggleClear();
       if (cmd.action === "clearAll") return value.clearAll();
+      if (cmd.action === "background") {
+        // Igual que en la escena: cambia la base y conserva las animaciones de encima.
+        const bg = stateRef.current.background;
+        const next = cmd.background;
+        if (next && next.kind !== "layers" && bg?.kind === "layers") return value.setBackground(updateOverlays({ ...bg, base: next }, bg.overlays));
+        return value.setBackground(next);
+      }
       const rot = rotationRef.current;
       if (rot && stateRef.current.rotation && (cmd.action === "next" || cmd.action === "prev")) {
         const i = stateRef.current.rotation.index + (cmd.action === "next" ? 1 : -1);

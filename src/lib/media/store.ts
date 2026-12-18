@@ -7,7 +7,7 @@ import { demoContentEnabled } from "@/lib/onboarding/demo";
  * sincronización la sube a Supabase cuando hay sesión en la nube.
  */
 import { useLiveQuery } from "dexie-react-hooks";
-import { createContext, createElement, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, createElement, useContext, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { getDB } from "@/lib/db/database";
 import { emitWrite } from "@/lib/db/repo";
 import { ensureMediaDownloaded } from "@/lib/sync/library";
@@ -86,20 +86,30 @@ export function useDecks(workspaceId: string | undefined): AnnouncementDeck[] | 
 }
 
 /**
- * Pantallas sin sesión (enlaces de salida): los archivos no están en este navegador y se piden
- * por una dirección del servidor que valida el enlace.
+ * Pantallas que no tienen la biblioteca en este navegador (enlaces de salida, control remoto):
+ * los archivos se piden por otra dirección. `get` puede devolver null mientras la consigue y
+ * avisar con `subscribe` cuando la tiene.
  */
-type MediaResolver = (id: string, which: "blob" | "thumb") => string;
+export interface MediaResolver {
+  get: (id: string, which: "blob" | "thumb") => string | null;
+  subscribe: (onChange: () => void) => () => void;
+}
 const MediaResolverContext = createContext<MediaResolver | null>(null);
 export function MediaResolverProvider({ resolve, children }: { resolve: MediaResolver | null; children: ReactNode }) {
   return createElement(MediaResolverContext.Provider, { value: resolve }, children);
 }
+const noSubscribe = () => () => undefined;
 
 /** URL de objeto para un archivo de la biblioteca; se libera al desmontar. */
 export function useMediaUrl(id: string | null | undefined, which: "blob" | "thumb" = "blob"): string | null {
-  const resolve = useContext(MediaResolverContext);
-  const local = useLocalMediaUrl(resolve ? null : id, which);
-  return resolve ? (id ? resolve(id, which) : null) : local;
+  const resolver = useContext(MediaResolverContext);
+  const remote = useSyncExternalStore(
+    resolver?.subscribe ?? noSubscribe,
+    () => (resolver && id ? resolver.get(id, which) : null),
+    () => null,
+  );
+  const local = useLocalMediaUrl(resolver ? null : id, which);
+  return resolver ? remote : local;
 }
 
 function useLocalMediaUrl(id: string | null | undefined, which: "blob" | "thumb"): string | null {

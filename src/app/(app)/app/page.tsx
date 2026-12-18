@@ -22,7 +22,11 @@ import type { ServiceItem } from "@/lib/db/types";
 import { useI18n } from "@/lib/i18n";
 import { ServiceDndProvider, ServiceDropArea } from "@/components/services/service-dnd";
 import { useLive } from "@/lib/live/live-provider";
-import type { RemoteCommand } from "@/lib/live/types";
+import type { RemoteCatalog, RemoteCommand, RemoteRequest, RemoteSlides, RemoteTarget } from "@/lib/live/types";
+import { bibleShape, targetSlides } from "@/lib/live/remote-host";
+import { useImportedVersions } from "@/lib/bible/imported";
+import { BIBLE_VERSIONS } from "@/lib/bible/versions";
+import { useLoops, useMediaList } from "@/lib/media/store";
 import { seedSampleService } from "@/lib/onboarding/sample";
 import { useCurrentService } from "@/lib/services/current";
 import { useBrandKit } from "@/lib/brand/store";
@@ -49,7 +53,9 @@ export default function OperatorPage() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [thumbSize, setThumbSize] = useState(220);
   const wide = useWide();
-  const pending = useRef<"first" | "last" | null>(null);
+  const pending = useRef<"first" | "last" | number | null>(null);
+  /** Canción o pasaje proyectado desde el control remoto sin estar en el servicio: siguiente/anterior lo recorren. */
+  const adhocRef = useRef<RemoteSlides | null>(null);
 
   // Primer uso: un culto de ejemplo para entender cómo funciona (se puede borrar).
   useEffect(() => {
@@ -107,17 +113,27 @@ export default function OperatorPage() {
       if (!selectedItem || !slides[index]) return;
       live.goLive(slides[index], { itemId: selectedItem.id, index }, {
         next: slides[index + 1] ?? null,
-        nav: { title: itemTitle, index, total: slides.length },
+        nav: { title: itemTitle, index, total: slides.length, key: selectedItem.id },
       });
     },
     [selectedItem, slides, live, itemTitle],
   );
 
+  const fireAdhoc = useCallback(
+    (index: number) => {
+      const a = adhocRef.current;
+      if (!a || !a.slides[index]) return;
+      live.goLive(a.slides[index], { itemId: a.key, index }, { next: a.slides[index + 1] ?? null, nav: { title: a.title, index, total: a.slides.length, key: a.key } });
+    },
+    [live],
+  );
+  const pointerItemId = live.pointer.itemId;
+
   // Al cambiar de ítem con las flechas, sale al aire la primera (o última) diapositiva cuando carga.
   useEffect(() => {
     if (!pending.current || !selectedItem || slides.length === 0) return;
     if (!slides[0].id.startsWith(selectedItem.id)) return;
-    const index = pending.current === "first" ? 0 : slides.length - 1;
+    const index = typeof pending.current === "number" ? Math.min(pending.current, slides.length - 1) : pending.current === "first" ? 0 : slides.length - 1;
     pending.current = null;
     fire(index);
   }, [slides, selectedItem, fire]);
@@ -135,30 +151,83 @@ export default function OperatorPage() {
   );
 
   const next = useCallback(() => {
+    if (adhocRef.current && pointerItemId === adhocRef.current.key) return fireAdhoc(live.pointer.index + 1);
     if (!selectedItem) return;
     if (!pointerOnSelected) return fire(0);
     const i = live.pointer.index + 1;
     if (i < slides.length) fire(i);
     else goToItem(1);
-  }, [selectedItem, pointerOnSelected, slides, live.pointer.index, goToItem, fire]);
+  }, [selectedItem, pointerOnSelected, slides, live.pointer.index, goToItem, fire, pointerItemId, fireAdhoc]);
 
   const prev = useCallback(() => {
+    if (adhocRef.current && pointerItemId === adhocRef.current.key) return fireAdhoc(live.pointer.index - 1);
     if (!selectedItem || !pointerOnSelected) return;
     const i = live.pointer.index - 1;
     if (i >= 0) fire(i);
     else goToItem(-1);
-  }, [selectedItem, pointerOnSelected, live.pointer.index, goToItem, fire]);
+  }, [selectedItem, pointerOnSelected, live.pointer.index, goToItem, fire, pointerItemId, fireAdhoc]);
 
-  // Control remoto: siguiente, anterior e ir a una diapositiva.
-  const { setCommandHandler } = live;
+  // Control remoto: siguiente, anterior, ir a una diapositiva de cualquier ítem, canción o pasaje.
+  const { setCommandHandler, setRequestHandler } = live;
+  const imported = useImportedVersions(wsId);
+  const loops = useLoops(wsId);
+  const mediaList = useMediaList(wsId);
+  const ccli = brandKit.church.showLicense ? brandKit.church.ccliLicense : "";
+  const slideCtx = useMemo(
+    () => ({
+      service: service ?? null,
+      songs: songMap,
+      opts: { maxLines: prefs.linesPerSlide, locale, ccliLicense: ccli },
+      label: (item: ServiceItem) => itemLabel(item, songMap, t("common.untitled")),
+    }),
+    [service, songMap, prefs.linesPerSlide, locale, ccli, t],
+  );
+  const fireTarget = useCallback(
+    async (target: RemoteTarget, index: number) => {
+      if (target.kind === "item") {
+        const item = playable.find((i) => i.id === target.itemId);
+        if (!item) return;
+        if (item.id === selectedItem?.id && slides.length > 0) return fire(Math.min(index, slides.length - 1));
+        pending.current = index;
+        setSelectedId(item.id);
+        return;
+      }
+      const data = await targetSlides(target, slideCtx);
+      if (!data || data.slides.length === 0) return;
+      adhocRef.current = data;
+      fireAdhoc(Math.min(index, data.slides.length - 1));
+    },
+    [playable, selectedItem, slides, fire, slideCtx, fireAdhoc],
+  );
   useEffect(() => {
     setCommandHandler((cmd: RemoteCommand) => {
       if (cmd.action === "next") next();
       else if (cmd.action === "prev") prev();
       else if (cmd.action === "goto") fire(cmd.index);
+      else if (cmd.action === "fire") void fireTarget(cmd.target, cmd.index);
+      else if (cmd.action === "service" && services?.some((s) => s.id === cmd.serviceId)) setCurrent(cmd.serviceId);
     });
     return () => setCommandHandler(null);
-  }, [setCommandHandler, next, prev, fire]);
+  }, [setCommandHandler, next, prev, fire, fireTarget, services, setCurrent]);
+  useEffect(() => {
+    setRequestHandler(async (req: RemoteRequest) => {
+      if (req.kind === "slides") return targetSlides(req.target, slideCtx);
+      if (req.kind === "bible") return bibleShape(req.versionId);
+      const catalog: RemoteCatalog = {
+        workspaceId: wsId,
+        services: (services ?? []).map((s) => ({ id: s.id, title: s.title || t("common.untitled"), startsAt: s.starts_at })),
+        serviceId: service?.id ?? null,
+        items: items.map((i) => ({ id: i.id, kind: i.kind, title: slideCtx.label(i), color: i.kind === "header" ? i.color : undefined })),
+        songs: (songs ?? []).map((s) => ({ id: s.id, title: s.title, author: s.author })),
+        versions: [...BIBLE_VERSIONS.filter((v) => v.bundled), ...imported].map((v) => ({ id: v.id, name: v.name })),
+        bibleVersion: prefs.bibleVersion,
+        loops: (loops ?? []).map((l) => ({ id: l.id, name: l.name, config: l.config })),
+        media: (mediaList ?? []).map((m) => ({ id: m.id, name: m.name, type: m.type })),
+      };
+      return catalog;
+    });
+    return () => setRequestHandler(null);
+  }, [setRequestHandler, slideCtx, wsId, services, service, items, songs, imported, prefs.bibleVersion, loops, mediaList, t]);
 
   // Atajos de teclado del operador.
   useEffect(() => {

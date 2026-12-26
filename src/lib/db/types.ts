@@ -1,5 +1,6 @@
 import type { LyricStyle } from "@/lib/songs/style";
 import type { BrandKitData } from "@/lib/brand/kit";
+import type { PassageBreak } from "@/lib/bible/breaks";
 import type { TransitionOverride } from "@/lib/live/transitions";
 /**
  * Registros locales. Los campos sincronizables usan los mismos nombres que las
@@ -79,7 +80,7 @@ export interface ItemTransitions {
 export type ServiceItem = ItemTransitions & (
   | { id: string; kind: "header"; title: string; color: string; duration_sec: number }
   | { id: string; kind: "song"; song_id: string; arrangement_id: string | null; duration_sec: number }
-  | { id: string; kind: "scripture"; reference: string; version_id: string; duration_sec: number }
+  | { id: string; kind: "scripture"; reference: string; version_id: string; duration_sec: number; /** Cortes propios por frase; sin esto el pasaje se divide solo. */ breaks?: PassageBreak[] }
   | { id: string; kind: "title"; title: string; subtitle: string; duration_sec: number }
   | { id: string; kind: "note"; text: string; duration_sec: number }
   /** Imagen, video o loop de la biblioteca, a pantalla completa. */

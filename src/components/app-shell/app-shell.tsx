@@ -20,6 +20,7 @@ import { useOwnerPlan } from "./new-workspace";
 import { NewWorkspaceDialog } from "./new-workspace";
 import { canAdd, hasFeature, requiredPlan } from "@/lib/plans";
 import { Clock } from "./clock";
+import { AssistantButton, AssistantPanel } from "@/components/assistant/assistant-panel";
 import { ScreensDialog } from "@/components/output/screens-dialog";
 import { SaveStatus } from "./save-status";
 
@@ -42,6 +43,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [newWsOpen, setNewWsOpen] = useState(false);
   const [upsell, setUpsell] = useState<"premium" | "pro" | null>(null);
+  const [assistantOpen, setAssistantOpen] = useState(false);
   const [screensOpen, setScreensOpen] = useState(false);
   const owner = useOwnerPlan();
   const canNewWs = canAdd(owner.plan, "workspaces", owner.owned);
@@ -98,15 +100,16 @@ export function AppShell({ children }: { children: ReactNode }) {
           ) : null}
           <Clock />
           <SaveStatus />
-          <Button variant="ghost" size="sm" onClick={() => setPaletteOpen(true)} aria-label={t("palette.placeholder")}>
+          <Button variant="ghost" size="sm" onClick={() => setPaletteOpen(true)} aria-label={t("palette.placeholder")} data-tour="search">
             <Search />
-            <Kbd className="hidden sm:inline-flex">⌘K</Kbd>
+            <Kbd className="hidden 2xl:inline-flex">⌘K</Kbd>
           </Button>
-          <div className="hidden h-10 items-stretch overflow-hidden rounded-md bg-surface-2 md:flex">
+          <div className="hidden h-10 shrink-0 items-stretch overflow-hidden rounded-md bg-surface-2 md:flex">
             <button
               onClick={gated("stage", () => void openOutputWindow("/stage"))}
               className="relative flex flex-col items-center justify-center gap-0.5 px-2.5 text-[10px] text-muted hover:bg-surface-2 hover:text-fg [&_svg]:size-4"
               title={t("nav.stage")}
+              data-tour="stage"
             >
               <SquareUser />
               {t("nav.stage")}
@@ -116,6 +119,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               onClick={gated("remote", () => window.open(`/remote?ws=${current?.id ?? ""}`, "mediahub-remote", "popup,width=420,height=800"))}
               className="relative flex flex-col items-center justify-center gap-0.5 border-l border-black/20 px-2.5 text-[10px] text-muted hover:bg-surface-2 hover:text-fg [&_svg]:size-4"
               title={t("remote.title")}
+              data-tour="remote"
             >
               <Smartphone />
               {t("nav.remote")}
@@ -132,12 +136,14 @@ export function AppShell({ children }: { children: ReactNode }) {
               <FeatureCrown feature="remote" size="xs" className="absolute right-0.5 top-0.5" />
             </button>
           </div>
+          <AssistantButton open={assistantOpen} onToggle={() => setAssistantOpen((o) => !o)} />
           <Button
             variant="ghost"
             size="icon-sm"
             onClick={() => window.dispatchEvent(new CustomEvent("mediahub:help"))}
             title={`${t("help.title")} (?)`}
             aria-label={t("help.title")}
+            data-tour="help"
           >
             <CircleHelp />
           </Button>
@@ -152,6 +158,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               onClick={() => setMenuOpen((o) => !o)}
               aria-expanded={menuOpen}
               aria-haspopup="menu"
+              data-tour="account-menu"
             >
               {user?.avatarUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -210,7 +217,10 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         </div>
       </header>
-      <main className="min-h-0 flex-1">{children}</main>
+      <div className="flex min-h-0 flex-1">
+        <main className="min-h-0 min-w-0 flex-1">{children}</main>
+        <AssistantPanel key={current?.id ?? "none"} open={assistantOpen} onClose={() => setAssistantOpen(false)} />
+      </div>
       <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
       <NewWorkspaceDialog open={newWsOpen} onOpenChange={setNewWsOpen} />
       <UpsellDialog tier={upsell} open={upsell !== null} onOpenChange={(o) => !o && setUpsell(null)} />

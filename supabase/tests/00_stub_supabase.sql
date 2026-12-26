@@ -13,3 +13,4 @@ create schema realtime;
 create table realtime.messages (id bigserial primary key, topic text not null, extension text not null default 'broadcast', payload jsonb);
 create function realtime.topic() returns text language sql stable as $$ select nullif(current_setting('realtime.topic', true), '') $$;
 alter table realtime.messages enable row level security;
+create role service_role;

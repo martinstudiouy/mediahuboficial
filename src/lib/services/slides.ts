@@ -1,5 +1,6 @@
 import { designTitle } from "@/lib/design/ops";
 import { slideStyle } from "@/lib/songs/style";
+import { splitPassageAt, type PassageBreak } from "@/lib/bible/breaks";
 import { loadBible, getPassage, splitPassage } from "@/lib/bible/data";
 import { cleanOverride } from "@/lib/live/transitions";
 import { getDB } from "@/lib/db/database";
@@ -41,16 +42,19 @@ export function songToSlides(song: Song, arrangementId: string | null, opts: Sli
   }));
 }
 
-export async function scriptureToSlides(reference: string, versionId: string, opts: SlideOptions, idPrefix: string): Promise<Slide[]> {
+export async function scriptureToSlides(reference: string, versionId: string, opts: SlideOptions, idPrefix: string, breaks?: PassageBreak[]): Promise<Slide[]> {
   const ref = parseReference(reference, opts.locale);
   if (!ref) return [];
   const bible = await loadBible(versionId);
   const verses = getPassage(bible, ref);
   const abbr = versionInfo(versionId)?.abbreviation ?? versionId.toUpperCase();
-  return splitPassage(verses, ref, opts.locale, abbr).map((s, i) => ({
+  const parts = breaks?.length
+    ? splitPassageAt(verses, ref, opts.locale, abbr, breaks)
+    : splitPassage(verses, ref, opts.locale, abbr).map((s) => ({ lines: [s.text], reference: s.reference }));
+  return parts.map((s, i) => ({
     id: `${idPrefix}:${i}`,
     kind: "scripture" as const,
-    lines: [s.text],
+    lines: s.lines,
     footer: s.reference,
     label: s.reference.split(" · ")[0],
     group: "scripture" as const,
@@ -80,7 +84,7 @@ async function baseSlides(item: ServiceItem, songs: Map<string, Song>, opts: Sli
       return song && !song.deleted_at ? songToSlides(song, item.arrangement_id, opts, item.id) : [];
     }
     case "scripture":
-      return scriptureToSlides(item.reference, item.version_id, opts, item.id);
+      return scriptureToSlides(item.reference, item.version_id, opts, item.id, item.breaks);
     case "title":
       return [{ id: `${item.id}:0`, kind: "title", lines: [item.title], subtitle: item.subtitle || undefined, label: item.title, group: "title" }];
     case "note":

@@ -3,6 +3,7 @@
 import { LimitCrown } from "@/components/app-shell/plan-crown";
 import { FileUp, Globe, ListMusic, Music, Plus, Search, CloudOff } from "lucide-react";
 import { LyricsFinder, type FoundLyrics } from "@/components/songs/lyrics-finder";
+import { SONG_REPLACED, type SongReplaced } from "@/lib/assistant/events";
 import { useBrandKit } from "@/lib/brand/store";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useState } from "react";
@@ -103,6 +104,16 @@ function SongsInner() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params.get("new"), songs === undefined]);
 
+  // El asistente cambió la canción abierta: cuando llega la versión nueva, el editor arranca de cero con ella
+  // para no pisarla con su borrador.
+  const [replaced, setReplaced] = useState<SongReplaced | null>(null);
+  useEffect(() => {
+    const onReplaced = (e: Event) => setReplaced((e as CustomEvent<SongReplaced>).detail);
+    window.addEventListener(SONG_REPLACED, onReplaced);
+    return () => window.removeEventListener(SONG_REPLACED, onReplaced);
+  }, []);
+  const revision = selected && replaced?.id === selected.id && selected._rev >= replaced.rev ? replaced.rev : 0;
+
   const limit = PLANS[plan].maxSongs;
 
   return (
@@ -116,10 +127,10 @@ function SongsInner() {
           </div>
           {canEdit ? (
             <>
-              <Button size="icon" variant="ghost" onClick={() => setFinderOpen(true)} aria-label={t("finder.title")} title={t("finder.title")}>
+              <Button size="icon" variant="ghost" onClick={() => setFinderOpen(true)} data-tour="find-lyrics" aria-label={t("finder.title")} title={t("finder.title")}>
                 <Globe />
               </Button>
-              <Button size="icon" variant="ghost" onClick={() => setImportOpen(true)} aria-label={t("songs.import")} title={t("songs.import")}>
+              <Button size="icon" variant="ghost" onClick={() => setImportOpen(true)} data-tour="import-songs" aria-label={t("songs.import")} title={t("songs.import")}>
                 <FileUp />
               </Button>
               <Button
@@ -133,7 +144,7 @@ function SongsInner() {
               >
                 <ListMusic />
               </Button>
-              <Button size="icon" variant="primary" className="relative" onClick={() => void create()} aria-label={t("songs.new")} title={t("songs.new")}>
+              <Button size="icon" variant="primary" className="relative" onClick={() => void create()} data-tour="new-song" aria-label={t("songs.new")} title={t("songs.new")}>
                 <Plus />
                 {canAdd(plan, "songs", songs?.length ?? 0) ? null : <LimitCrown plan={plan} size="xs" className="absolute -right-1 -top-1" />}
               </Button>
@@ -156,7 +167,7 @@ function SongsInner() {
       <Panel className="min-h-0 overflow-y-auto">
         {selected ? (
           <SongEditor
-            key={selected.id}
+            key={`${selected.id}:${revision}`}
             song={selected}
             readOnly={!canEdit}
             linesPerSlide={prefs.linesPerSlide}
